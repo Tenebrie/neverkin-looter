@@ -52,6 +52,7 @@ export interface NewEffect extends Pick<
     | 'look'
     | 'madeOf'
     | 'isHeavy'
+    | 'isMelee'
     | 'strength'
     | 'position'
     | 'radius'
@@ -298,6 +299,12 @@ function describeEvasion(
     return [{ style: 'evade', ...look, follow }];
 }
 
+/** Casts of a weapon that stays in the hand. */
+const WEAPON_CASTS: ReadonlySet<string | undefined> = new Set(['slash', 'thrust', 'lunge']);
+/** Whether a weapon itself hits with it. One that slams the ground has no cast. */
+const isMeleeSkill = ({ cast, explosion }: SkillVfx): boolean =>
+    WEAPON_CASTS.has(cast) || (cast === undefined && explosion === 'slam');
+
 function describeHit(
     content: Content,
     { source, target, critical, cause, hand, shots = 1 }: EventOf<'hit'>,
@@ -335,7 +342,8 @@ function describeHit(
     const flown = landed?.style ?? vfx?.cast;
     const pellets = flown !== undefined && isSmallFlight(flown) && { pellets: shots };
     const style = vfx?.impact ?? 'impact';
-    if (look) return [{ ...at, ...pellets, style, theme, look }];
+    const isMelee = !landed && vfx !== undefined && isMeleeSkill(vfx);
+    if (look) return [{ ...at, ...pellets, ...(isMelee && { isMelee }), style, theme, look }];
     return [
         {
             ...{ ...at, ...pellets, style, theme: vfx?.impact ? theme : HIT_THEME },

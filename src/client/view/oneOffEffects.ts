@@ -282,13 +282,14 @@ export function createOneOffEffects(
                 const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
                 const { edge, look, isLeft, madeOf, isHeavy, aim, struck, width } = effect;
                 const { pellets, felt } = effect;
-                const { strength } = effect;
+                const { strength, isMelee } = effect;
                 const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
                 if (flights?.length === 0) return [];
                 const from = {
                     ...(look && { look }),
                     ...(madeOf && { madeOf }),
                     ...(isHeavy && { isHeavy }),
+                    ...(isMelee && { isMelee }),
                     ...(strength !== undefined && { strength }),
                     ...(origin && { origin }),
                     ...(height && { height }),

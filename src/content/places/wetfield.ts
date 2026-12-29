@@ -96,6 +96,8 @@ export const wetfieldProps = {
 
 const tileset = {
     ambience: 'drownedMall',
+    // A shopping centre in an old photograph: rosy where a sign still shines, and green where nobody has cleaned.
+    mood: { shade: 0x5b8478, light: 0xffdfe2, purity: 0.9 },
     air: {
         ambient: { color: 0xc9c2cc, strength: 2.6 },
         lamp: { color: 0xe6dedf, strength: 1.35 },

@@ -41,6 +41,7 @@ import type {
     PairShapes,
 } from './stats.ts';
 import type { IconPath } from './iconPath.ts';
+import type { Mood } from './mood.ts';
 import type { Singing } from './song.ts';
 import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
@@ -186,6 +187,8 @@ export interface RoomDef {
     decks?: readonly Deck[];
     /** What it sounds like when nothing happens. Silent if missing. */
     ambience?: Ambience;
+    /** What colours it leans towards. As they are if missing. */
+    mood?: Mood;
     props?: readonly Prop[];
     // What and who is there from the start.
     entities?: readonly Placement[];

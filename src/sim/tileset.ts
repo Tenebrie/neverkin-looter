@@ -2,6 +2,7 @@
 // ground, so a new place needs only a definition and its model files.
 
 import type { Ambience } from './ambiences.ts';
+import type { Mood } from './mood.ts';
 import type { Surface } from './surfaces.ts';
 
 /** A kind of wall, made elsewhere like a `FileModel`, with its front at z = 0 facing +z. */
@@ -101,6 +102,8 @@ interface AirLight {
 export interface TilesetDef {
     /** What it sounds like when nothing happens. Silent if missing. */
     ambience?: Ambience;
+    /** What colours it leans towards. As they are if missing. */
+    mood?: Mood;
     /** Whether mist drifts through it. */
     isMisty?: boolean;
     walls: WallsDef;

@@ -49,6 +49,8 @@ export const harbourProps = {
 
 const tileset = {
     ambience: 'sunkenHarbour',
+    // Cold and wet: the sea has it now.
+    mood: { shade: 0x3f74a8, light: 0xdcefff, purity: 0.94 },
     isMisty: true,
     walls: {
         pieces: [

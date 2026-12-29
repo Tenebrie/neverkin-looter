@@ -25,6 +25,7 @@ import { tunable } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
 import { tint } from './instances.ts';
+import type { Mood } from '../../../sim/mood.ts';
 import { createGroundFinder } from './groundFinder.ts';
 import { PICTURE_LOOKS } from './pictureLooks/allPictureLooks.ts';
 
@@ -67,6 +68,12 @@ const gradeStrength = tunable('grade.strength', 1, {
     help: 'How much the colours are pulled together: calmer where they are pure and dark, and as they are where something shines',
 });
 
+const moodStrength = tunable('grade.mood', 1, {
+    least: 0,
+    most: 3,
+    help: 'How much the picture leans towards the mood of a place, see `Mood`',
+});
+
 /** Bends the picture outwards. Sizes are parts of the screen's height. */
 export interface Wave {
     /** On the screen, from 0 to 1, from the top left. */
@@ -106,6 +113,36 @@ function grade(color: THREE.Node<'vec3'>, strength: THREE.Node<'float'>): THREE.
     return mix(calmed, tint(SHADE).mul(most.mul(9)), shade);
 }
 
+/** A colour as it tints others: as bright as white to the eye, whatever it is, so that only its hue counts. */
+const TINTED = 0.34;
+function setTint(target: THREE.Vector3, hex: number, strength: number): void {
+    const { r, g, b } = pickedColor.set(hex);
+    const bright = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const by = TINTED * strength;
+    const lean = (part: number) => 1 + (part / Math.max(bright, 0.001) - 1) * by;
+    target.set(lean(r), lean(g), lean(b));
+}
+const pickedColor = new THREE.Color();
+
+/** Leans the picture towards the mood of a place, apart from what shines in a strong colour of its own. */
+function setMood(
+    color: THREE.Node<'vec3'>,
+    {
+        shade,
+        light,
+        purity,
+    }: Record<'shade' | 'light', THREE.Node<'vec3'>> & { purity: THREE.Node<'float'> },
+): THREE.Node<'vec3'> {
+    const most = max(color.r, max(color.g, color.b));
+    const least = min(color.r, min(color.g, color.b));
+    const isOwn = ramp(0.6, 0.9, most.sub(least).div(max(most, 0.0001))).mul(ramp(0.3, 0.8, most));
+    const leaning = mix(shade, light, ramp(0.01, 0.35, luminance(color)));
+    const tinted = mix(vec3(luminance(color)), color, purity)
+        .mul(leaning)
+        .max(0);
+    return mix(tinted, color, isOwn);
+}
+
 /** Draws the scene with glow, and shockwaves that bend the picture. */
 export function createPost(
     renderer: THREE.WebGPURenderer,
@@ -120,6 +157,11 @@ export function createPost(
     const time = uniform(0);
     const fringe = uniform(0);
     const graded = uniform(1);
+    const mood = {
+        shade: uniform(new THREE.Vector3(1, 1, 1)),
+        light: uniform(new THREE.Vector3(1, 1, 1)),
+        purity: uniform(1),
+    };
     const values = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4());
     const waves = uniformArray<'vec4'>(values, 'vec4');
 
@@ -155,7 +197,7 @@ export function createPost(
     );
     const settings = [bloomStrength.value, bloomRadius.value, bloomThreshold.value] as const;
     const createPipeline = (glow: BloomNode | ComputedGlow) => {
-        const usual = vec4(grade(bent.max(0), graded).add(glow.rgb), float(1));
+        const usual = vec4(setMood(grade(bent.max(0), graded), mood).add(glow.rgb), float(1));
         const create = (look: LookName | undefined) => {
             const pipeline = new THREE.RenderPipeline(renderer);
             if (!look) {
@@ -211,10 +253,18 @@ export function createPost(
 
     return {
         /** `air` is what else bends the picture, if there is anything, see `createBentAir`. */
-        render(shown: readonly Wave[], shake: number, air: THREE.Scene | undefined): void {
+        render(
+            shown: readonly Wave[],
+            shake: number,
+            air: THREE.Scene | undefined,
+            place: Mood | undefined,
+        ): void {
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
             graded.value = gradeStrength.value;
+            setTint(mood.shade.value, place?.shade ?? 0xffffff, moodStrength.value);
+            setTint(mood.light.value, place?.light ?? 0xffffff, moodStrength.value);
+            mood.purity.value = 1 + ((place?.purity ?? 1) - 1) * moodStrength.value;
             time.value = performance.now() / 1000;
             ground.follow();
             renderer.toneMappingExposure = exposure.value;

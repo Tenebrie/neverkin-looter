@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { diffuseColor, materialEmissive } from 'three/tsl';
+import type { Mood } from '../../../sim/mood.ts';
 import type { Content } from '../../../sim/content.ts';
 import type { Dungeon } from '../../../sim/dungeon.ts';
 import type { Prop } from '../../../sim/entities.ts';
@@ -494,6 +495,7 @@ export function createPlaces(
     let isFirstFrame = true;
     const sight = createSight();
     let paving: Paving | undefined;
+    let mood: Mood | undefined;
 
     return {
         light,
@@ -501,6 +503,8 @@ export function createPlaces(
         createMaterial,
         /** What the floor is laid with where everyone is. Undefined on the decks of the town. */
         getPaving: (): Paving | undefined => paving,
+        /** What colours the place leans towards where everyone is. */
+        getMood: (): Mood | undefined => mood,
         /** One of everything, which stays around. */
         samples,
         /** What was built for an entity, and the box around it in the world. */
@@ -542,7 +546,9 @@ export function createPlaces(
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
                 aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
-                const { air, ground } = tilesets[next?.tileset ?? ''] ?? {};
+                const tileset = tilesets[next?.tileset ?? ''];
+                const { air, ground } = tileset ?? {};
+                mood = tileset?.mood;
                 paving = ground?.slabs;
                 main.color.set(air?.lamp.color ?? riftColor.value);
                 main.intensity = riftMain.value * (air?.lamp.strength ?? 1) * lightLeft;
@@ -550,6 +556,7 @@ export function createPlaces(
                 ambient.color.set(air?.ambient.color ?? ambientColor.value);
             } else {
                 paving = undefined;
+                mood = room.mood;
                 aim(MOON.from, MOON.to, MOON.angle);
                 main.color.set(townColor.value);
                 main.intensity = townMain.value;

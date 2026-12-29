@@ -172,7 +172,7 @@ export const burning: BuffDef = {
     icon: FIRE_ICON,
     description: `Loses health over ${BURNING_SECONDS} s: ${shareOfHit(BURNING)}. Has ${share(1 - SOFTENED.armor)} less armor and deals ${share(1 - SOFTENED.damage)} less damage. Stacks.`,
     theme: FIRE,
-    vfx: { mark: 'flames', coat: 'embers', full: 4 },
+    vfx: { mark: 'flames', coat: 'embers', full: 4, sound: 'ignites' },
     seconds: BURNING_SECONDS,
     maxStacks: 1000,
     stacksEndAlone: true,

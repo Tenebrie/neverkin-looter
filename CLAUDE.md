@@ -23,7 +23,8 @@ What each is for. Its options are in the comment at the top of its script, which
   `npm run numbers` measured last, see `docs/balance.md`. F8 works there too. In the item workshop, its reports have the draft instead of a world.
 - No workshop changes source files. What the user sends becomes a folder in `logs/workshop/`, `logs/sounds/` or
   `logs/rooms/`. Apply rooms with `npm run rooms:apply -- <folder>`, which refuses those that have problems, and the others at
-  the source, from `changes.json`, which is exact, or `changes.md`, which is readable. For sounds that is `src/client/sound/cues.ts`.
+  the source, from `changes.json`, which is exact, or `changes.md`, which is readable. For sounds that is `src/client/sound/cues.ts`. The sliders of the
+  sound workshop are heard in the game at once, in the same browser.
 - F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
 - `debug`, `profiler`, `collection` and `analytics` in the game's terminal: overlays such as `debug collision`, where the
   time of each frame goes, changing your collection, and logging how that player plays to `logs/analytics/`. `help <command>`

@@ -68,7 +68,7 @@ What is a surprise isn't in here.
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 - **Slams:** The stronger the attack, the more of the floor breaks, from hairlines with a plain weapon to rubble
   - Try: The same slam at level 1 with nothing else on, and with everything that you have
-- **Shots:** Heavy shots are now larger, with a wider trail
+- **Shots:** Heavy shots are now three strands that wind around each other
   - Try: Aerial Volley with a fire pistol
 - **Shots:** Now fly straight from the weapon (previously curved towards the middle of whoever fired them)
 - **Shotguns:** Pellets now fly almost straight in a messy bunch (previously in a wide cone), so more of them hit one enemy from further away, and fewer hit a crowd
@@ -208,8 +208,10 @@ What is a surprise isn't in here.
 #### Sound
 
 - **Cold and nature:** Attacks now sound of cold wind and of crisp leaves (previously cracking ice and acid)
+- **Footsteps:** The small step into each attack is now quiet (previously as loud as running)
 - **Heavy attacks:** Now sound deeper and louder than light ones, and have sounds of their own with nature
-- **Weapons:** Swings and shots are now quieter when their damage type has a sound of its own
+- **Weapons:** Swings, shots and hits are now quieter when their damage type has a sound of its own, and hits of damage types are louder
+- **Fire and static:** Each moment now has one sound of its own: swings, shots, hits, a static strike, and catching fire
 - **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
   - Try: A fire weapon, then a cold one, and then a staff
 - **Nature Reserve:** Now sounds like bark that grows

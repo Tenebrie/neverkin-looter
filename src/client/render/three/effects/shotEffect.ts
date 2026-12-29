@@ -31,8 +31,30 @@ const ALL_AROUND = Math.PI;
 export const isAllAround = ({ arc }: EffectView): boolean => arc > ALL_AROUND;
 /** The furthest that a weapon may end from the way of what it shoots, in metres. Else its user is doing something else with it. */
 const FURTHEST_ASIDE = 1.8;
-/** How much thicker and longer a heavy shot is than a light one, with all that it leaves behind. */
-const HEAVY_SIZE = 1.9;
+/** One of several that fly as one and wind around each other. */
+interface Strand {
+    /** See `PartStart.size`. */
+    size: number;
+    /** How far it is from their middle, in metres, and where around that it begins, in radians. */
+    wide: number;
+    phase: number;
+    /** How far it flies behind the first, in metres. */
+    behind: number;
+}
+const ALONE: readonly Strand[] = [{ size: 1, wide: 0, phase: 0, behind: 0 }];
+/**
+ * A heavy shot is more of the same rather than a larger one, whose details would only be coarser: one down the middle, and
+ * finer ones around it.
+ */
+const BUNDLE: readonly Strand[] = [
+    { size: 1.25, wide: 0.04, phase: 0, behind: 0 },
+    { size: 0.9, wide: 0.2, phase: 1.6, behind: 0.45 },
+    { size: 0.75, wide: 0.27, phase: 4.4, behind: 0.85 },
+];
+/** The share of each shot from which on they are few enough at once for that, up to three. */
+const FEW = 0.55;
+/** How far they fly for each radian that they wind, and until they are as far apart as they get, in metres. */
+const WINDS = { every: 0.85, opens: 1.8 };
 /** Metres in which those of a bunch get as far apart as they fly, and how much closer together they leave the weapon. */
 const OPENS = { within: 1.6, closer: 0.6 };
 
@@ -65,6 +87,8 @@ interface ShotLook {
     size: number;
     /** How much higher it ends than it would by itself, in metres, so that those of a cloud aren't all in one plane. */
     rises: number;
+    /** What flies, all of it as large as `size` says. Only one if left out. */
+    strands?: readonly Strand[];
     /** How far ahead of where it is it is seen, in metres, or behind, so that those of a bunch aren't all in one line. */
     leads?: number;
 }
@@ -78,11 +102,9 @@ export function flyShot(
     looks: Looks,
     effect: EffectView,
     { seed, share, getLevel }: FlightStart,
-    { look, muzzle, size, rises, leads = 0 }: ShotLook,
+    { look, muzzle, size, rises, leads = 0, strands = ALONE }: ShotLook,
 ): DrawFlight {
     const { facing, radius, theme, edge = Infinity, isHeavy = false } = effect;
-    const start = { theme, seed, share, size };
-    const bodyParts = [look.body(start), look.coating(start)];
     const [x, z] = [Math.cos(facing), Math.sin(facing)];
     const { ahead, high, aside } = muzzle;
     // From its place in the bunch to the middle of that, and from there to the muzzle.
@@ -99,13 +121,29 @@ export function flyShot(
         };
     };
     const fadeIn = FADE_IN * size;
-    // A large one lights the ground no more than others, or nothing else would be seen of it.
-    const lit = Math.min(1, size) * (size > 1 ? 0.75 : 1);
-    const drawTrail = look.trail({
-        ...start,
-        // One that bursts at the end is all there until then.
-        range: isHeavy ? ENDLESS : radius - ahead,
-        edge: radius * edge - ahead,
+    // A heavy one lights the ground around it, so it does so more softly, or nothing else would be seen of it.
+    const lit = Math.min(1, size) * (isHeavy ? 0.75 : 1);
+    const drawn = strands.map((strand, index) => {
+        const start = { theme, seed: seed + index * 11.3, share, size: size * strand.size };
+        const trail = look.trail({
+            ...start,
+            // One that bursts at the end is all there until then.
+            range: isHeavy ? ENDLESS : radius - ahead,
+            edge: radius * edge - ahead,
+        });
+        /** How far to the right of their middle it is after so many metres, and how far above. */
+        const windAt = (flown: number) => {
+            const wide = strand.wide * Math.min(1, flown / WINDS.opens);
+            const turned = strand.phase + seed + flown / WINDS.every;
+            return { right: Math.cos(turned) * wide, up: Math.sin(turned) * wide };
+        };
+        return {
+            behind: strand.behind,
+            size: start.size,
+            trail,
+            bodyParts: [look.body(start), look.coating(start)],
+            windAt,
+        };
     });
     const ground = touchGround(stage, looks, effect);
     return ({ part: progress, ended }, { position: from }, seconds) => {
@@ -127,8 +165,25 @@ export function flyShot(
                 : { length: 1.3 * size, thick: (0.15 + 0.1 * flare) * size, flare }),
             isLaying: getEmission(ended) > 0,
         };
-        drawTrail(flying, seconds);
-        if (flying.shown > 0) for (const draw of bodyParts) draw(flying, seconds);
+        for (const strand of drawn) {
+            const far = flown - strand.behind;
+            // It leaves the weapon after the first.
+            if (far < 0) continue;
+            const [wind, on] = [strand.windAt(far), strand.windAt(far + 0.1)];
+            const [atX, atY, atZ] = getPointAlong(flying, -strand.behind);
+            const larger = strand.size / size;
+            const own: Flying = {
+                ...flying,
+                flown: far,
+                shown: Math.min(1, far / fadeIn) * getBodyLeft(ended),
+                at: [atX - z * wind.right, atY + wind.up, atZ + x * wind.right],
+                yaw: flying.yaw + Math.atan2(on.right - wind.right, 0.1),
+                pitch: Math.atan2(on.up - wind.up, 0.1),
+                ...{ length: flying.length * larger, thick: flying.thick * larger },
+            };
+            strand.trail(own, seconds);
+            if (own.shown > 0) for (const draw of strand.bodyParts) draw(own, seconds);
+        }
         const isStrong = isHeavy || flare !== undefined;
         const light =
             (isStrong ? WEIGHTS.charged : WEIGHTS.flying) *
@@ -183,8 +238,10 @@ export const createShot =
                 stretch: 0.05,
             },
         );
-        const size = effect.isHeavy ? HEAVY_SIZE : 1;
-        const draw = flyShot(stage, looks, effect, start, { look, muzzle, size, rises: 0 });
+        const strands = effect.isHeavy && start.share > FEW ? BUNDLE : ALONE;
+        const draw = flyShot(stage, looks, effect, start, {
+            ...{ look, muzzle, size: 1, rises: 0, strands },
+        });
         return (flight, now, seconds) => {
             const { part: progress, ended } = flight;
             if (progress < 0.18 && !ended) {

@@ -58,14 +58,9 @@ const SLAM: CueDef<'thump'> = {
     layers: [{ cue: 'thump', loudness: -3 }],
     ducks: { by: -3, seconds: 0.12 },
 };
-const ZAP: CueDef<never> = {
-    candidates: [
-        ...['zap-electricalShort', 'zap-lightningImpact4', 'zap-lightningImpact7'],
-        ...['zap-lightningImpact8', 'zap-lightningImpact9', 'zap-lightningImpact10'],
-        ...['zap-lightningImpact18'],
-    ],
+const ZAP = {
     ...{ loudness: -6, pitch: 3.5, variation: 2, voices: 3, isSudden: true },
-};
+} as const;
 
 /** An element that leaves a weapon or a hand. Most have a single recording, so it varies a lot. */
 const CAST = {
@@ -73,7 +68,7 @@ const CAST = {
 } as const;
 /** The same as it lands, along with the hit itself. */
 const ELEMENT_HIT = {
-    ...{ loudness: -6, pitch: 3.5, variation: 2, voices: 3, isSudden: true, spacing: 0.04 },
+    ...{ loudness: -1, pitch: 3.5, variation: 2, voices: 3, isSudden: true, spacing: 0.04 },
 } as const;
 
 /**
@@ -157,21 +152,21 @@ const OTHER_CUES = defineCues({
         ...{ loudness: 2, pitch: 1, variation: 1, voices: 4, isSudden: true },
     },
     /** Static damage. */
-    zap: ZAP,
-    staticCast: {
-        ...ZAP,
-        candidates: [
-            ...['magicSwing-lightningCast1', 'magicSwing-lightningCast7'],
-            ...['magicSwing-lightningCast9', 'magicSwing-lightningProjectile1'],
-            ...['magicSwing-lightningProjectile2'],
-        ],
-        spacing: 0.04,
+    zap: { ...ZAP, candidates: ['zap-lightningImpact10'] },
+    zapHeavy: { ...ZAP, candidates: ['zapHeavy-lightningCast1'] },
+    staticCast: { ...ZAP, spacing: 0.04, candidates: ['staticCast-lightningCast9'] },
+    staticShot: { ...ZAP, spacing: 0.04, candidates: ['staticShot-lightningProjectile1'] },
+    staticShotHeavy: {
+        ...{ ...ZAP, spacing: 0.04 },
+        candidates: ['staticShotHeavy-lightningProjectile2'],
     },
-    fireCast: { ...CAST, candidates: ['fireCast-designed3', 'fireCast-designed4'] },
-    fireHit: {
-        ...ELEMENT_HIT,
-        candidates: ['fireHit-flameBurst7', 'magicHit-flame1', 'magicHit-flame4'],
-    },
+    /** What built up on someone strikes. */
+    staticStrike: { ...ZAP, loudness: -4, candidates: ['staticStrike-lightningCast7'] },
+    fireCast: { ...CAST, candidates: ['fireCast-designed4'] },
+    fireCastHeavy: { ...CAST, loudness: -1, candidates: ['fireCastHeavy-designed3'] },
+    fireHit: { ...ELEMENT_HIT, candidates: ['fireHit-designed4'] },
+    /** Someone catches fire. */
+    ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
     coldCast: {
         ...CAST,
         candidates: ['coldCast-wind1', 'coldCast-wind2', 'coldCast-wind3'],
@@ -185,11 +180,11 @@ const OTHER_CUES = defineCues({
     },
     natureHit: { ...ELEMENT_HIT, candidates: ['natureCast-leaves2'] },
     natureHitHeavy: {
-        ...{ ...ELEMENT_HIT, loudness: -3 },
+        ...{ ...ELEMENT_HIT, loudness: 1 },
         candidates: ['natureCastHeavy-leaves1'],
     },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },
-    forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-sub58'] },
+    forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-sub58'] },
     spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },
     lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
     /** Something grows to protect someone. */
@@ -224,7 +219,7 @@ const OTHER_CUES = defineCues({
     },
     /** Fire goes off. */
     blast: {
-        candidates: ['magicHit-flame1', 'magicHit-flame4'],
+        candidates: ['blast-designed3'],
         ...{ loudness: -4, pitch: 3, variation: 2, voices: 4, isSudden: true },
         layers: [{ cue: 'thump', loudness: -5 }],
         spacing: 0.05,

@@ -27,12 +27,11 @@ import { answerFile } from './buildFiles.ts';
 import { createCardGate } from './cardGate.ts';
 import { startCardGame } from './cardGame.ts';
 import { rememberCode } from './codeOnDisk.ts';
-import { answerPile } from './pileFiles.ts';
+import { answerPile, PILE_FOLDER } from './pileFiles.ts';
 import { createPlayBuilds, readPages } from './playBuilds.ts';
 import { getAddresses, getCertificate } from './playCertificate.ts';
 import { ARRIVING_SCRIPT, createGate } from './playGate.ts';
 import { getSaveFile } from './saveFolder.ts';
-import { PILE_FOLDER } from './soundFolder.ts';
 
 /** Where servers listen that can't be told another port: commits from before `--port`. */
 const OLD_SERVER_PORT = 7777;

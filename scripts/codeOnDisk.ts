@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import ts from 'typescript';
 
 /** What a script and everything of ours that it imports do, by file, without comments and types. */
-function readCode(entry: string): string {
+export function readCode(entry: string): ReadonlyMap<string, string> {
     const codes = new Map<string, string>();
     const visit = (file: string) => {
         if (codes.has(file)) return;
@@ -20,7 +20,7 @@ function readCode(entry: string): string {
             if (fileName.startsWith('.')) visit(resolve(dirname(file), fileName));
     };
     visit(resolve(entry));
-    return JSON.stringify([...codes]);
+    return codes;
 }
 
 /**
@@ -28,10 +28,11 @@ function readCode(entry: string): string {
  * code by now, as Node only reads it at the start.
  */
 export function rememberCode(entry: string): () => boolean {
-    const started = readCode(entry);
+    const read = () => JSON.stringify([...readCode(entry)]);
+    const started = read();
     return () => {
         try {
-            return readCode(entry) !== started;
+            return read() !== started;
         } catch {
             // One of its files is gone.
             return true;

@@ -13,6 +13,7 @@ import { make } from '../workshopKit/pageParts.ts';
 import { createTopBar } from '../workshopKit/topBar.ts';
 import { createCueDetail } from './cueDetail.ts';
 import { createCueGrid } from './cueGrid.ts';
+import { SOUND_DRAFT } from '../client/sound/triedCues.ts';
 import { createDraftChanges } from './draftChanges.ts';
 import type { Library } from './libraryState.ts';
 import { createPileSection } from './pileSection.ts';
@@ -24,13 +25,7 @@ import {
     planTurns,
 } from './situations.ts';
 import type { LibraryCues } from './soundDraft.ts';
-import {
-    applySoundChanges,
-    createSoundDraft,
-    findCue,
-    findHeardCue,
-    STORED_AS,
-} from './soundDraft.ts';
+import { applySoundChanges, createSoundDraft, findCue, findHeardCue } from './soundDraft.ts';
 import { getSpareFile, loadPile } from './soundPile.ts';
 import '../workshopKit/workshopKit.css';
 import './soundLibrary.css';
@@ -183,7 +178,7 @@ window.addEventListener('hashchange', () => {
 watchPageKeys({ steps: draft });
 // Another tab of this page has the same draft, and the game the same votes.
 window.addEventListener('storage', ({ key }) => {
-    if (key === STORED_AS) draft.reload();
+    if (key === SOUND_DRAFT) draft.reload();
     if (!isAboutVotes(key)) return;
     votes.reload();
     refresh();

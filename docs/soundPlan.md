@@ -70,7 +70,8 @@ they may sort and warn, never decide.
 user hears one.
 
 **One recording for each moment,** tried with nature (the user, 2026-12-29): one for the swing, one for the hit, and one more of each for heavy attacks. "The ear expects the same
-audio pattern", so different recordings for the same thing trip it. The pitch still varies, or it would sound like a machine.
+audio pattern", so different recordings for the same thing trip it. The pitch still varies, or it would sound like a machine. It is better, says the user, so fire and static have it too, with the sounds that the user
+chose for each. `tune sound.elementHighs` takes the edge off all elements at once.
 
 **Finding variations** (the user, 2026-12-29): start from one sound that the user likes, buy one candidate at a time, compare it, and reject it if it is clearly unlike. The user only
 hears those that are left. The first try, with one

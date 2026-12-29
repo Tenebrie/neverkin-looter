@@ -4,6 +4,12 @@ import { join } from 'node:path';
 import { PILE_LIST, PILE_PATH } from '../src/soundLibrary/soundPile.ts';
 import { answerFile } from './buildFiles.ts';
 
+/**
+ * Where a worktree keeps the sounds of the pile. Not in `public`, as all of that goes into builds. It is here because `npm run play`
+ * needs it, which asks for a restart whenever anything changes that it imports, such as a recipe of a sound.
+ */
+export const PILE_FOLDER = 'soundPile';
+
 const isPileFile = (name: string) =>
     name === PILE_LIST || /^[a-z][a-zA-Z]*-[a-zA-Z0-9]+\.wav$/.test(name);
 

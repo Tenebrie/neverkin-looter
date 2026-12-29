@@ -93,7 +93,7 @@ model was told.
   short sounds come out as rumble or almost silent. That isn't the Mac's fault, as the processor alone makes the same. The 100 steps and 30 seconds that its makers
   recommend weren't tried, as each sound would take minutes. `npm run sounds:make`.
 - **Parts from descriptions,** with Stable Audio 3 (small-sfx) on this Mac, since the user accepted its terms (2026-12-29): under a second for each, so one makes 24 and keeps the best by likeness and measurements.
-  Branches, leaves, vines, frost and footsteps are good, and flames and magic aren't. It makes the parts of a design, not whole sounds. `docs/soundDesigns/grownParts.json` says how those in the pack `grown` were made.
+  Branches, leaves, vines, ice, wings, cloth, air and footsteps are good, and flames and magic weren't. Ask for 1.0 s: what was asked for at 1.2 s came out as noise, which may be all that was wrong with flames. It makes the parts of a design, not whole sounds. `docs/soundDesigns/grownParts.json` says how those in the pack `grown` were made.
   Its licence leaves the sounds to us, but forbids using them to train other large models. WTFPL allows everything, so before such sounds go into the public repository, they need a note.
   It can also vary a sound that there is, for siblings: only our own and free ones, never bought ones, as Splice forbids that.
 

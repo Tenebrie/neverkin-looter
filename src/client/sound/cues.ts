@@ -193,7 +193,10 @@ const OTHER_CUES = defineCues({
     spiritCastHeavy: { ...CAST, loudness: -1, candidates: ['spiritCastHeavy-breathA'] },
     spiritHit: { ...ELEMENT_HIT, candidates: ['spiritHit-breathA'] },
     spiritHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['spiritHitHeavy-breathA'] },
-    lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
+    lifeCast: { ...CAST, candidates: ['lifeCast-wingA'] },
+    lifeCastHeavy: { ...CAST, loudness: -1, candidates: ['lifeCastHeavy-wingA'] },
+    lifeHit: { ...ELEMENT_HIT, candidates: ['lifeHit-wingA'] },
+    lifeHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['lifeHitHeavy-wingA'] },
     /** Something grows to protect someone. */
     bark: {
         candidates: ['bark-fence'],

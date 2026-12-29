@@ -140,11 +140,7 @@
     },
     "lifeCast-wingA": {
         "design": "life",
-        "id": "life_cast_a",
-        "pile": {
-            "cue": "lifeCast",
-            "why": "Two wings open once, soft and close, with a heartbeat under them"
-        }
+        "id": "life_cast_a"
     },
     "lifeCast-wingB": {
         "design": "life",
@@ -156,35 +152,23 @@
     },
     "lifeCastHeavy-wingA": {
         "design": "life",
-        "id": "life_cast_heavy_a",
-        "pile": {
-            "cue": "lifeCast",
-            "why": "For heavy casts: larger wings that gather, and then beat once with all their weight"
-        }
+        "id": "life_cast_heavy_a"
     },
     "lifeHit-wingA": {
         "design": "life",
-        "id": "life_hit_a",
-        "pile": {
-            "cue": "magicHit",
-            "why": "For life hits: a wing strikes, and a heart beats twice under it"
-        }
+        "id": "life_hit_a"
     },
     "lifeHit-wingB": {
         "design": "life",
         "id": "life_hit_b",
         "pile": {
-            "cue": "magicHit",
+            "cue": "lifeHit",
             "why": "For life hits: two wings clap shut, and feathers flutter after"
         }
     },
     "lifeHitHeavy-wingA": {
         "design": "life",
-        "id": "life_hit_heavy_a",
-        "pile": {
-            "cue": "magicHit",
-            "why": "For heavy life hits: both wings come down, and the heart beats twice, deep and warm"
-        }
+        "id": "life_hit_heavy_a"
     },
     "natureCast-grownA": {
         "design": "nature",

@@ -52,7 +52,11 @@ export const ELEMENT_SOUNDS: Readonly<Record<DamageType, ElementSound>> = {
         hit: { light: 'spiritHit', heavy: 'spiritHitHeavy' },
         burst: 'poof',
     },
-    life: { cast: 'lifeCast', burst: 'poof' },
+    life: {
+        cast: { light: 'lifeCast', heavy: 'lifeCastHeavy' },
+        hit: { light: 'lifeHit', heavy: 'lifeHitHeavy' },
+        burst: 'poof',
+    },
 };
 
 /** How a sound differs with a heavy attack that has none of its own for that: deeper, in semitones, and louder, in dB. */

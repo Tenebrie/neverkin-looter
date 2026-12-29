@@ -1,7 +1,15 @@
 {
+    "coldCast-frostA": {
+        "design": "cold",
+        "id": "cold_cast_c"
+    },
     "coldCast-ownA": {
         "design": "thrustsAndCold",
-        "id": "cold_a"
+        "id": "cold_a",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldCast-ownB": {
         "design": "thrustsAndCold",
@@ -18,20 +26,76 @@
     },
     "coldCast-ownD": {
         "design": "thrustsAndCold",
-        "id": "cold_d"
+        "id": "cold_d",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Kept. Was in use until the family of ice"
+        }
+    },
+    "coldCast-sheetA": {
+        "design": "cold",
+        "id": "cold_cast_a",
+        "pile": {
+            "cue": "coldCast",
+            "why": "The same as the one in use, with less frost"
+        }
+    },
+    "coldCast-sheetB": {
+        "design": "cold",
+        "id": "cold_cast_b",
+        "pile": {
+            "cue": "coldCast",
+            "why": "The sheet bends once, with a single dull crack"
+        }
+    },
+    "coldCastHeavy-frostA": {
+        "design": "cold",
+        "id": "cold_cast_heavy_b"
+    },
+    "coldCastHeavy-sheetA": {
+        "design": "cold",
+        "id": "cold_cast_heavy_a",
+        "pile": {
+            "cue": "coldCastHeavy",
+            "why": "The same as the one in use, with less frost"
+        }
     },
     "coldHit-ownA": {
         "design": "hits",
-        "id": "cold_hit_a"
+        "id": "cold_hit_a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldHit-ownB": {
         "design": "hits",
-        "id": "cold_hit_b"
+        "id": "cold_hit_b",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldHit-ownC": {
         "design": "hits",
         "id": "cold_hit_c",
         "rejected": "Far too high"
+    },
+    "coldHit-sheetA": {
+        "design": "cold",
+        "id": "cold_hit_a"
+    },
+    "coldHit-sheetB": {
+        "design": "cold",
+        "id": "cold_hit_b",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A boot through thin ice into frozen snow, short and dull"
+        }
+    },
+    "coldHitHeavy-sheetA": {
+        "design": "cold",
+        "id": "cold_hit_heavy_a"
     },
     "fireHit-ownA": {
         "design": "hits",
@@ -42,45 +106,97 @@
         "id": "fire_hit_b",
         "rejected": "A wooden hit rather than fire"
     },
+    "forceCast-waveA": {
+        "design": "force",
+        "id": "force_cast_a"
+    },
+    "forceCast-waveB": {
+        "design": "force",
+        "id": "force_cast_b",
+        "pile": {
+            "cue": "forceCast",
+            "why": "A wave that swells and is shut off at its fullest"
+        }
+    },
+    "forceCastHeavy-waveA": {
+        "design": "force",
+        "id": "force_cast_heavy_a"
+    },
+    "forceHit-waveA": {
+        "design": "force",
+        "id": "force_hit_a"
+    },
+    "forceHit-waveB": {
+        "design": "force",
+        "id": "force_hit_b",
+        "pile": {
+            "cue": "forceHit",
+            "why": "A push that is sucked back and shut"
+        }
+    },
+    "forceHitHeavy-waveA": {
+        "design": "force",
+        "id": "force_hit_heavy_a"
+    },
+    "lifeCast-wingA": {
+        "design": "life",
+        "id": "life_cast_a"
+    },
+    "lifeCast-wingB": {
+        "design": "life",
+        "id": "life_cast_b",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "Two quick wing beats, the second one higher, as of a bird that takes off"
+        }
+    },
+    "lifeCastHeavy-wingA": {
+        "design": "life",
+        "id": "life_cast_heavy_a"
+    },
+    "lifeHit-wingA": {
+        "design": "life",
+        "id": "life_hit_a"
+    },
+    "lifeHit-wingB": {
+        "design": "life",
+        "id": "life_hit_b",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "For life hits: two wings clap shut, and feathers flutter after"
+        }
+    },
+    "lifeHitHeavy-wingA": {
+        "design": "life",
+        "id": "life_hit_heavy_a"
+    },
     "natureCast-grownA": {
         "design": "nature",
-        "id": "nature_cast_a",
-        "pile": {
-            "cue": "natureCast",
-            "why": "A leafy branch that swings, with soft air under it."
-        }
+        "id": "nature_cast_a"
     },
     "natureCast-grownB": {
         "design": "nature",
         "id": "nature_cast_b",
         "pile": {
             "cue": "natureCast",
-            "why": "A vine that lashes out, lower and tighter."
+            "why": "Kept, beside the one in use: a vine that lashes out"
         }
     },
     "natureCastHeavy-grownA": {
         "design": "nature",
-        "id": "nature_cast_heavy_a",
-        "pile": {
-            "cue": "natureCastHeavy",
-            "why": "The same branch, larger and slower, with more leaves."
-        }
+        "id": "nature_cast_heavy_a"
     },
     "natureHit-grownC": {
         "design": "nature",
         "id": "nature_hit_c",
         "pile": {
             "cue": "natureHit",
-            "why": "The branch lands: a firm blow, and its leaves shake."
+            "why": "Kept, beside the one in use: the branch lands"
         }
     },
     "natureHit-grownD": {
         "design": "nature",
-        "id": "nature_hit_d",
-        "pile": {
-            "cue": "natureHit",
-            "why": "A vine that whips and cracks, with weight behind it."
-        }
+        "id": "nature_hit_d"
     },
     "natureHit-ownA": {
         "design": "hits",
@@ -92,15 +208,15 @@
     },
     "natureHit-ownB": {
         "design": "hits",
-        "id": "nature_hit_b"
+        "id": "nature_hit_b",
+        "pile": {
+            "cue": "natureHit",
+            "why": "Kept. Was in use until the hit of the grown family"
+        }
     },
     "natureHitHeavy-grownA": {
         "design": "nature",
-        "id": "nature_hit_heavy_a",
-        "pile": {
-            "cue": "natureHitHeavy",
-            "why": "The large branch comes down and breaks."
-        }
+        "id": "nature_hit_heavy_a"
     },
     "pointHit-ownA": {
         "design": "hits",
@@ -138,5 +254,37 @@
     "pointSwing-ownD": {
         "design": "thrustsAndCold",
         "id": "thrust_d"
+    },
+    "spiritCast-breathA": {
+        "design": "spirit",
+        "id": "spirit_cast_a"
+    },
+    "spiritCast-breathB": {
+        "design": "spirit",
+        "id": "spirit_cast_b",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Cloth pulled away, with a low breath close behind it"
+        }
+    },
+    "spiritCastHeavy-breathA": {
+        "design": "spirit",
+        "id": "spirit_cast_heavy_a"
+    },
+    "spiritHit-breathA": {
+        "design": "spirit",
+        "id": "spirit_hit_a"
+    },
+    "spiritHit-breathB": {
+        "design": "spirit",
+        "id": "spirit_hit_b",
+        "pile": {
+            "cue": "spiritHit",
+            "why": "For spirit hits: a muffled blow, and the breath is taken away right after it"
+        }
+    },
+    "spiritHitHeavy-breathA": {
+        "design": "spirit",
+        "id": "spirit_hit_heavy_a"
     }
 }

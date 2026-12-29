@@ -27,15 +27,6 @@ const croak = (at: number, note: number, loudness = 0): SoundPart[] => [
     { raw: 'frogRibbit1', at, note, loudness: loudness - 4 },
 ];
 
-/** Crisp leaves over a warm swing that is so loud, as all of the leaves is high, which tires. */
-const swingLeaves = (
-    leaves: string,
-    { body, loudness, note }: { body: string; loudness: number; note: number },
-): SoundPart[] => [
-    { raw: leaves, cut: { from: 0, seconds: 0.5 }, fade: 0.2, note, highs: -5 },
-    { raw: body, cut: { from: 0, seconds: 0.5 }, fade: 0.2, note, loudness },
-];
-
 /**
  * Sounds that are put together from raw files. Any other is a raw file of the same name. Raw files that
  * are only used here have names without a dash.
@@ -94,18 +85,8 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
     // Heavy ones are lower, and more of them is the swing.
-    'natureCast-leaves3': swingLeaves('cropGrab10', { body: 'acidImpact5', loudness: 2, note: 0 }),
-    'natureCastHeavy-leaves1': swingLeaves('cropGrab5', {
-        ...{ body: 'acidImpact1', loudness: 2, note: -4 },
-    }),
-    'natureCastHeavy-leaves3': swingLeaves('cropGrab10', {
-        ...{ body: 'acidImpact5', loudness: 8, note: -4 },
-    }),
     'fireCastHeavy-designed3': [{ raw: 'fireCast-designed3', note: -3 }],
     'blast-designed3': [{ raw: 'fireCast-designed3', note: -6 }],
-    'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
-    // Its first boom, without the tail.
-    'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],
     // Bark that closes, and stone that grows around it.
     'bark-fence': [
         { raw: 'barkEarth5' },

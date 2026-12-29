@@ -14,6 +14,7 @@ What is a surprise isn't in here.
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
 - **Mist:** Drifts through the town and the harbour
 - **Bird people:** Have calmer necks, heads and feathers
+- **White flashes:** No longer appear for a moment on edges
 
 #### Interface
 
@@ -22,8 +23,10 @@ What is a surprise isn't in here.
 #### Sound
 
 - **Rapiers, spears and needles:** Thrusts and their hits have new sounds, and heavy attacks have their own
-- **Cold:** Has new sounds, and heavy attacks have their own
-- **Fire and nature:** Hits have new sounds
+- **Cold and force:** Have new sounds, and heavy attacks have their own. Cold is one sheet of ice, and force a wave of air
+- **Spirit and life:** Have new sounds, now also for hits and heavy attacks
+- **Nature:** Attacks sound like one plant, from the swing to the hit
+- **Fire:** Hits have a new sound
   - Try: a heavy attack with cold damage, beside a light one
 
 ### 2026-12-28

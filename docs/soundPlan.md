@@ -173,6 +173,9 @@ whether the method works, before there is any system to regret.
 - `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
   heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
   count as those with F7 do.
+- **The pile** is what was bought and didn't fit, for the user to hear again at the bottom of the sound workshop. Its raw file goes into
+  `sounds/pile`, and its entry in `boughtSounds.json` says `"pile": { "cue": "hit", "why": "Too bright" }`. `dev` and `play` serve it, but
+  no build has it. What the user says comes with the workshop's other changes: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
   counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. The menu's settings set the loudness of everything, of effects and of the surroundings, and `volume` in the terminal that of everything. Music gets a slider once the game plays any.
 - The `soundEngineer` agent measures the mix.

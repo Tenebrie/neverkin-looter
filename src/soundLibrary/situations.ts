@@ -8,9 +8,9 @@ import type { LibraryCues } from './soundDraft.ts';
 // What a sound is heard in, as in the game: with the swing before it, over and over, or in a fight.
 
 /** What is set off at one moment, in seconds from the start. */
-export interface Step {
+export interface Step<Calls = CueCall<string>[]> {
     at: number;
-    calls: CueCall<string>[];
+    calls: Calls;
 }
 
 export const SITUATIONS = ['once', 'miss', 'combo', 'flurry', 'crowd', 'critical'] as const;
@@ -130,14 +130,32 @@ export const planFight = (cues: LibraryCues, without: ReadonlySet<string>): Step
         ([at, cue, pan]) => ({ at, calls: [{ cue, importance: 'friend', fade: 0, pan }] }),
     );
 
+/** The silence between two sounds that are compared, in seconds. */
+const TURN_GAP = 0.25;
+
+/** One sound right after the other. `getSeconds` says how long each is, if it can be played. */
+export function planTurns(
+    sounds: readonly string[],
+    getSeconds: (sound: string) => number | undefined,
+): Step<string>[] {
+    let at = 0;
+    return sounds.flatMap((sound) => {
+        const seconds = getSeconds(sound);
+        if (seconds === undefined) return [];
+        const step = { at, calls: sound };
+        at += seconds + TURN_GAP;
+        return [step];
+    });
+}
+
 /** Plays steps in time. */
-export function createStepPlayer(play: (calls: readonly CueCall<string>[]) => void) {
+export function createStepPlayer<Calls = CueCall<string>[]>(play: (calls: Calls) => void) {
     let timers: ReturnType<typeof setTimeout>[] = [];
     const stop = () => {
         for (const timer of timers) clearTimeout(timer);
         timers = [];
     };
-    const start = (steps: readonly Step[]) => {
+    const start = (steps: readonly Step<Calls>[]) => {
         stop();
         // At once, as a press that is answered late feels wrong.
         for (const { at, calls } of steps)
@@ -148,7 +166,7 @@ export function createStepPlayer(play: (calls: readonly CueCall<string>[]) => vo
         /** Instead of what still plays. */
         start,
         /** Over and over, planned anew each time. */
-        repeat(plan: () => readonly Step[], seconds: number): void {
+        repeat(plan: () => readonly Step<Calls>[], seconds: number): void {
             const round = () => {
                 start(plan());
                 timers.push(setTimeout(round, seconds * 1000));

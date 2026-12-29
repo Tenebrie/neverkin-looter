@@ -67,6 +67,30 @@ Heavier hooves
 `);
 });
 
+it('keeps what is said about the pile, to read as well', () => {
+    const about = { type: 'pile', cue: 'hoofSlam' } as const;
+    const changes: SoundChange[] = [
+        { ...about, sound: 'slam-warm', decision: 'keep', comment: 'Warm, for a door? ' },
+        { ...about, sound: 'slam-thin', decision: 'reject', comment: '' },
+        { ...about, sound: 'slam-odd', decision: 'open', comment: 'Too long' },
+    ];
+    const { name } = ask({ type: 'send', id: 3, note: '', changes }) as { name: string };
+    const read = (file: string) => readFileSync(join(folder, 'sounds', name, file), 'utf8');
+    expect(JSON.parse(read('changes.json'))).toMatchObject({ changes });
+    expect(read('changes.md')).toContain(`## \`slam-warm\`
+
+- **Spare for hoofSlam:** on the pile → keep, and find it a home: “Warm, for a door?”
+
+## \`slam-thin\`
+
+- **Spare for hoofSlam:** on the pile → reject
+
+## \`slam-odd\`
+
+- **Spare for hoofSlam:** on the pile → not decided: “Too long”
+`);
+});
+
 it('says so when nothing could be kept', () => {
     writeFileSync(join(folder, 'sounds'), 'a file in the way');
     expect(ask({ type: 'send', id: 1, note: '', changes: [moved] })).toEqual({ id: 1, name: null });
@@ -80,6 +104,7 @@ it('keeps votes with those from the game', () => {
 });
 
 it('writes nothing for a request that makes no sense', () => {
+    const spare = { type: 'pile', sound: 'hit-a', cue: 'hit', decision: 'keep', comment: '' };
     const wrong = [
         { ...quieter, to: 80 },
         { ...quieter, to: null },
@@ -87,6 +112,10 @@ it('writes nothing for a request that makes no sense', () => {
         { ...quieter, cue: '__proto__' },
         { ...moved, sound: '../../save' },
         { ...moved, to: ['hoofHit', 'hoofHit'] },
+        { ...spare, decision: 'burn' },
+        { ...spare, sound: 'pile/hit-a' },
+        { ...spare, comment: 'a'.repeat(301) },
+        { ...spare, cue: undefined },
         { type: 'run' },
     ];
     for (const change of wrong)

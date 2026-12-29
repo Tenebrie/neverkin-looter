@@ -1,0 +1,33 @@
+import { expect, it } from 'vitest';
+import { CUES } from '../src/client/sound/cues.ts';
+import { findCue } from '../src/soundLibrary/soundDraft.ts';
+import { listInUse, listPile, readBoughtSounds, toBoughtSounds } from './boughtSounds.ts';
+
+const about = { file: 'a.wav', maker: 'Someone', page: 'https://example.com', id: '1' };
+
+it('has each sound in use, on the pile or rejected', () => {
+    const bought = toBoughtSounds({
+        'hit-used': about,
+        'hit-spare': { ...about, pile: { cue: 'hit', why: 'Too bright' } },
+        'hit-wrong': { ...about, rejected: 'Not liked' },
+    });
+    expect(listInUse(bought)).toEqual(['hit-used']);
+    expect(listPile(bought)).toEqual([{ sound: 'hit-spare', cue: 'hit', why: 'Too bright' }]);
+});
+
+it('refuses a sound in two places, or on the pile without its cue or the reason', () => {
+    const pile = { cue: 'hit', why: 'Too bright' };
+    const refuse = (standing: object, problem: string) =>
+        expect(() => toBoughtSounds({ 'hit-a': { ...about, ...standing } })).toThrow(problem);
+    refuse({ pile, rejected: 'Not liked' }, 'hit-a is on the pile and rejected');
+    refuse({ rejected: '' }, 'hit-a is rejected without a reason');
+    for (const part of [{ cue: 'hit' }, { why: 'Too bright' }, { ...pile, why: '' }, 'hit', null])
+        refuse({ pile: part }, 'hit-a is on the pile without its cue or the reason');
+});
+
+it('has only sounds on the pile that the workshop can show', () => {
+    for (const { sound, cue } of listPile(readBoughtSounds())) {
+        expect(sound).toMatch(/^[a-z][a-zA-Z]*-[a-zA-Z0-9]+$/);
+        expect(findCue(CUES, cue), `the cue ${cue} of ${sound}`).toBeDefined();
+    }
+});

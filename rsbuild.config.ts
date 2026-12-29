@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from '@rsbuild/core';
-import { listSounds, prepareGameSounds } from './scripts/soundFolder.ts';
+import { answerPile } from './scripts/pileFiles.ts';
+import {
+    listSounds,
+    PILE_FOLDER,
+    prepareGameSounds,
+    prepareOwnPile,
+} from './scripts/soundFolder.ts';
 
 /**
  * Set by tools whose pages must go on as they are, such as the game tests. Someone else may change
@@ -11,6 +17,7 @@ const isSteady = process.env.STEADY_PAGES === '1';
 // Here rather than in the tools that build, so that no build can be silent because one forgot. Older
 // versions of `npm run play` build newer commits too.
 prepareGameSounds();
+prepareOwnPile();
 
 /**
  * The styles of the game's page, for its fonts in the tools, and for the item workshop, which shows the
@@ -44,6 +51,12 @@ export default defineConfig(({ command }) => ({
     },
     server: {
         host: 'localhost',
+        // Served rather than built, as `npm run play` does too, so that no build has it.
+        setup({ server }) {
+            server.middlewares.use((request, response, next) => {
+                if (!answerPile(request, response, PILE_FOLDER)) next();
+            });
+        },
         ...(cardGatePort !== undefined && {
             proxy: { '/cards': { target: `http://127.0.0.1:${cardGatePort}`, ws: true } },
         }),

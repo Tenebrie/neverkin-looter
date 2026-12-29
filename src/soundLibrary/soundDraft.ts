@@ -4,6 +4,7 @@ import type { SoundChange, SoundSetting } from '../net/soundChanges.ts';
 import { toSoundChange } from '../net/soundChanges.ts';
 import type { StrikeMoment } from '../sim/strikes.ts';
 import { createChangeDraft } from '../workshopKit/changeDraft.ts';
+import type { SoundPile, SpareSound } from './soundPile.ts';
 
 /** The cues of the game, or those with the draft applied, where cells may be new. */
 export type LibraryCues = Readonly<Record<string, CueDef>> & Readonly<Record<StrikeMoment, CueDef>>;
@@ -13,13 +14,19 @@ export const STORED_AS = 'entailorment-sounds';
 
 /** The same for changes that replace each other: two of the same slider, or about the same sound. */
 export const getChangeKey = (change: SoundChange): string =>
-    change.type === 'setting' ? `setting ${change.cue} ${change.setting}` : `cues ${change.sound}`;
+    change.type === 'setting'
+        ? `setting ${change.cue} ${change.setting}`
+        : `${change.type} ${change.sound}`;
 
 const isSameSet = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length && a.every((one) => b.includes(one));
 
-const isIdle = (change: SoundChange): boolean =>
-    change.type === 'setting' ? change.from === change.to : isSameSet(change.from, change.to);
+function isIdle(change: SoundChange): boolean {
+    if (change.type === 'pile') return change.decision === 'open' && change.comment.trim() === '';
+    return change.type === 'setting'
+        ? change.from === change.to
+        : isSameSet(change.from, change.to);
+}
 
 export const createSoundDraft = (
     storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>,
@@ -42,6 +49,12 @@ export function findCue(cues: LibraryCues, cue: string): CueDef | undefined {
     if (known || !cell) return known;
     const heard = cues[findStrikeCue(cues, cell)];
     return heard && { ...heard, candidates: [] };
+}
+
+/** The cue whose sounds are heard for one: another, if it is a cell without sounds. */
+export function findHeardCue(cues: LibraryCues, cue: string): string {
+    const cell = findCell(cue);
+    return cell ? findStrikeCue(cues, cell) : cue;
 }
 
 /** Whether a cue can do without sounds, as another is heard instead. */
@@ -97,11 +110,25 @@ export const createUses = (
 ): SoundChange => ({ type: 'cues', sound, from: listUses(base, sound), to });
 
 /** The same change from what the game has now, which may have moved on since it was made. */
-export const toLatest = (base: LibraryCues, change: SoundChange): SoundChange =>
-    change.type === 'setting'
+export function toLatest(base: LibraryCues, change: SoundChange): SoundChange {
+    if (change.type === 'pile') return change;
+    return change.type === 'setting'
         ? (createSetting(base, change.cue, change.setting, change.to) ?? change)
         : createUses(base, change.sound, change.to);
+}
 
-/** Whether the game has it already. */
-export const isDone = (base: LibraryCues, change: SoundChange): boolean =>
-    isIdle(toLatest(base, change));
+/** Whether the game has it already, or the sound that it is about is no longer on the pile, as far as that is known. */
+export const isDone = (base: LibraryCues, change: SoundChange, pile?: SoundPile): boolean =>
+    change.type === 'pile'
+        ? pile !== undefined && !pile.some(({ sound }) => sound === change.sound)
+        : isIdle(toLatest(base, change));
+
+/** What the draft says about a sound on the pile. */
+export function findPileChange(
+    draft: Pick<ReturnType<typeof createSoundDraft>, 'list'>,
+    { sound, cue }: Pick<SpareSound, 'sound' | 'cue'>,
+): Extract<SoundChange, { type: 'pile' }> {
+    for (const { change } of draft.list())
+        if (change.type === 'pile' && change.sound === sound) return change;
+    return { type: 'pile', sound, cue, decision: 'open', comment: '' };
+}

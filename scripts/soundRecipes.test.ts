@@ -1,21 +1,18 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { AMBIENCE_SOUNDS } from '../src/client/sound/ambienceLayers.ts';
 import { CUE_NAMES, CUES } from '../src/client/sound/cues.ts';
+import { listInUse, readBoughtSounds } from './boughtSounds.ts';
 import type { Sound } from './soundFile.ts';
 import { GAME_RATE } from './soundFile.ts';
 import { changeHighs, cutAbove, getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
-const bought = JSON.parse(
-    readFileSync(new URL('../docs/boughtSounds.json', import.meta.url), 'utf8'),
-) as Record<string, { rejected?: string }>;
-
-it('has every sound of the game from what was bought, and uses all of that but the rejected', () => {
+it('has every sound of the game from what was bought, and uses all but the pile and the rejected', () => {
     const used = CUE_NAMES.flatMap((cue): readonly string[] => CUES[cue].candidates);
     expect(used).toEqual(expect.arrayContaining(Object.keys(RECIPES)));
     const raw = used.flatMap((name) => RECIPES[name]?.map((part) => part.raw) ?? [name]);
-    const good = Object.keys(bought).filter((name) => bought[name]?.rejected === undefined);
-    expect([...new Set([...raw, ...AMBIENCE_SOUNDS])].sort()).toEqual(good.sort());
+    expect([...new Set([...raw, ...AMBIENCE_SOUNDS])].sort()).toEqual(
+        listInUse(readBoughtSounds()).sort(),
+    );
 });
 
 /** Silence, then a tone, at a rate of its own. */

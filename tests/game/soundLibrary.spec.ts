@@ -92,3 +92,73 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
     await expect(page.locator('.setting .now').first()).toHaveText('0 dB');
     await expect(blunt).toHaveText('→ hoof slam');
 });
+
+const about = { cue: 'bluntSlam', why: 'Brighter than the others' };
+const SPARES = [
+    { sound: 'slam-spareDoor', ...about },
+    { sound: 'slam-spareCrate', ...about, problem: 'It is clipped: its peaks are cut off' },
+    { sound: 'loot-spareCoin', cue: 'loot', why: 'Too long' },
+];
+
+test('the sound library has the pile at the bottom, to keep or reject what is on it', async ({
+    page,
+}, testInfo) => {
+    let pile: unknown = SPARES;
+    await page.route('**/sounds/pile/pile.json', (route) => route.fulfill({ json: pile }));
+    await page.goto('/sounds#loot');
+    const section = page.locator('.pile');
+    const door = page.locator('[data-spare=slam-spareDoor]');
+    await expect(section.locator('h3')).toHaveText(['blunt slam', 'loot']);
+    await expect(door).toContainText('Brighter than the others');
+    // What the game uses doesn't have them.
+    await expect(page.getByLabel('Add a sound', { exact: true })).not.toContainText('spare');
+
+    // Its cue borrows sounds, and one of those is chosen to compare with.
+    const used = section.getByRole('group', { name: 'In use for blunt slam' }).getByRole('button');
+    await expect(used).toHaveCount(SLAMS);
+    await used.last().click();
+    await expect(used.last()).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Compare slam-spareDoor' }).click();
+    await page.getByRole('button', { name: 'Play slam-spareDoor' }).click();
+    await expect(page.getByRole('button', { name: 'Play slam-spareCrate' })).toBeDisabled();
+
+    // Straight from the comment to a button, which stays where it is.
+    const comment = page.getByLabel('Comment on slam-spareDoor');
+    await comment.pressSequentially('Warm, for a door');
+    await door.getByRole('button', { name: 'Keep' }).click();
+    const coin = page.locator('[data-spare=loot-spareCoin]');
+    await coin.getByRole('button', { name: 'Reject' }).click();
+    await page.getByRole('button', { name: 'Undo Spare for loot of loot-spareCoin' }).click();
+    await expect(coin).toHaveAttribute('data-decision', 'open');
+    await coin.getByRole('button', { name: 'Reject' }).click();
+    await section.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('pile.png') });
+
+    await page.reload();
+    await expect(comment).toHaveValue('Warm, for a door');
+    await expect(door).toHaveAttribute('data-decision', 'keep');
+    await page.getByLabel('What this is about').fill('Spare sounds');
+    await page.getByRole('button', { name: 'Send 2' }).click();
+    await expect(page.getByRole('status')).toContainText('Sent: logs/sounds/');
+    const folder = testInfo.outputPath('sounds');
+    const [name = ''] = readdirSync(folder);
+    const read = (file: string) => readFileSync(join(folder, name, file), 'utf8');
+    expect(JSON.parse(read('changes.json'))).toMatchObject({
+        changes: [
+            {
+                ...{ type: 'pile', sound: 'slam-spareDoor', cue: 'bluntSlam' },
+                ...{ decision: 'keep', comment: 'Warm, for a door' },
+            },
+            { type: 'pile', sound: 'loot-spareCoin', cue: 'loot', decision: 'reject', comment: '' },
+        ],
+    });
+    expect(read('changes.md')).toContain('keep, and find it a home: “Warm, for a door”');
+
+    // Once that is applied.
+    pile = [];
+    await page.reload();
+    await expect(section).toContainText('No spare sounds right now.');
+    await expect(page.locator('.changes')).toContainText('No longer on the pile');
+    await section.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('emptyPile.png') });
+});

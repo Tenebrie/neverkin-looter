@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SWING_LEAD } from '../client/sound/soundTriggers.ts';
 import type { Situation, Step } from './situations.ts';
-import { createStepPlayer, planFight, planSituation } from './situations.ts';
+import { createStepPlayer, planFight, planSituation, planTurns } from './situations.ts';
 import type { LibraryCues } from './soundDraft.ts';
 
 const plain = { candidates: ['a-1'], loudness: 0, pitch: 0, variation: 0, voices: 1 };
@@ -93,4 +93,16 @@ describe('playing', () => {
         vi.advanceTimersByTime(5000);
         expect(heard).toHaveLength(4);
     });
+});
+
+it('plays sounds to compare one after the other, and leaves out what can’t be played', () => {
+    const seconds: Readonly<Record<string, number>> = { 'hit-used': 0.5, 'pile/hit-spare': 1 };
+    const planned = planTurns(
+        ['hit-used', 'hit-lost', 'pile/hit-spare'],
+        (sound) => seconds[sound],
+    );
+    expect(planned).toEqual([
+        { at: 0, calls: 'hit-used' },
+        { at: 0.75, calls: 'pile/hit-spare' },
+    ]);
 });

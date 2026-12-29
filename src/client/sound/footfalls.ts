@@ -16,8 +16,11 @@ const CUES_BY_SURFACE = {
 
 export const getFootfallCue = (feet: Feet, surface: Surface) => CUES_BY_SURFACE[feet][surface];
 
-/** How much quieter a foot comes down when someone steps on the spot, in dB, and from which speed on it isn't. */
-const SOFTER = { most: 8, until: 4 };
+/**
+ * How much quieter a foot comes down when someone steps on the spot, in dB, and from which speed on it isn't. That is their speed
+ * over about so many seconds, as the short step into a blow is fast but goes nowhere.
+ */
+const SOFTER = { most: 16, until: 4, over: 0.3 };
 /** Slower than this isn't walking, such as when a prediction is corrected. In units per second. */
 const SLOWEST = 1;
 /** Further than this at once is a teleport, and a longer time a break. */
@@ -27,6 +30,8 @@ interface Walk {
     x: number;
     y: number;
     time: number;
+    /** How fast they have been lately, in units per second, see `SOFTER`. */
+    pace: number;
     /** Since the last footfall. Not used while their feet are seen. */
     distance: number;
     /** Which of their feet were on the ground, if those are seen. */
@@ -64,7 +69,10 @@ export function createFootfalls(content: Content) {
             const { x, y } = actor.position;
             const walk = walks.get(actor.id);
             if (!walk) {
-                walks.set(actor.id, { x, y, time, distance: 0, feetDown: [...(feetDown ?? [])] });
+                walks.set(actor.id, {
+                    ...{ x, y, time, pace: 0, distance: 0 },
+                    feetDown: [...(feetDown ?? [])],
+                });
                 return;
             }
             const seconds = (time - walk.time) / TICK_RATE;
@@ -80,7 +88,9 @@ export function createFootfalls(content: Content) {
             const speed = distance / seconds;
             const isCarried = isBreak || !isWalking(actor);
             const feet = getFeet(actor);
-            const softer = SOFTER.most * Math.max(0, 1 - speed / SOFTER.until);
+            const lately = isBreak ? 0 : speed;
+            walk.pace += (lately - walk.pace) * (1 - Math.exp(-seconds / SOFTER.over));
+            const softer = SOFTER.most * Math.max(0, 1 - walk.pace / SOFTER.until);
             if (feetDown) {
                 walk.distance = 0;
                 if (isCarried) return;

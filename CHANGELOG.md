@@ -208,6 +208,7 @@ What is a surprise isn't in here.
 #### Sound
 
 - **Cold and nature:** Attacks now sound of cold wind and of crisp leaves (previously cracking ice and acid)
+- **Footsteps:** The small step into each attack is now quiet (previously as loud as running)
 - **Heavy attacks:** Now sound deeper and louder than light ones, and have sounds of their own with nature
 - **Weapons:** Swings, shots and hits are now quieter when their damage type has a sound of its own, and hits of damage types are louder
 - **Fire and static:** Each moment now has one sound of its own: swings, shots, hits, a static strike, and catching fire

@@ -15,9 +15,23 @@ import { createCueDetail } from './cueDetail.ts';
 import { createCueGrid } from './cueGrid.ts';
 import { createDraftChanges } from './draftChanges.ts';
 import type { Library } from './libraryState.ts';
-import { createStepPlayer, FIGHT_SECONDS, planFight, planSituation } from './situations.ts';
+import { createPileSection } from './pileSection.ts';
+import {
+    createStepPlayer,
+    FIGHT_SECONDS,
+    planFight,
+    planSituation,
+    planTurns,
+} from './situations.ts';
 import type { LibraryCues } from './soundDraft.ts';
-import { applySoundChanges, createSoundDraft, findCue, STORED_AS } from './soundDraft.ts';
+import {
+    applySoundChanges,
+    createSoundDraft,
+    findCue,
+    findHeardCue,
+    STORED_AS,
+} from './soundDraft.ts';
+import { getSpareFile, loadPile } from './soundPile.ts';
 import '../workshopKit/workshopKit.css';
 import './soundLibrary.css';
 
@@ -26,7 +40,10 @@ import './soundLibrary.css';
 // as a report. It plays through the same voices and mixer as the game, so that it sounds the same.
 
 const base: LibraryCues = CUES;
-const page = createPageMixer();
+const pile = await loadPile();
+/** Those of them that can be heard. */
+const spares = pile?.filter(({ problem }) => problem === undefined) ?? [];
+const page = createPageMixer(spares.map(getSpareFile));
 const ask = createPageConnection<SoundRequest, SoundAnswers>(SOUNDS_PATH);
 const votes = createSoundVotes(localStorage, (sound, opinion) => {
     ask({ type: 'vote', sound, ...opinion })
@@ -60,13 +77,24 @@ const player = createStepPlayer((calls: readonly CueCall<string>[]) => {
 const fight = createStepPlayer(
     (calls: readonly CueCall<string>[]) => void voices.play(calls, now()),
 );
+/** The cue that says how loud what is played in turn is. */
+let turnCue = '';
+const turns = createStepPlayer((sound: string) => voices.playAlone(turnCue, sound, now()));
+/** Plays each on its own, instead of what was still to come. */
+const playInTurn = (cue: string, sounds: readonly string[]) => {
+    page.mixer.unlock();
+    void page.mixer.loaded.then(() => {
+        turnCue = cue;
+        turns.start(planTurns(sounds, (sound) => page.mixer.getSeconds(sound)));
+    });
+};
 
 const readChosen = (): string => {
     const cue = location.hash.slice(1);
     return findCue(base, cue) ? cue : 'swing';
 };
 const library: Library = {
-    ...{ base, draft, cues },
+    ...{ base, draft, cues, pile },
     get chosen() {
         return readChosen();
     },
@@ -78,13 +106,15 @@ const library: Library = {
         refresh();
     },
     comment: (sound, text) => votes.comment(sound, text),
-    playAlone(sound) {
-        page.mixer.unlock();
-        void page.mixer.loaded.then(() => voices.playAlone(library.chosen, sound, now()));
+    playAlone: (sound) => playInTurn(library.chosen, [sound]),
+    playInTurn(cue, sounds) {
+        const files = sounds.map((one) => (typeof one === 'string' ? one : getSpareFile(one)));
+        playInTurn(findHeardCue(cues, cue), files);
     },
     play(situation) {
         page.mixer.unlock();
         void page.mixer.loaded.then(() => {
+            turns.stop();
             heard.forget();
             const steps = planSituation(cues, library.chosen, situation);
             if (steps) player.start(steps);
@@ -118,6 +148,7 @@ const changes = createDraftChanges(library, async (note, sent) => {
     if (name === null) throw new Error('The server couldn’t write the files');
     return name;
 });
+const pileSection = createPileSection(library);
 const top = createTopBar({
     workshop: 'sounds',
     parts: [
@@ -135,13 +166,14 @@ document.body.append(
             { className: 'sound-library' },
             grid.element,
             make('div', { className: 'chosen' }, detail.element, heardNow, changes.element),
+            pileSection.element,
         ),
     ),
 );
 
 function refresh(): void {
     applyDraft();
-    for (const part of [grid, detail, changes]) part.refresh();
+    for (const part of [grid, detail, changes, pileSection]) part.refresh();
 }
 
 window.addEventListener('hashchange', () => {

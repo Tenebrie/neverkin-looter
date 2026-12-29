@@ -7,10 +7,10 @@ import { getCueTitle } from './libraryState.ts';
 import { getChangeKey, isDone, toLatest } from './soundDraft.ts';
 
 /** What is still to be sent: what wasn't, unless the game has it already. */
-const listUnsent = ({ base, draft }: Library): SoundChange[] =>
+const listUnsent = ({ base, draft, pile }: Library): SoundChange[] =>
     draft
         .list()
-        .filter(({ change, sentIn }) => sentIn === undefined && !isDone(base, change))
+        .filter(({ change, sentIn }) => sentIn === undefined && !isDone(base, change, pile))
         .map(({ change }) => change);
 
 /** Everything in the draft, each to take back by itself, and the way to send it. */
@@ -18,7 +18,7 @@ export function createDraftChanges(
     library: Library,
     send: (note: string, changes: readonly SoundChange[]) => Promise<string>,
 ): Part {
-    const { draft, base } = library;
+    const { draft, base, pile } = library;
     const note = make('textarea', {
         ...{ rows: 2, name: 'about', ariaLabel: 'What this is about' },
         placeholder: 'What this is about. Its first words name the folder.',
@@ -51,10 +51,12 @@ export function createDraftChanges(
     const makeEntry = ({ change, sentIn }: { change: SoundChange; sentIn?: string }) => {
         const { about, title, before, after } = describeSoundChange(toLatest(base, change));
         const name = change.type === 'setting' ? getCueTitle(about) : about;
-        const state = isDone(base, change)
-            ? 'The game has this now'
+        const state = isDone(base, change, pile)
+            ? change.type === 'pile'
+                ? 'No longer on the pile'
+                : 'The game has this now'
             : sentIn !== undefined && `Sent as ${sentIn}`;
-        const [cue = library.chosen] = change.type === 'setting' ? [change.cue] : change.to;
+        const [cue = library.chosen] = change.type === 'cues' ? change.to : [change.cue];
         return make(
             'div',
             { className: 'change' },

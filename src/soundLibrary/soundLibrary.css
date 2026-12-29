@@ -135,3 +135,62 @@
 .chosen .answer {
     grid-column: 1 / -1;
 }
+
+/* Below everything else, as wide as the page. */
+.pile {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 16px;
+    margin-top: 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.pile > h2 {
+    margin: 0 0 -12px;
+}
+
+.spares {
+    display: grid;
+    gap: 6px;
+}
+
+.spares h3 {
+    margin: 0;
+    font-size: var(--text);
+    font-weight: 600;
+}
+
+.in-use {
+    display: flex;
+    gap: var(--gap);
+    align-items: baseline;
+}
+
+.in-use .caption {
+    flex: none;
+}
+
+.spare {
+    display: grid;
+    grid-template-columns: auto auto minmax(180px, 440px) minmax(160px, 420px) auto;
+    gap: 6px;
+    align-items: center;
+    justify-content: start;
+}
+
+.spare .names {
+    display: grid;
+    padding-left: 6px;
+    overflow-wrap: anywhere;
+}
+
+.spare[data-decision='reject'] .name {
+    color: var(--quiet);
+    text-decoration: line-through;
+}
+
+.spare button[data-value='reject'][aria-pressed='true'] {
+    border-color: var(--bad);
+    background: #4a2226;
+}

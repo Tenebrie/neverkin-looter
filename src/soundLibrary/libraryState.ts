@@ -3,6 +3,7 @@ import { toWords } from '../net/workshopChangeText.ts';
 import { findCell } from '../client/sound/strikeCells.ts';
 import type { createSoundDraft, LibraryCues } from './soundDraft.ts';
 import type { Situation } from './situations.ts';
+import type { SoundPile, SpareSound } from './soundPile.ts';
 
 /** What every part of the page goes by: the game's cues, the draft of changes to them, and what is chosen. */
 export interface Library {
@@ -14,12 +15,16 @@ export interface Library {
     readonly chosen: string;
     /** Every sound there is, also those that nothing uses. */
     readonly sounds: readonly string[];
+    /** Those that were bought and put aside, which are never among the others. */
+    readonly pile: SoundPile;
     isThere(sound: string): boolean;
     getOpinion(sound: string): SoundOpinion;
     vote(sound: string, verdict: SoundVerdict): void;
     comment(sound: string, text: string): void;
     /** Plays one sound as loud as the chosen cue is, and nothing else of it. */
     playAlone(sound: string): void;
+    /** Plays sounds one right after the other, as loud as this cue is. Those on the pile are spare ones. */
+    playInTurn(cue: string, sounds: readonly (string | SpareSound)[]): void;
     play(situation: Situation): void;
 }
 

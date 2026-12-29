@@ -7,6 +7,8 @@ import {
     createSetting,
     createSoundDraft,
     createUses,
+    findHeardCue,
+    findPileChange,
     isDone,
     listUses,
     toLatest,
@@ -92,6 +94,44 @@ describe('changes to cues', () => {
         expect(isDone(base, old)).toBe(true);
         expect(toLatest(base, { ...old, to: -2 })).toEqual({ ...old, from: -4, to: -2 });
         expect(isDone(base, { type: 'cues', sound: 'hit-a', from: [], to: ['hit'] })).toBe(true);
+    });
+});
+
+describe('a sound on the pile', () => {
+    const spare = { sound: 'hit-spare', cue: 'hit', why: 'Too bright' };
+    const keep: SoundChange = {
+        ...{ type: 'pile', sound: 'hit-spare', cue: 'hit', decision: 'keep', comment: 'Warm' },
+    };
+
+    it('is undecided until the draft says more, which can be taken back', () => {
+        const draft = createSoundDraft(storage);
+        const open = { ...keep, decision: 'open', comment: '' } as const;
+        expect(findPileChange(draft, spare)).toEqual(open);
+        draft.set({ ...open, comment: 'Warm' });
+        draft.settle();
+        draft.set(keep);
+        expect(findPileChange(createSoundDraft(storage), spare)).toEqual(keep);
+        expect(draft.list()).toHaveLength(1);
+        draft.undo();
+        expect(findPileChange(draft, spare)).toEqual({ ...open, comment: 'Warm' });
+        draft.set({ ...open, comment: ' ' });
+        expect(draft.list()).toEqual([]);
+    });
+
+    it('changes nothing about the cues of the game', () => {
+        expect(apply(keep)).toEqual(base);
+    });
+
+    it('is done with once it has left the pile, as far as that is known', () => {
+        expect(isDone(base, keep, [spare])).toBe(false);
+        expect(isDone(base, keep, [])).toBe(true);
+        expect(isDone(base, keep, undefined)).toBe(false);
+    });
+
+    it('is compared with what is heard for its cue, also if that is borrowed', () => {
+        expect(findHeardCue(base, 'bluntHit')).toBe('hoofHit');
+        expect(findHeardCue(base, 'hoofHit')).toBe('hoofHit');
+        expect(findHeardCue(base, 'loot')).toBe('loot');
     });
 });
 

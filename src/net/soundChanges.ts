@@ -8,7 +8,7 @@ import {
     toAll,
 } from './messageChecks.ts';
 import type { SoundOpinion } from './protocol.ts';
-import { toSoundOpinion } from './protocol.ts';
+import { MAX_SOUND_COMMENT, toSoundOpinion } from './protocol.ts';
 
 // What the page of the sound library asks for, see `src/soundLibrary`: changes to the cues of the game,
 // as data. It sends them to the server, which keeps them for whoever changes the code.
@@ -22,10 +22,16 @@ export const SOUND_SETTINGS = {
 export type SoundSetting = keyof typeof SOUND_SETTINGS;
 export const SETTING_NAMES = Object.keys(SOUND_SETTINGS) as SoundSetting[];
 
+/** What to do with a sound on the pile: find it a home later, or never use it. `open` is only a comment. */
+const PILE_DECISIONS = ['open', 'keep', 'reject'] as const;
+export type PileDecision = (typeof PILE_DECISIONS)[number];
+
 export type SoundChange =
     | { type: 'setting'; cue: string; setting: SoundSetting; from: number; to: number }
     /** The cues that use a sound, by the name of its file, all of them before and after. */
-    | { type: 'cues'; sound: string; from: readonly string[]; to: readonly string[] };
+    | { type: 'cues'; sound: string; from: readonly string[]; to: readonly string[] }
+    /** What the user says about a sound on the pile, which was bought for this cue. The comment may be empty. */
+    | { type: 'pile'; sound: string; cue: string; decision: PileDecision; comment: string };
 
 export type SoundRequest =
     | { type: 'send'; id: number; note: string; changes: readonly SoundChange[] }
@@ -67,6 +73,12 @@ export function toSoundChange(value: unknown): SoundChange | undefined {
         const [from, to] = [toCues(value.from), toCues(value.to)];
         return from && to && { type: 'cues', sound: value.sound, from, to };
     }
+    if (value.type === 'pile' && isSoundName(value.sound) && isName(value.cue)) {
+        const { sound, cue, comment } = value;
+        const decision = PILE_DECISIONS.find((one) => one === value.decision);
+        if (!decision || !isText(comment) || comment.length > MAX_SOUND_COMMENT) return undefined;
+        return { type: 'pile', sound, cue, decision, comment };
+    }
     return undefined;
 }
 
@@ -100,12 +112,24 @@ export const getSettingTitle = (setting: SoundSetting): string => SETTING_TEXTS[
 export const describeSetting = (setting: SoundSetting, value: number): string =>
     SETTING_TEXTS[setting].describe(value);
 
+const DECISION_TEXTS: Readonly<Record<PileDecision, string>> = {
+    open: 'not decided',
+    keep: 'keep, and find it a home',
+    reject: 'reject',
+};
+
 /** What a change is about, and what it changes, in words. */
 export function describeSoundChange(change: SoundChange) {
     if (change.type === 'setting') {
         const { cue, setting, from, to } = change;
         const [before, after] = [from, to].map((value) => describeSetting(setting, value));
         return { about: cue, title: getSettingTitle(setting), before, after };
+    }
+    if (change.type === 'pile') {
+        const { sound, cue, decision } = change;
+        const comment = change.comment.trim();
+        const after = `${DECISION_TEXTS[decision]}${comment && `: “${comment}”`}`;
+        return { about: sound, title: `Spare for ${cue}`, before: 'on the pile', after };
     }
     const [before, after] = [change.from, change.to].map((cues) => cues.join(', ') || 'nothing');
     return { about: change.sound, title: 'Used for', before, after };

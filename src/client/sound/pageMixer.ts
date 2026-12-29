@@ -60,8 +60,11 @@ export interface PageMixer extends VolumeControl {
     setAside(aside: Aside): void;
 }
 
-/** The mixer of a page, with every sound of the game, as loud as the player wants it. */
-export function createPageMixer(): PageMixer {
+/**
+ * The mixer of a page, with every sound of the game, as loud as the player wants it. `extra` are files that only
+ * this page has besides, which count as none of the game's.
+ */
+export function createPageMixer(extra: readonly string[] = []): PageMixer {
     const volumes: Record<OwnVolume, number> = {
         all: readVolume('all'),
         effects: readVolume('effects'),
@@ -72,15 +75,12 @@ export function createPageMixer(): PageMixer {
     const isSilent = navigator.webdriver;
     const mixer = isSilent
         ? createSilentMixer()
-        : createMixer(
-              SOUND_FILES.filter((sound) => !isLoop(sound)),
-              {
-                  all: toLoudness(volumes.all),
-                  effects: toLoudness(volumes.effects),
-                  ambience: toLoudness(volumes.ambience),
-                  music: MUSIC_VOLUME,
-              },
-          );
+        : createMixer([...SOUND_FILES.filter((sound) => !isLoop(sound)), ...extra], {
+              all: toLoudness(volumes.all),
+              effects: toLoudness(volumes.effects),
+              ambience: toLoudness(volumes.ambience),
+              music: MUSIC_VOLUME,
+          });
     const getVolumeOf = (part: VolumePart) => {
         if (ASIDE_PARTS[aside].includes(part)) return 0;
         return part === 'music' ? MUSIC_VOLUME : toLoudness(volumes[part]);

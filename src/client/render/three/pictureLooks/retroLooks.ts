@@ -1,4 +1,4 @@
-import { float, floor, luminance, max, mix, screenUV, select, uniform, vec2 } from 'three/tsl';
+import { floor, luminance, max, mix, screenUV, select, uniform, vec2 } from 'three/tsl';
 import { ramp } from '../colorRamp.ts';
 import { tint } from '../instances.ts';
 import { tunable } from '../../../tuning.ts';
@@ -44,18 +44,10 @@ export const handheld: PictureLook = {
         const { read } = picture;
         const { cell, middle, within, grid } = findCells(picture, screenUV, HANDHELD_ROWS);
         // By how much brighter it is than what is around it, or people would be lost on so few shades.
-        const around = [
-            [-5, 0],
-            [5, 0],
-            [0, -5],
-            [0, 5],
-        ].reduce(
-            (sum, [x = 0, y = 0]) => sum.add(luminance(read(middle.add(vec2(x, y).div(grid))))),
-            float(0),
-        );
-        const mean = around.div(4);
+        const get = (x: number, y: number) => luminance(read(middle.add(vec2(x, y).div(grid))));
+        const mean = get(-5, 0).add(get(5, 0)).add(get(0, -5)).add(get(0, 5)).div(4);
         const own = luminance(read(middle));
-        const light = mean.mul(1.1).sqrt().mul(0.62).add(own.sub(mean).mul(2.6)).add(0.12);
+        const light = mean.mul(1.1).sqrt().mul(0.72).add(own.sub(mean).mul(2.8)).add(0.2);
         const step = floor(light.mul(3).add(weave(cell).mul(0.45).add(0.28)).clamp(0, 3));
         const [first, second, third, last] = GREENS.map((green) => tint(green));
         const shade = select(

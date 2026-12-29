@@ -162,9 +162,25 @@
         "design": "force",
         "id": "force_hit_heavy_a"
     },
+    "lifeCast-doveA": {
+        "design": "life",
+        "id": "life_cast_c"
+    },
+    "lifeCast-doveB": {
+        "design": "life",
+        "id": "life_cast_d",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "The same dove, with a soft, short coo that rises under its wings"
+        }
+    },
     "lifeCast-wingA": {
         "design": "life",
-        "id": "life_cast_a"
+        "id": "life_cast_a",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
     },
     "lifeCast-wingB": {
         "design": "life",
@@ -174,13 +190,37 @@
             "why": "Two quick wing beats, the second one higher, as of a bird that takes off"
         }
     },
+    "lifeCastHeavy-doveA": {
+        "design": "life",
+        "id": "life_cast_heavy_b"
+    },
     "lifeCastHeavy-wingA": {
         "design": "life",
-        "id": "life_cast_heavy_a"
+        "id": "life_cast_heavy_a",
+        "pile": {
+            "cue": "lifeCastHeavy",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
+    },
+    "lifeHit-doveA": {
+        "design": "life",
+        "id": "life_hit_c"
+    },
+    "lifeHit-doveB": {
+        "design": "life",
+        "id": "life_hit_d",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "The same burst, with a soft coo that rises out of it"
+        }
     },
     "lifeHit-wingA": {
         "design": "life",
-        "id": "life_hit_a"
+        "id": "life_hit_a",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
     },
     "lifeHit-wingB": {
         "design": "life",
@@ -190,9 +230,17 @@
             "why": "For life hits: two wings clap shut, and feathers flutter after"
         }
     },
+    "lifeHitHeavy-doveA": {
+        "design": "life",
+        "id": "life_hit_heavy_b"
+    },
     "lifeHitHeavy-wingA": {
         "design": "life",
-        "id": "life_hit_heavy_a"
+        "id": "life_hit_heavy_a",
+        "pile": {
+            "cue": "lifeHitHeavy",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
     },
     "natureCast-grownA": {
         "design": "nature",

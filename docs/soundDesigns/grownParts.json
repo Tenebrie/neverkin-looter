@@ -83,5 +83,15 @@
         "prompt": "An icicle is stabbed into packed snow and splinters, dry crunch, close, dry",
         "seconds": 1.0,
         "seeds": [7, 18]
+    },
+    "flurry": {
+        "prompt": "Small bird flutters its wings rapidly five times, soft feathers, close, dry",
+        "seconds": 1.0,
+        "seeds": [7, 9]
+    },
+    "takeoff": {
+        "prompt": "A dove takes off, quick light wing flaps fading away, close, dry",
+        "seconds": 1.0,
+        "seeds": [24]
     }
 }

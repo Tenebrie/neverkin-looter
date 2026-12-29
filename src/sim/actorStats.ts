@@ -1,5 +1,5 @@
-import type { Paced } from './heardBuffs.ts';
-import { asHeard } from './heardBuffs.ts';
+import type { CountedBuffs, Paced } from './heardBuffs.ts';
+import { countBuffs } from './heardBuffs.ts';
 import type { SkillName } from './names.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
@@ -22,7 +22,7 @@ type PaceFactor = 'moveFactor' | 'skillSpeed';
 /** Everything else that they multiply. */
 type Factor = 'size' | 'damageTaken' | 'damageDealt' | 'warnedDealt';
 
-/** Multiplies what its buffs say, once for every stack. For its pace, only those count that `asHeard` leaves. */
+/** Multiplies what its buffs say, once for every stack. Whoever asks about its pace has to say which of them count. */
 function multiply(content: Content, actor: Paced, name: PaceFactor): number;
 function multiply(content: Content, actor: Pick<Actor, 'buffs'>, name: Factor): number;
 function multiply(
@@ -75,8 +75,8 @@ export function getStamina(content: Content, actor: Actor): StaminaDef | undefin
 }
 
 /** How much faster or slower its buffs and its move speed make it move. */
-export function getMoveFactor(content: Content, actor: Actor): number {
-    const paced = asHeard(actor);
+export function getMoveFactor(content: Content, actor: Actor, counted: CountedBuffs): number {
+    const paced = countBuffs(actor, counted);
     const factor = multiply(content, paced, 'moveFactor');
     const buffs = factor < 1 && isHeavy(content, paced) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
     return buffs * Math.max(0.1, 1 + getStats(content, paced).movementSpeed);
@@ -106,9 +106,15 @@ export const getVesselAmount = (
 ): number => wanted.reduce((sum, name) => sum + (buffs[name]?.stacks ?? 0), 0);
 
 /** How fast it walks while it uses a skill with this `SkillDef.moveFactor`, compared with its usual speed. */
-export function getCastPace(content: Content, actor: Actor, moveFactor: number): number {
+export function getCastPace(
+    content: Content,
+    actor: Actor,
+    counted: CountedBuffs,
+    moveFactor: number,
+): number {
     if (moveFactor >= 1) return moveFactor;
-    const gone = Math.min(1, Math.max(0, getStats(content, asHeard(actor)).castSlowReduced));
+    const { castSlowReduced } = getStats(content, countBuffs(actor, counted));
+    const gone = Math.min(1, Math.max(0, castSlowReduced));
     return 1 - (1 - moveFactor) * (1 - gone);
 }
 
@@ -119,21 +125,27 @@ export function getCastPace(content: Content, actor: Actor, moveFactor: number):
 export function getWalkPace(
     content: Content,
     actor: Actor,
+    counted: CountedBuffs,
     { attackPace }: Pick<Handling, 'attackPace'> = {},
 ): number {
     if (isStunned(content, actor)) return 0;
     const skill = actor.action && getSkillDef(content, actor.action.skill);
     const asked = skill?.attack && attackPace?.[skill.attack];
-    const pace = skill ? getCastPace(content, actor, asked ?? skill.moveFactor) : 1;
-    return pace * getMoveFactor(content, actor);
+    const pace = skill ? getCastPace(content, actor, counted, asked ?? skill.moveFactor) : 1;
+    return pace * getMoveFactor(content, actor, counted);
 }
 
 /**
  * How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`: that of the one
  * whose turn it is by now, if the skill goes by a single one.
  */
-export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName): number {
-    const paced = asHeard(actor);
+export function getSkillSpeed(
+    content: Content,
+    actor: Actor,
+    counted: CountedBuffs,
+    skill?: SkillName,
+): number {
+    const paced = countBuffs(actor, counted);
     const buffs = multiply(content, paced, 'skillSpeed');
     const haste = 1 + getPointShare(content, paced, getStats(content, paced).haste);
     const isSwung = skill !== undefined && usesWeapons(content, skill);
@@ -142,8 +154,8 @@ export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName)
 }
 
 /** How fast its cooldowns recover, compared with usual. */
-export function getCooldownRate(content: Content, actor: Actor): number {
-    const paced = asHeard(actor);
+export function getCooldownRate(content: Content, actor: Actor, counted: CountedBuffs): number {
+    const paced = countBuffs(actor, counted);
     return Math.max(0.1, 1 + getPointShare(content, paced, getStats(content, paced).tempo));
 }
 

@@ -364,7 +364,7 @@ export function createSoundTriggers(
         }
         const { skill, elapsed } = action;
         const { windup, dodges } = getSkillDef(content, skill);
-        const left = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, skill);
+        const left = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, 'heard', skill);
         if (left > SWING_LEAD || dodges !== undefined || swung.has(id)) return;
         const swings = listHandAttacks(content, actor, skill, getTurn(actor)).flatMap(
             (attack) => getSwing(attack.skill, kind, actor, attack.turn) ?? [],
@@ -526,7 +526,8 @@ export function createSoundTriggers(
         if (!isNew || getWindupProgress(actor, content) === undefined) return;
         if (windup < SHORTEST_WARNING || !getSkillVfx(content, skill, kind).windup) return;
         now.isWarned = true;
-        const lasts = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, skill);
+        const lasts =
+            (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, 'heard', skill);
         onCue('warning', getDanger(position, area.range, player), position, {
             lasts,
             about: nameWindup(id),

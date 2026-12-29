@@ -45,7 +45,8 @@ function isAboutToLand(content: Content, actor: Actor): boolean {
     // Whoever charges stays on their way.
     if (action.executed) return carries !== undefined;
     const left =
-        (windup * TICK_RATE - action.elapsed) / getSkillSpeed(content, actor, action.skill);
+        (windup * TICK_RATE - action.elapsed) /
+        getSkillSpeed(content, actor, 'heard', action.skill);
     return isWarned && left < HOLD_SECONDS * TICK_RATE + KNOCK_TICKS;
 }
 

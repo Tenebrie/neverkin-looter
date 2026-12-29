@@ -130,11 +130,11 @@ describe('movement', () => {
 
     it('knows how fast it can walk at any moment', async () => {
         const { world, actor, run } = setup();
-        expect(getWalkPace(content, actor)).toBe(1);
+        expect(getWalkPace(content, actor, 'now')).toBe(1);
         actor.inventory = { bag: [], worn: { feet: { id: world.nextId++, kind: 'boots' } } };
         actor.action = { skill: 'aim', elapsed: 0, executed: false, aim: origin };
         await run(20, { x: 1, y: 0 });
-        expect(getWalkPace(content, actor)).toBeCloseTo(0.75);
+        expect(getWalkPace(content, actor, 'now')).toBeCloseTo(0.75);
         expect(speedOf(actor.velocity)).toBeCloseTo(4.5);
     });
 
@@ -147,7 +147,7 @@ describe('movement', () => {
         } as Content;
         const getPace = (skill: string) => {
             actor.action = { skill, elapsed: 0, executed: false, aim: origin };
-            return getWalkPace(armed, actor, { attackPace: { light: 0.8 } });
+            return getWalkPace(armed, actor, 'now', { attackPace: { light: 0.8 } });
         };
         expect(getPace('cut')).toBeCloseTo(0.8);
         expect(getPace('chop')).toBeCloseTo(0.5);

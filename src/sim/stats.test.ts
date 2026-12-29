@@ -234,10 +234,10 @@ describe('stats', () => {
         const { player } = setup({ main: 'knife', off: 'pistol' });
         expect(getAttackDamage(content, player, 0, 0)).toBe(2 + 2);
         expect(getAttackDamage(content, player, 0, 1)).toBe(10 + 2);
-        const speed = getSkillSpeed(content, player, 'jab');
+        const speed = getSkillSpeed(content, player, 'now', 'jab');
         expect(speed).toBeCloseTo((1.5 + 0.5) / 2);
         // Spells don't go by the weapon.
-        expect(getSkillSpeed(content, player, 'bolt')).toBe(1);
+        expect(getSkillSpeed(content, player, 'now', 'bolt')).toBe(1);
     });
 
     it('align what the wearer deals, and weapons fill what is left of 100%', () => {

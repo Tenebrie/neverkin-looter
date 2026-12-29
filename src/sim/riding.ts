@@ -60,7 +60,7 @@ export const isInRideReach = ({ position: a }: Actor, { position: b }: Actor): b
 /** What the affixes of a mount give whoever is on it, see `AffixDef.forRider`. */
 function getRiderStats(content: Content, mount: Actor): StatLine {
     // In whole percent, as players see it.
-    const pace = Math.round(getMoveFactor(content, mount) * 100) / 100;
+    const pace = Math.round(getMoveFactor(content, mount, 'now') * 100) / 100;
     const sum: Record<string, number> = {};
     for (const { def, value } of listWornAffixes(content, mount))
         for (const [stat, amount] of Object.entries(def.forRider?.(value, { pace }) ?? {}))

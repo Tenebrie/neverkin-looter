@@ -632,14 +632,14 @@ describe('of Rapid Slashes: "attack speed for each hit you made recently"', () =
 
     it('counts every hit for 4 s, and makes only attacks faster', async () => {
         const { hero, step, wait } = arena(slashes);
-        const usual = getSkillSpeed(content, hero, 'slash');
+        const usual = getSkillSpeed(content, hero, 'now', 'slash');
         await step(0);
         await wait(60);
         await step(0);
         await wait(2);
         expect(hero.buffs.rapidSlashes?.stacks).toBe(10);
-        expect(getSkillSpeed(content, hero, 'slash')).toBeCloseTo(usual * 1.1, 10);
-        expect(getSkillSpeed(content, hero, 'poke')).toBe(1);
+        expect(getSkillSpeed(content, hero, 'now', 'slash')).toBeCloseTo(usual * 1.1, 10);
+        expect(getSkillSpeed(content, hero, 'now', 'poke')).toBe(1);
         // The first of them is 4 s ago, then the second.
         await wait(3 * 60 + 10);
         expect(hero.buffs.rapidSlashes?.stacks).toBe(5);
@@ -678,7 +678,7 @@ describe('of Rapid Slashes: "attack speed for each hit you made recently"', () =
         const { hero, hits, step, gloves } = arena([{ id: 'ofRapidSlashes', value: 1000 }]);
         // Holding the button for 10 s, half a second for the first slash.
         for (let tick = 0; tick < 600; tick++) await step(5);
-        expect(getSkillSpeed(content, hero, 'slash')).toBeGreaterThan(1000);
+        expect(getSkillSpeed(content, hero, 'now', 'slash')).toBeGreaterThan(1000);
         expect(hits.length).toBeLessThanOrEqual(600);
         expect(hits.length).toBeGreaterThan(500);
         // What it remembers doesn't grow without end.

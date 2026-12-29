@@ -50,12 +50,14 @@ describe('Everything Must Go', () => {
         const { content, run, hero, shopper, hitsOn } = meet();
         await run(2);
         expect(new Set(hitsOn(hero))).toEqual(new Set([10]));
-        const before = getMoveFactor(content, { ...shopper, action: null });
+        const before = getMoveFactor(content, { ...shopper, action: null }, 'now');
         shopper.health = 50;
         await run(5);
         expect(hitsOn(hero)).toContain(20);
         expect(hitsOn(hero).at(-1)).toBe(5);
-        expect(getMoveFactor(content, { ...shopper, action: null })).toBeCloseTo(before * 1.5);
+        expect(getMoveFactor(content, { ...shopper, action: null }, 'now')).toBeCloseTo(
+            before * 1.5,
+        );
     });
 
     it('hits nobody if it dies on the way', async () => {

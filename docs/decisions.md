@@ -35,11 +35,19 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   disagreements are also logged, because honest clients shouldn't have any.
 - **A player's pace goes by the buffs that their client had heard of.** Each input says the latest snapshot that its
   client had. Until one has heard of a change that only the server made, how fast they walk, use skills and get
-  cooldowns back goes by what they had before, on both sides, so that both have them at the same place. `asHeard` in
-  `heardBuffs.ts` is the one place that decides it, and the type `Paced` has everything about pace ask there. It holds for
-  every buff by itself, roots too. All else that a buff does counts at once, and so does what clients replay.
-  Nobody predicts monsters, who feel everything at once. Not hearing of a change puts it off for half a second at most,
-  as with verdicts.
+  cooldowns back goes by what they had before, on both sides, so that both have them at the same place. For that, the server
+  keeps all buffs as they were before each such change, for half a second at most, whatever the client says and also if it
+  says nothing. `heardBuffs.ts` is the one place for it. Whoever asks for a pace has to say whether it means what the client
+  had `heard` of or what is so `now`, by which damage goes. Everyone with a client is known by `Simulation.addClient`, from
+  before their first snapshot. All else that a buff does counts at once. Nobody predicts monsters, who feel everything at once.
+- **What clients replay happens to each of those by itself,** through `changeForBoth`: time passing, what skills do to their
+  user, and what comes off with an item. So code there may ask for stacks, and finds what the client found.
+- **A skill begins once its user has what it needs and their client has heard of it.** That goes for `canUse`, `followUp`,
+  returning and `channel`, see `isSoForBoth`. Costs are paid once, or not at all if either can't. If the server takes away
+  what a skill needs just as it begins, the client begins alone and is corrected, as nobody may use what is gone. So any
+  buff can matter, and changes of all of them are kept.
+- **Two things still put them apart a little,** as nothing in the game does the one and the other is too small: an own skill
+  whose stacks end alone, and gaining a level, which makes points of haste worth less at once.
 - **Losing control doesn't wait for that.** Stuns, pushes and pulls work on the server at once, all of each, so that nobody
   finishes there what was broken off. Until their client hears of it, it has them elsewhere, which still costs trust.
 - **Clients play out their own skills in full,** on a copy of what they see, so warnings and effects

@@ -3,14 +3,7 @@ import { changeAffixState } from './affixes.ts';
 import { getPlainHit } from './ailments.ts';
 import type { Attempt } from './attempt.ts';
 import type { SelfContext } from './buffs.ts';
-import {
-    createSelfContext,
-    fillBuildUp,
-    getHarmLeft,
-    getKeptBuildUp,
-    giveBuff,
-    takeBuff,
-} from './buffs.ts';
+import { fillBuildUp, getHarmLeft, getKeptBuildUp, giveBuff, rollLuck, takeBuff } from './buffs.ts';
 import type { Attack, Combat, TypePart } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
@@ -300,7 +293,7 @@ export function createMoments(
             fill: (actor, buff, amount) =>
                 fillBuildUp(content, actor, buff, source, { amount, full: {} }) !== undefined,
             isTitled: (actor) => getTitle(content, actor) !== undefined,
-            random: () => createSelfContext(content, self).random(),
+            random: () => rollLuck(self),
             opponentsNear,
             friendsNear: (point, radius) => near(point, radius, true),
             heal(actor, amount, { most } = {}) {

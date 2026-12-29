@@ -40,7 +40,8 @@ export function getTrackingSpeed(content: Content, actor: Actor): number | undef
     const { speed, holds = 0, again = [] } = tracks;
     /** Ticks since it took effect, or until then if negative. They are as long as for everyone, however fast its user is. */
     const since =
-        (action.elapsed - windup * TICK_RATE) / getSkillSpeed(content, actor, action.skill);
+        (action.elapsed - windup * TICK_RATE) /
+        getSkillSpeed(content, actor, 'heard', action.skill);
     const shots = again.map((seconds) => seconds * TICK_RATE);
     const next = action.executed ? shots.findIndex((at) => at > since + TINY) : -1;
     if (action.executed && next < 0) return undefined;

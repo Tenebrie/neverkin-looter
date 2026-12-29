@@ -286,9 +286,9 @@ export function showSkill(
     const skill = getVariation(content, player, listed);
     const def = getSkillDef(content, skill);
     const pace = {
-        speed: getSkillSpeed(content, player, skill),
-        cooldownRate: getCooldownRate(content, player),
-        getWalk: (moveFactor: number) => getCastPace(content, player, moveFactor),
+        speed: getSkillSpeed(content, player, 'now', skill),
+        cooldownRate: getCooldownRate(content, player, 'now'),
+        getWalk: (moveFactor: number) => getCastPace(content, player, 'now', moveFactor),
     };
     const obstacles = [
         ...getLock(content, player, listed),

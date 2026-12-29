@@ -1,8 +1,10 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Session } from '../../src/client/session.ts';
 import { createSession } from '../../src/client/session.ts';
 import type { Connection, Message } from '../../src/net/connection.ts';
 import { addLag } from '../../src/net/connection.ts';
 import { createSnapshotDecoder } from '../../src/net/snapshot.ts';
+import type { Game } from '../../src/server/game.ts';
 import { createGame } from '../../src/server/game.ts';
 import { giveBuff, takeBuff } from '../../src/sim/buffs.ts';
 import type { Disagreement } from '../../src/sim/combat.ts';
@@ -18,6 +20,10 @@ const content: Content = {
         hero: {
             ...{ ...body, team: 'players', moveSpeed: 7, maxHealth: 1e6 },
             skills: ['twirl', 'spurt', 'calm'],
+        },
+        spender: {
+            ...{ ...body, team: 'players', moveSpeed: 7, maxHealth: 1e6, respawnTime: 0.5 },
+            skills: ['spend', 'rush', 'combo', 'swap'],
         },
         rat: {
             ...{ ...body, team: 'monsters', moveSpeed: 4, maxHealth: 1e6, spreads: true },
@@ -65,6 +71,50 @@ const content: Content = {
                 ctx.takeFrom(ctx.user, 'hurried');
             },
         },
+        // Costs what only the server gives.
+        spend: {
+            ...{ windup: 0.3, recovery: 0.2, moveFactor: 0.4, area: { range: 1, arc: 1 } },
+            canUse: (self) => self.stacksOf('sap') >= 10,
+            changeSelf: (self) => self.take('sap', 10),
+            execute() {},
+        },
+        // Goes on for as long as there is enough of it.
+        rush: {
+            ...{ windup: 0.1, recovery: 0.2, moveFactor: 0.4, area: { range: 1, arc: 1 } },
+            canUse: (self) => self.stacksOf('sap') >= 10,
+            changeSelf: (self) => self.take('sap', 10),
+            channel: {
+                every: 0.1,
+                pay(self) {
+                    if (self.stacksOf('sap') < 2) return false;
+                    self.take('sap', 2);
+                    return true;
+                },
+            },
+            carries: { by: 'dash', speed: () => 16, steering: 'none' },
+            execute() {},
+        },
+        // Goes on with something else once the server has given enough.
+        combo: {
+            ...{ windup: 0.3, recovery: 0.2, moveFactor: 0.4, area: { range: 1, arc: 1 } },
+            followUp: { skill: 'finish', buff: 'ripe', stacks: 1 },
+            execute() {},
+        },
+        finish: {
+            ...{ windup: 0.3, recovery: 0.2, moveFactor: 1, area: { range: 1, arc: 1 } },
+            changeSelf: (self) => self.take('ripe'),
+            execute() {},
+        },
+        // Does one of two things to them, by what the server has given.
+        swap: {
+            ...{ windup: 0.1, recovery: 0.2, moveFactor: 1, area: { range: 1, arc: 1 } },
+            changeSelf(self) {
+                if (self.stacksOf('ripe') === 0) return;
+                self.take('ripe');
+                self.give('hurried', 3);
+            },
+            execute() {},
+        },
         bite: {
             ...{ windup: 0.3, recovery: 0.2, moveFactor: 1, area: { range: 2.4, arc: 6.28 } },
             execute(ctx) {
@@ -96,6 +146,10 @@ const content: Content = {
             moveFactor: 1.1,
         },
         chilled: { seconds: 0.5, maxStacks: 50, drains: 60, moveFactor: 0.98, skillSpeed: 0.99 },
+        // Only what skills cost and go by.
+        sap: { maxStacks: 100 },
+        ripe: { seconds: 0.5 },
+        doomed: { wear: 1e9 },
     },
 };
 
@@ -198,6 +252,53 @@ function createRandom() {
     return () => (last = (last * 16807) % 2147483647) / 2147483647;
 }
 
+/** Lets someone join, and compares where their client and the server had them after the same input. */
+function joinCompared(game: Game, far: Connection, session: Session) {
+    /** Where their client had them after each input, and the latest snapshot that it had heard by then. */
+    const spots = new Map<number, Vec2 & { heard: number }>();
+    const found = {
+        struck: 0,
+        /** How far apart that was, in metres, by the tick of the server and what their client had heard. */
+        apart: [] as { tick: number; heard: number; by: number }[],
+        /** How long each snapshot was. */
+        bytes: [] as number[],
+    };
+    let seq = 0;
+    const decode = createSnapshotDecoder();
+    game.join({
+        ...far,
+        send(data) {
+            if (typeof data !== 'string') {
+                const { actors, ack, events } = decode(data);
+                const own = actors.find(({ id }) => id === session.playerId);
+                const spot = spots.get(ack);
+                if (own && spot) {
+                    const { x, y } = own.position;
+                    const by = Math.hypot(x - spot.x, y - spot.y);
+                    found.apart.push({ tick: game.world.tick, heard: spot.heard, by });
+                }
+                found.bytes.push(data.length);
+                found.struck += events.filter(
+                    ({ event }) => event.type === 'hit' && event.target === session.playerId,
+                ).length;
+            }
+            far.send(data);
+        },
+    });
+    return {
+        found,
+        /** Has their client act for a tick, if it can. */
+        act: (input: ActorInput) => {
+            session.tick(input);
+            if (session.player)
+                spots.set(++seq, { ...session.player.position, heard: session.world.tick });
+        },
+    };
+}
+
+const getFurthest = (apart: readonly { by: number }[]): number =>
+    Math.max(0, ...apart.map(({ by }) => by));
+
 type Doing = 'twirls' | 'walks' | 'twirls and walks' | 'does everything';
 
 /**
@@ -217,32 +318,7 @@ async function standInPack(
     const { gated, holdUp } = createGate(addLag(near, lag));
     const session = createSession(gated, content);
     const changes: Readonly<Record<number, (one: Actor) => void>> = CHANGES[change];
-    /** Where her client had her after each input. */
-    const spots = new Map<number, Vec2>();
-    let [seq, apart, apartAtLast, compared, struck] = [0, 0, 0, 0, 0];
-    const decode = createSnapshotDecoder();
-    const send = far.send.bind(far);
-    game.join({
-        ...far,
-        send(data) {
-            if (typeof data !== 'string') {
-                const { actors, ack, events } = decode(data);
-                const own = actors.find(({ id }) => id === session.playerId);
-                const spot = spots.get(ack);
-                if (own && spot) {
-                    const { x, y } = own.position;
-                    const off = Math.hypot(x - spot.x, y - spot.y);
-                    apart = Math.max(apart, off);
-                    if (game.world.tick > 420) apartAtLast = Math.max(apartAtLast, off);
-                    compared++;
-                }
-                struck += events.filter(
-                    ({ event }) => event.type === 'hit' && event.target === session.playerId,
-                ).length;
-            }
-            send(data);
-        },
-    });
+    const { found, act } = joinCompared(game, far, session);
     for (let tick = 0; tick < 480; tick++) {
         const hero = game.world.actors.find(({ kind }) => kind === 'hero');
         if (tick === 60 && hero)
@@ -268,14 +344,19 @@ async function standInPack(
         const isFast = line === 'losing inputs' && tick > 150 && tick < 210;
         for (let times = isFast ? 2 : 1; times > 0; times--) {
             if (session.paused) break;
-            session.tick(input);
-            if (session.player) spots.set(++seq, { ...session.player.position });
+            act(input);
         }
         session.frame(session.paused ? 0 : 1 / 60, 1);
         await game.tick();
         vi.advanceTimersByTime(tick % 3 === 0 ? 16 : 17);
     }
-    return { apart, apartAtLast, compared, struck, disagreements };
+    return {
+        apart: getFurthest(found.apart),
+        apartAtLast: getFurthest(found.apart.filter(({ tick }) => tick > 420)),
+        compared: found.apart.length,
+        struck: found.struck,
+        disagreements,
+    };
 }
 
 const DOINGS: readonly Doing[] = ['twirls', 'walks', 'twirls and walks', 'does everything'];
@@ -320,3 +401,150 @@ it.each([0, 200].flatMap((lag) => NAMES.map((change) => ({ lag, change }))))(
         expect(all.apartAtLast).toBeLessThan(0.001);
     },
 );
+
+/** Lets someone walk on for so many ticks, and compares where they are. `happens` is what the server does before each. */
+async function walkOn(
+    lag: number,
+    ticks: number,
+    happens: (one: Actor, tick: number, session: Session) => void,
+    skill?: number,
+) {
+    const game = createGame(content, 'spender', () => 1, { ...strictHost, onDisagreement() {} });
+    const [near, far] = createPair();
+    const session = createSession(addLag(near, lag), content);
+    const { found, act } = joinCompared(game, far, session);
+    const used = new Set<string>();
+    for (let tick = 0; tick < ticks; tick++) {
+        const one = game.world.actors[0];
+        if (one) happens(one, tick, session);
+        if (!session.paused)
+            act({
+                ...{ move: { x: 1, y: 0 }, aim: { x: 1000, y: 0 } },
+                ...(skill !== undefined && tick > 30 && { skill }),
+            });
+        session.frame(session.paused ? 0 : 1 / 60, 1);
+        await game.tick();
+        if (one?.action?.executed) used.add(one.action.skill);
+        vi.advanceTimersByTime(tick % 3 === 0 ? 16 : 17);
+    }
+    return { apart: found.apart, used: [...used] };
+}
+
+const LAGS = [0, 50, 100, 200];
+/** What someone holds, by its slot, what the server gives them meanwhile, and which skills come of it. */
+const WAITS = {
+    'a skill until the server gave what it costs': {
+        skill: 0,
+        gives: { sap: 1, every: 5 },
+        uses: ['spend'],
+    },
+    'a skill that goes on for as long as the server gives enough': {
+        skill: 1,
+        gives: { sap: 2, every: 7 },
+        uses: ['rush'],
+    },
+    'a skill that becomes another once the server gave a buff': {
+        skill: 2,
+        gives: { ripe: 1, every: 47 },
+        uses: ['combo', 'finish'],
+    },
+    'a skill that does something else once the server gave a buff': {
+        skill: 3,
+        gives: { ripe: 1, every: 47 },
+        uses: ['swap'],
+    },
+} satisfies Record<string, { skill: number; gives: Record<string, number>; uses: string[] }>;
+const HELD = Object.keys(WAITS) as (keyof typeof WAITS)[];
+it.each(LAGS.flatMap((lag) => HELD.map((held) => ({ lag, held }))))(
+    'and someone who holds $held, with $lag ms of lag',
+    async ({ lag, held }) => {
+        const { skill, gives, uses } = WAITS[held];
+        const { every, ...buffs } = gives;
+        const { apart, used } = await walkOn(
+            lag,
+            400,
+            (one, tick) => {
+                if (tick <= 30 || tick % every !== 0) return;
+                for (const [buff, stacks] of Object.entries(buffs))
+                    giveBuff(content, one, buff, one.id, { stacks });
+            },
+            skill,
+        );
+        expect(used.sort()).toEqual(uses);
+        expect(apart.length).toBeGreaterThan(150);
+        expect(getFurthest(apart)).toBeLessThan(0.001);
+    },
+);
+
+describe('someone who is slowed right after', () => {
+    const LAG = 100;
+    /**
+     * Slows them in each of the first ticks after `begins` says that it has happened, and lists those that put them apart, once
+     * their client has heard of what happened.
+     */
+    async function listApart(begins: (one: Actor, tick: number, session: Session) => boolean) {
+        const found: Record<number, number> = {};
+        for (let after = 0; after < 20; after++) {
+            let began: number | undefined;
+            const { apart } = await walkOn(LAG, 160, (one, tick, session) => {
+                if (began === undefined && begins(one, tick, session)) began = tick;
+                if (began !== undefined && tick === began + after)
+                    giveBuff(content, one, 'slowed', 0);
+            });
+            // The world counts its ticks from the first of these.
+            const known = apart.filter(({ heard }) => heard >= (began ?? Infinity));
+            expect(known.length).toBeGreaterThan(20);
+            const furthest = getFurthest(known);
+            if (furthest > 0.001) found[after] = furthest;
+        }
+        return found;
+    }
+
+    it('joining is at the same place', async () => {
+        expect(await listApart(() => true)).toEqual({});
+    });
+
+    it('coming back to life is too', async () => {
+        let died = false;
+        const found = await listApart((one, tick) => {
+            if (tick === 0) died = false;
+            if (tick === 40) giveBuff(content, one, 'doomed', 0);
+            died ||= one.health <= 0;
+            return died && one.health > 0;
+        });
+        expect(found).toEqual({});
+    });
+
+    it('becoming another class is too', async () => {
+        const found = await listApart((one, tick, session) => {
+            if (tick === 40) session.chooseClass('hero');
+            return one.kind === 'hero';
+        });
+        expect(found).toEqual({});
+    });
+});
+
+it('tells someone in a menu, whose friend plays on, no more and more of what has changed', async () => {
+    const game = createGame(content, 'hero', () => 1, strictHost);
+    const [near, far] = createPair();
+    const session = createSession(near, content);
+    const { found, act } = joinCompared(game, far, session);
+    const [friendNear, friendFar] = createPair();
+    const friend = createSession(friendNear, content);
+    game.join(friendFar);
+    const input = { move: { x: 0, y: 0 }, aim: { x: 9, y: 0 } };
+    const kept: number[] = [];
+    for (let tick = 0; tick < 1230; tick++) {
+        if (tick < 30) act(input);
+        if (tick === 30) session.setMenu(true);
+        friend.tick(input);
+        const one = game.world.actors.find(({ id }) => id === session.playerId);
+        // Five blows a second.
+        if (one && tick > 30 && tick % 12 === 0) giveBuff(content, one, 'chilled', 0);
+        await game.tick();
+        kept.push(one?.news?.length ?? 0);
+    }
+    // Those of half a second.
+    expect(Math.max(...kept)).toBe(3);
+    expect(found.bytes.at(-1)).toBeLessThan((found.bytes[30] ?? 0) + 60);
+});

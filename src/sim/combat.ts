@@ -449,8 +449,13 @@ export function createCombat(
             return findOpponents(world, content, user).filter((target) => {
                 if (!judges.has(target.id)) return isHittable(area, target, user.id);
                 const { moveSpeed } = getActorDef(content, target);
-                const reach =
-                    moveSpeed * Math.max(1, getMoveFactor(content, target)) * VERDICT_SECONDS;
+                // Their client may hear of either in that time.
+                const fastest = Math.max(
+                    1,
+                    getMoveFactor(content, target, 'heard'),
+                    getMoveFactor(content, target, 'now'),
+                );
+                const reach = moveSpeed * fastest * VERDICT_SECONDS;
                 const { position, facing } = area;
                 const wide = { position, facing, range: area.range + reach, arc: Math.PI * 2 };
                 return touches(wide, target.position, radiusOf(target));

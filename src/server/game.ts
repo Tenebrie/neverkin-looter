@@ -580,7 +580,7 @@ export function createGame(
         if (absence) simulation.resume(actor, absence);
         else if (character) restore(actor, seat.owner, character);
         actor.account = findAccount(seat.owner, actor.account);
-        simulation.addJudge(actor.id);
+        simulation.addClient(actor.id);
         return actor;
     };
 

@@ -315,7 +315,7 @@ const choosePose = (poses: PoseByWeapon, weapon: WeaponDef | undefined): Pose =>
 /** How long a skill takes before and after it takes effect, as fast as someone uses it now. */
 function getSeconds(content: Content, actor: Actor, skill: SkillName) {
     const { windup, recovery } = getSkillDef(content, skill);
-    const speed = getSkillSpeed(content, actor, skill);
+    const speed = getSkillSpeed(content, actor, 'heard', skill);
     return { windup: windup / speed, recovery: recovery / speed };
 }
 

@@ -45,7 +45,7 @@ it('is a group while another living player is in it, which conditions of affixes
     wearer.inventory = { bag: [], worn: { hands: { id: 1, kind: 'gloves', affixes: social } } };
     const factor = async () => {
         await simulation.step(new Map());
-        return Number(getMoveFactor(content, wearer).toFixed(3));
+        return Number(getMoveFactor(content, wearer, 'now').toFixed(3));
     };
     expect(await factor()).toBe(1);
     spawnActor(world, content, 'monster', { x: 2, y: 0 });

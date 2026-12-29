@@ -30,6 +30,8 @@ const setup = () => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    // Which only those have who have news.
+    simulation.addClient(hero.id);
     const starts = structuredClone(hero);
     Object.assign(hero, createUsed());
     return { world, simulation, hero, starts };

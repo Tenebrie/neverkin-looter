@@ -161,7 +161,7 @@ export const ACTOR_FIELDS = {
         classChange: fresh,
         leaving: fresh,
         restart: fresh,
-        restoring: fresh,
+        restoring: kept,
         owner: apart,
     },
     composure: {
@@ -474,7 +474,11 @@ const FIELDS = Object.keys(ACTOR_FIELDS) as Field[];
 
 /** Starts over what doesn't outlast this moment. What is `set` is up to the caller. */
 export function refresh(actor: Actor, moment: Change): void {
-    const starts: Partial<Actor> = createFreshFields();
+    const starts: Partial<Actor> = {
+        ...createFreshFields(),
+        // Whoever has a client still has one, which hears of nothing sooner than before.
+        ...(actor.news && { news: [] }),
+    };
     for (const name of FIELDS) {
         if (ACTOR_FIELDS[name][moment] !== 'fresh') continue;
         if (name in starts) Object.assign(actor, { [name]: starts[name] });

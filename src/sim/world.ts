@@ -109,8 +109,8 @@ export interface Actor extends Entity {
     /** By key into `Content.buffs`. Replaced, never changed. Others only hear about the stacks. */
     buffs: Readonly<Record<BuffName, Buff>>;
     /**
-     * What the server has changed about its buffs that its client hasn't heard of, the oldest first, see `heardBuffs.ts`.
-     * Replaced, never changed. Missing for those whom nobody predicts, such as monsters.
+     * What it had before the server changed something that its client hasn't heard of, the oldest first, see `heardBuffs.ts`.
+     * Replaced, never changed. Missing for those who have no client, such as monsters.
      */
     news?: readonly BuffNews[];
     /** Set while it reels from a hit, and for a while afterwards, see `setBacks.ts`. Only the server knows of it. */

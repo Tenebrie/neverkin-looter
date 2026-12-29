@@ -15,8 +15,14 @@ export const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> =>
     cooldowns: { jab: 5 },
     buffs: { curse: { stacks: 1, ticksLeft: 9, source: 1 } },
     news: [
-        { tick: 1, buff: 'curse', was: { stacks: 2, ticksLeft: 4.5, source: 3 } },
-        { tick: Infinity, buff: 'haste', was: undefined },
+        {
+            tick: 1,
+            was: {
+                curse: { stacks: 2, ticksLeft: 4.5, source: 3, from: { x: 7, y: 8 } },
+                haste: { stacks: 1, ticksLeft: Infinity, source: 1 },
+            },
+        },
+        { tick: Infinity, was: {} },
     ],
     reel: { share: 0.2, left: 5 },
     knocks: [{ by: { x: 1, y: 0 }, ticks: 3 }],

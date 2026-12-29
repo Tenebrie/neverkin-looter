@@ -13,8 +13,7 @@ import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
 import { createBuffEffects, giveBuff, WEAR_SECONDS } from './buffs.ts';
 import type { CombatHost, Disagreement } from './combat.ts';
-import { VERDICT_SECONDS } from './combat.ts';
-import { createCombat } from './combat.ts';
+import { createCombat, VERDICT_SECONDS } from './combat.ts';
 import { recover } from './defences.ts';
 import { getStats } from './stats.ts';
 import { TICK_RATE } from './config.ts';
@@ -29,7 +28,7 @@ import { asItIs } from './healing.ts';
 import { changeItems } from './itemChange.ts';
 import { forgetOnDeath, settleLostAffixes } from './lostAffixes.ts';
 import { createMoments } from './moments.ts';
-import { dateNews } from './heardBuffs.ts';
+import { settleNews } from './heardBuffs.ts';
 import { passKnocks } from './knocks.ts';
 import { spreadActors } from './movement.ts';
 import { isReeling } from './setBacks.ts';
@@ -94,8 +93,11 @@ export interface Simulation {
      * Actors without input or AI come to a stop.
      */
     step(inputs: Inputs): Promise<SimEvent[]>;
-    /** Lets an actor decide for itself whether attacks touched it, through its input. */
-    addJudge(id: number): void;
+    /**
+     * Call when someone gets a client that predicts them. Through their input, it decides whether attacks touched them, and
+     * says what it has heard of, which their pace goes by, see `heardBuffs.ts`.
+     */
+    addClient(id: number): void;
     /**
      * Makes a living player start over as another kind of actor. Only possible in the town, unless
      * `anywhere` is set.
@@ -318,17 +320,6 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         if (actor.ridesOn === undefined && actor.carriedBy === undefined) rifts.touch(actor);
     };
 
-    /**
-     * From the first input that says what its client has heard, a player's pace goes by that. Not hearing of something is no
-     * way to be rid of it, just as with verdicts.
-     */
-    const limitNews = (actor: Actor, input: ActorInput): ActorInput => {
-        if (input.heard === undefined) return input;
-        actor.news ??= [];
-        const heard = Math.max(input.heard, world.tick - VERDICT_SECONDS * TICK_RATE);
-        return { ...input, heard };
-    };
-
     // Reactions are attempted one by one where they are called. Everything else,
     // such as what clients replay and the stats of affixes, may throw anywhere in these pieces.
     const runTick = async (inputs: Inputs) => {
@@ -355,9 +346,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 if (actor.health <= 0) break;
                 if (turn?.saw !== undefined) combat.see(actor.id, turn.saw);
                 const { action: before } = actor;
-                const told = turn && limitNews(actor, turn);
                 attempt(() =>
-                    controlActor(actor, told, content, ground, (action, ticksLate) =>
+                    controlActor(actor, turn, content, ground, (action, ticksLate) =>
                         abilities.start(actor, action, ticksLate),
                     ),
                 );
@@ -385,7 +375,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => rifts.update());
         attempt(() => updateNotices(content, world, emit));
         attempt(() => ties.update());
-        dateNews(world.actors, world.tick);
+        // Not hearing of something is no way to be rid of it, just as with verdicts.
+        settleNews(world.actors, world.tick, VERDICT_SECONDS * TICK_RATE);
         world.actors = world.actors.filter(
             (actor) => actor.health > 0 || getActorDef(content, actor).respawnTime !== undefined,
         );
@@ -406,7 +397,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             events = [];
             return happened;
         },
-        addJudge: (id) => combat.addJudge(id),
+        addClient(id) {
+            combat.addJudge(id);
+            const actor = world.actors.find((other) => other.id === id);
+            if (actor) actor.news = [];
+        },
         changeKind(id, kind, { anywhere = false } = {}) {
             const actor = world.actors.find((other) => other.id === id);
             if (!actor || actor.kind === kind || actor.health <= 0) return;

@@ -70,7 +70,7 @@ test('the character sheet says how fast Thrust or Thorn Shot is with a sword and
     await expect(hands).toHaveText(['Main Hand alignment', 'Off Hand alignment']);
     await expect(sheet.locator('.alignment-bar')).toHaveCount(2);
     const speeds = ['aerialSlamSword', 'aerialSlamHandgun'].map(
-        (skill) => `${Math.round(getSkillSpeed(content, own, skill) * 100)}%`,
+        (skill) => `${Math.round(getSkillSpeed(content, own, 'now', skill) * 100)}%`,
     );
     const line = await sheet.textContent();
     const shown = /Attack Speed(\d+%)/.exec(line ?? '')?.[1];

@@ -60,11 +60,11 @@ describe('her dress', () => {
         const { moire, run, use, worn } = ballroom([]);
         await run(0.1);
         expect(worn()).toBe(RIBBONS);
-        const [safe, slow] = [getDamageTaken(content, moire), getMoveFactor(content, moire)];
+        const [safe, slow] = [getDamageTaken(content, moire), getMoveFactor(content, moire, 'now')];
         await use(STITCH);
         expect(worn()).toBe(RIBBONS - 1);
         expect(getDamageTaken(content, moire)).toBeGreaterThan(safe);
-        expect(getMoveFactor(content, moire)).toBeGreaterThan(slow);
+        expect(getMoveFactor(content, moire, 'now')).toBeGreaterThan(slow);
     });
 
     it('is whole again once the ribbons have come home by themselves', async () => {

@@ -3,6 +3,7 @@
 //   npm run remote -- npx playwright test briar --workers 6
 // Copies what changed over SSH, runs the command there and shows what it says, and ends as it ended. What git
 // ignores stays here, such as characters, keys and sounds. `remoteBox.sh` keeps the command to its folder there.
+// Whole checks wait for each other.
 //
 // The address is in ~/.ssh/entailorment_pc.conf and not in the repository: an SSH configuration for the host
 // `entailorment-pc`. Without that file, or when that computer doesn't answer, it says so and ends with 3.

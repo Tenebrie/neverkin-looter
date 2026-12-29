@@ -19,4 +19,14 @@ if ! cmp -s "$CHECKOUT/package-lock.json" "$CHECKOUT/node_modules/.installedLock
     run npx playwright install chromium
     cp "$CHECKOUT/package-lock.json" "$CHECKOUT/node_modules/.installedLock"
 fi
+# Whole checks take turns, as several at once take so long that tests run out of time. The turn ends with this script.
+case " $* " in
+    *" check "* | *" verify "* | *" test:game "*)
+        exec 9>"$ROOT/turn"
+        if ! flock -n 9; then
+            echo "Waiting for another check to end."
+            flock -w 1500 9 || echo "Still busy, so going on beside it."
+        fi
+        ;;
+esac
 run "$@"

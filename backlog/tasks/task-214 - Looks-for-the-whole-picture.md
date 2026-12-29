@@ -4,7 +4,7 @@ title: 'Looks for the whole picture'
 status: Ideas
 assignee: []
 created_date: '2026-12-29T06:16:00Z'
-updated_date: '2026-12-29T06:44:00Z'
+updated_date: '2026-12-29T15:18:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -26,9 +26,15 @@ The user, 2026-12-29: they stay on the branch until we have discussed them. Some
 - **For moments:** `rampage` for a rampage, `noir`, `fried`, `deep` for something under water, `heat`, `print`, `ink`, `woodcut`, `blueprint`, `glass`, `stitched` and `paint`
 - **For memes, a minigame or a modifier:** `pixel`, whose size is `tune look.pixelRows`, and `handheld`
 
+**Decided by the user on 2026-12-29:**
+
+- **Every place gets colours of its own,** graded to fit its mood: cooler and bluer for cold places, redder for deserts, and so on. Simple is fine. From now on that belongs to every new place, the town included
+- **`deep` will be used,** "100%", for something under water: "sorry, that's insane"
+- **`woodcut` looks like something unfinished,** so it could be a fog of war: the map is drawn, or opens up, in front of you. "This one we remember!"
+- **`glass`** makes them think of walking on glass, and of a whole level themed after a church
+
 Open, with the user:
 
-- Whether the game gets one face, and which
 - Which moments get one, and how it comes and goes without a flash
 
 Known:

@@ -4,7 +4,7 @@ title: 'A rift in a sunken ocean liner'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T18:52:00Z'
-updated_date: '2026-12-29T06:44:00Z'
+updated_date: '2026-12-29T15:18:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -26,6 +26,8 @@ Decided by the user (2026-12-26): the whale is its boss, and swims away after dr
 
 **A first look is there** (2026-12-29), on the branch `liner`, for the user to judge. `rift 5 --in longWaltz` in the game's terminal opens it, and no rift leads there by chance. It has a kit of its own, eight rooms, light through
 portholes, water on the side that the ship leans to, and four creatures: the Waiter, the Couple, the Steamer Trunk and Footsteps. Its last room and its boss are placeholders from the harbour. Its frames take about as long as those of the other places.
+
+**The user, 2026-12-29:** "The ship is super cute!" It passes. Two things change: the Waiter looks "like a crab slapped on top of a waiter, rather than a crab-waiter", and it should be clearer that nobody can go up the grand staircase.
 
 Still to do there:
 

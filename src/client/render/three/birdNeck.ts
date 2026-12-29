@@ -16,12 +16,12 @@ const RINGS = 11;
 const SIDES = 10;
 /** How far it reaches ahead, back and to either side, at each of a few rings. */
 const WIDE: readonly (readonly [part: number, front: number, back: number, side: number])[] = [
-    [0, 0.082, 0.072, 0.1],
-    [0.16, 0.066, 0.064, 0.076],
-    [0.36, 0.055, 0.058, 0.06],
-    [0.6, 0.049, 0.056, 0.053],
-    [0.82, 0.052, 0.06, 0.056],
-    [1, 0.056, 0.066, 0.062],
+    [0, 0.094, 0.086, 0.132],
+    [0.16, 0.082, 0.08, 0.112],
+    [0.36, 0.07, 0.072, 0.088],
+    [0.6, 0.061, 0.066, 0.07],
+    [0.82, 0.059, 0.066, 0.065],
+    [1, 0.06, 0.07, 0.067],
 ];
 
 function getWide(part: number): readonly [front: number, back: number, side: number] {
@@ -84,12 +84,12 @@ function createSkin({ pale, nape }: Plumage): Piece {
 
 /** At which rings a row of feathers begins, how many, how long they are in front and how much longer behind. */
 const ROWS = [
-    { ring: 10, count: 9, long: 0.105, behind: 0.05, off: 0.004 },
-    { ring: 8, count: 9, long: 0.11, behind: 0.05, off: 0.005 },
-    { ring: 6, count: 9, long: 0.115, behind: 0.045, off: 0.008 },
-    { ring: 4, count: 10, long: 0.115, behind: 0.04, off: 0.016 },
+    { ring: 10, count: 9, long: 0.13, behind: 0.04, off: 0.002 },
+    { ring: 8, count: 9, long: 0.135, behind: 0.04, off: 0.003 },
+    { ring: 6, count: 9, long: 0.14, behind: 0.035, off: 0.008 },
+    { ring: 4, count: 10, long: 0.145, behind: 0.03, off: 0.02 },
     // The last lies over whatever she wears.
-    { ring: 2, count: 13, long: 0.125, behind: 0, off: 0.044 },
+    { ring: 2, count: 11, long: 0.17, behind: 0, off: 0.045 },
 ] as const;
 
 /** Rows of them from the head down, each over the next, longer and shaggier at the back. */
@@ -103,8 +103,8 @@ function createHackles({ pale, nape, face }: Plumage): Piece[] {
             // Smooth down her throat, except for the last ones.
             const lies = row < ROWS.length - 1 ? behind : 1;
             const seed = ring * 31 + index;
-            const tip = root.clone().addScaledVector(out, off * lies + 0.018 * behind);
-            tip.y -= (long + more * behind) * (0.72 + 0.56 * scatter(seed + 0.7));
+            const tip = root.clone().addScaledVector(out, off * lies + 0.006 * behind);
+            tip.y -= (long + more * behind) * (0.86 + 0.28 * scatter(seed + 0.7));
             const middle = root
                 .clone()
                 .lerp(tip, 0.4)
@@ -112,7 +112,7 @@ function createHackles({ pale, nape, face }: Plumage): Piece[] {
             const isMarked = face.kind === 'streaked' && behind > 0.12;
             return createFeather({
                 spine: [root.addScaledVector(out, -0.003), middle, tip],
-                widths: [0.01, 0.0235 + 0.004 * row * 0.5, 0],
+                widths: [0.02, 0.034 + 0.006 * row, 0],
                 out,
                 isFlat: row < ROWS.length - 1 && behind < 0.7,
                 look: lookLike(

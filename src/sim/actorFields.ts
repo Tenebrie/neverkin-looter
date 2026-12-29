@@ -156,6 +156,14 @@ export const ACTOR_FIELDS = {
         restoring: kept,
         owner: apart,
     },
+    news: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: fresh,
+        owner: apart,
+    },
     composure: {
         death: fresh,
         classChange: fresh,

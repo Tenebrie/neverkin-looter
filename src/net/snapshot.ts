@@ -9,6 +9,7 @@ import type { Item } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { UNKNOWN_KIND } from '../sim/loot.ts';
 import type { Tie } from '../sim/ties.ts';
+import type { BuffNews } from '../sim/heardBuffs.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 import { fromOwnNumbers, toOwnNumbers } from './ownFields.ts';
@@ -85,6 +86,7 @@ const OWN_ABLATION = 32;
 const TIES = 64;
 const OWN_WHO = 128;
 const OWN_ACCOUNT = 256;
+const OWN_NEWS = 512;
 
 /** Who a player is and which skills they chose, apart from their class, as text. Empty for everyone else. */
 function describeWho({ name, body, gender, chosenSkills }: Actor): string {
@@ -329,7 +331,7 @@ export function createSnapshotEncoder(ownId: number) {
         for (const { kind } of plainEntities) if (!names.has(kind)) newNames.add(kind);
         for (const { item, unidentified } of drops)
             if (!unidentified && !names.has(item.kind)) newNames.add(item.kind);
-        for (const { id, kind, action, cooldowns, buffs, inventory } of actors) {
+        for (const { id, kind, action, cooldowns, buffs, news = [], inventory } of actors) {
             if (!names.has(kind)) newNames.add(kind);
             const used = [
                 ...Object.keys(buffs),
@@ -338,6 +340,7 @@ export function createSnapshotEncoder(ownId: number) {
                     .map((part) => (typeof part === 'string' ? part : part.kind)),
                 ...(action ? [action.skill] : []),
                 ...(id === ownId ? Object.keys(cooldowns) : []),
+                ...(id === ownId ? news.map(({ buff }) => buff) : []),
             ];
             for (const name of used) if (!names.has(name)) newNames.add(name);
         }
@@ -356,6 +359,7 @@ export function createSnapshotEncoder(ownId: number) {
         const who = own ? describeWho(own) : '';
         const inventory = own?.inventory;
         const ablation = own?.ablation;
+        const news = own?.news ?? [];
         const accountId = own?.account ?? -1;
         const account = accounts?.[accountId];
         writer.uint(
@@ -367,7 +371,8 @@ export function createSnapshotEncoder(ownId: number) {
                 (ablation !== knownAblation ? OWN_ABLATION : 0) |
                 (ties !== knownTies ? TIES : 0) |
                 (who !== knownWho ? OWN_WHO : 0) |
-                (account !== knownAccount?.has ? OWN_ACCOUNT : 0),
+                (account !== knownAccount?.has ? OWN_ACCOUNT : 0) |
+                (news.length > 0 ? OWN_NEWS : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -445,6 +450,16 @@ export function createSnapshotEncoder(ownId: number) {
             writer.uint(source);
             writer.byte(from ? 1 : 0);
             if (from) for (const value of [from.x, from.y]) writer.float(value);
+        }
+        if (news.length > 0) writer.uint(news.length);
+        for (const { tick: since, buff, was } of news) {
+            // In ticks before this one, and 0 for what the next one tells of.
+            writer.uint(since === Infinity ? 0 : tick - since + 1);
+            writer.uint(nameOf(buff));
+            writer.uint(was?.stacks ?? 0);
+            if (!was) continue;
+            writer.float(was.ticksLeft);
+            writer.uint(was.source);
         }
         knownExact = exact;
 
@@ -554,6 +569,7 @@ export function createSnapshotDecoder() {
     let exact: number[] = [];
     let cooldowns: Actor['cooldowns'] = {};
     let ownBuffs: Actor['buffs'] = {};
+    let news: Actor['news'];
     let label = '';
     let who: Who = {};
     let plainEntities: Snapshot['plainEntities'] = [];
@@ -571,6 +587,7 @@ export function createSnapshotDecoder() {
         const apart = {
             ...{ name, body, gender, chosenSkills, cooldowns, inventory, ablation },
             buffs: ownBuffs,
+            news,
             label: label === '' ? undefined : label,
             account: account?.id,
         } satisfies { [Name in OwnerHears<'apart'>]: Actor[Name] | undefined };
@@ -716,6 +733,18 @@ export function createSnapshotDecoder() {
             buffs[name] = { stacks, ticksLeft, source, ...(from && { from }) };
         }
         ownBuffs = buffs;
+        const heard: BuffNews[] = [];
+        for (let left = ownParts & OWN_NEWS ? reader.uint() : 0; left > 0; left--) {
+            const ago = reader.uint();
+            const buff = nameAt(reader.uint());
+            const stacks = reader.uint();
+            const was =
+                stacks > 0
+                    ? { stacks, ticksLeft: reader.float(), source: reader.uint() }
+                    : undefined;
+            heard.push({ tick: ago === 0 ? Infinity : tick - ago + 1, buff, was });
+        }
+        news = heard.length > 0 ? heard : undefined;
 
         for (let left = reader.uint(); left > 0; left--) known.delete(reader.uint());
         for (const [id, rough] of known) known.set(id, afterTicks(rough, tick - lastTick));

@@ -1,5 +1,6 @@
+import type { Paced } from './heardBuffs.ts';
+import { asHeard } from './heardBuffs.ts';
 import type { SkillName } from './names.ts';
-import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import { getPointShare } from './statPoints.ts';
@@ -16,15 +17,22 @@ type Embodied = ActorIdentity & Pick<Actor, 'buffs'>;
 /** The part of a slow that works on someone heavy. */
 const HEAVY_SLOW = 0.4;
 
-/** Multiplies what its buffs say, once for every stack. */
+/** What buffs change about how someone walks and uses skills, which their client replays. */
+type PaceFactor = 'moveFactor' | 'skillSpeed';
+/** Everything else that they multiply. */
+type Factor = 'size' | 'damageTaken' | 'damageDealt' | 'warnedDealt';
+
+/** Multiplies what its buffs say, once for every stack. For its pace, only those count that `asHeard` leaves. */
+function multiply(content: Content, actor: Paced, name: PaceFactor): number;
+function multiply(content: Content, actor: Pick<Actor, 'buffs'>, name: Factor): number;
 function multiply(
     content: Content,
     { buffs }: Pick<Actor, 'buffs'>,
-    factorOf: (def: BuffDef) => number | undefined,
+    factorName: PaceFactor | Factor,
 ): number {
     let product = 1;
     for (const name in buffs) {
-        const factor = factorOf(getBuffDef(content, name));
+        const factor = getBuffDef(content, name)[factorName];
         if (factor !== undefined) product *= factor ** (buffs[name]?.stacks ?? 1);
     }
     return product;
@@ -38,7 +46,7 @@ export const getMaxHealth = (
 
 /** How large it is, compared with others of its kind. */
 export const getSize = (content: Content, actor: Pick<Actor, 'buffs'>): number =>
-    multiply(content, actor, (def) => def.size);
+    multiply(content, actor, 'size');
 
 export const getRadius = (content: Content, actor: Embodied): number =>
     getActorDef(content, actor).radius * getSize(content, actor);
@@ -68,9 +76,10 @@ export function getStamina(content: Content, actor: Actor): StaminaDef | undefin
 
 /** How much faster or slower its buffs and its move speed make it move. */
 export function getMoveFactor(content: Content, actor: Actor): number {
-    const factor = multiply(content, actor, (def) => def.moveFactor);
-    const buffs = factor < 1 && isHeavy(content, actor) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
-    return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
+    const paced = asHeard(actor);
+    const factor = multiply(content, paced, 'moveFactor');
+    const buffs = factor < 1 && isHeavy(content, paced) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
+    return buffs * Math.max(0.1, 1 + getStats(content, paced).movementSpeed);
 }
 
 /** The part of a chance to miss that those have who are heavy, as their attacks are few and meant to be dodged. */
@@ -99,7 +108,7 @@ export const getVesselAmount = (
 /** How fast it walks while it uses a skill with this `SkillDef.moveFactor`, compared with its usual speed. */
 export function getCastPace(content: Content, actor: Actor, moveFactor: number): number {
     if (moveFactor >= 1) return moveFactor;
-    const gone = Math.min(1, Math.max(0, getStats(content, actor).castSlowReduced));
+    const gone = Math.min(1, Math.max(0, getStats(content, asHeard(actor)).castSlowReduced));
     return 1 - (1 - moveFactor) * (1 - gone);
 }
 
@@ -124,19 +133,22 @@ export function getWalkPace(
  * whose turn it is by now, if the skill goes by a single one.
  */
 export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName): number {
-    const buffs = multiply(content, actor, (def) => def.skillSpeed);
-    const haste = 1 + getPointShare(content, actor, getStats(content, actor).haste);
+    const paced = asHeard(actor);
+    const buffs = multiply(content, paced, 'skillSpeed');
+    const haste = 1 + getPointShare(content, paced, getStats(content, paced).haste);
     const isSwung = skill !== undefined && usesWeapons(content, skill);
-    const weapon = isSwung ? getWeaponSpeed(content, actor, skill, getTurn(actor)) : 1;
+    const weapon = isSwung ? getWeaponSpeed(content, paced, skill, getTurn(actor)) : 1;
     return buffs * Math.max(0.1, haste) * weapon;
 }
 
 /** How fast its cooldowns recover, compared with usual. */
-export const getCooldownRate = (content: Content, actor: Actor): number =>
-    Math.max(0.1, 1 + getPointShare(content, actor, getStats(content, actor).tempo));
+export function getCooldownRate(content: Content, actor: Actor): number {
+    const paced = asHeard(actor);
+    return Math.max(0.1, 1 + getPointShare(content, paced, getStats(content, paced).tempo));
+}
 
 export const getDamageTaken = (content: Content, actor: Actor): number =>
-    multiply(content, actor, (def) => def.damageTaken);
+    multiply(content, actor, 'damageTaken');
 
 /** With a skill, what only counts for some of them is in it. */
 export const getDamageDealt = (
@@ -144,9 +156,9 @@ export const getDamageDealt = (
     actor: Pick<Actor, 'buffs'>,
     skill?: SkillName,
 ): number => {
-    const dealt = multiply(content, actor, (def) => def.damageDealt);
+    const dealt = multiply(content, actor, 'damageDealt');
     const isWarned = skill !== undefined && getSkillDef(content, skill).isWarned === true;
-    return isWarned ? dealt * multiply(content, actor, (def) => def.warnedDealt) : dealt;
+    return isWarned ? dealt * multiply(content, actor, 'warnedDealt') : dealt;
 };
 
 export function isStunned(content: Content, actor: Actor): boolean {

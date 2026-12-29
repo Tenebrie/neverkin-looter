@@ -3,6 +3,7 @@ import { TICK_RATE } from './config.ts';
 import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { getMaxHealth } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
+import { asHeard } from './heardBuffs.ts';
 import type { SkillArea } from './area.ts';
 import type { Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -386,7 +387,7 @@ function coolDown(content: Content, actor: Actor): void {
     const cooling = Object.entries(actor.cooldowns);
     if (cooling.length === 0) return;
     const rate = getCooldownRate(content, actor);
-    const dodgeRate = rate + Math.max(0, getStats(content, actor).dodgeRecovery);
+    const dodgeRate = rate + Math.max(0, getStats(content, asHeard(actor)).dodgeRecovery);
     actor.cooldowns = Object.fromEntries(
         cooling
             .map(

@@ -8,6 +8,7 @@ import { letGo } from './carrying.ts';
 import type { ActorDef, Content, DashDef, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
+import { asHeard, hearNews } from './heardBuffs.ts';
 import { getHeavyTurn, turnHeavily } from './heavyTurns.ts';
 import { findLanding } from './landing.ts';
 import {
@@ -41,6 +42,7 @@ export function controlActor(
     ground: Ground,
     onExecute: OnExecute,
 ): void {
+    if (wanted?.heard !== undefined) hearNews(actor, wanted.heard);
     const { x, y } = actor.position;
     const { facing } = actor;
     // Riders go nowhere by themselves, nor does whoever is carried. Sitting still, they are stationary.
@@ -132,7 +134,8 @@ function getLonger(content: Content, actor: Actor, carries: DashDef): number {
     );
     if (!attack) return 1;
     const { area } = getSkillDef(content, attack.skill);
-    return getAreaNow(content, actor, attack.skill, attack.turn).range / area.range;
+    // As far as their client foresees it, like their pace.
+    return getAreaNow(content, asHeard(actor), attack.skill, attack.turn).range / area.range;
 }
 
 /** Less than this in a turn isn't moving, in world units. */

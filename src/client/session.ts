@@ -564,7 +564,10 @@ export function createSession(
                 previousPose = poseOf(player);
                 return;
             }
-            const input = { ...wanted, ...(unsentChoice && { skillChoice: unsentChoice }) };
+            const input: ActorInput = {
+                ...{ ...wanted, heard: world.tick },
+                ...(unsentChoice && { skillChoice: unsentChoice }),
+            };
             unsentChoice = undefined;
             const actor = player;
             previousPose = poseOf(actor);

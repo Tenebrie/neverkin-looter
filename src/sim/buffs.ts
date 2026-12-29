@@ -1,3 +1,4 @@
+import { changeForBoth, noteNews } from './heardBuffs.ts';
 import { seekTreat } from './treats.ts';
 import type { BuffName, SkillName } from './names.ts';
 import type { Combat } from './combat.ts';
@@ -469,6 +470,7 @@ function applyBuff(
     const longer = lastsRecently ? getStats(content, actor).recentlyLonger : 0;
     const ticksLeft = seconds === undefined ? Infinity : (seconds * lasts + longer) * TICK_RATE;
     const given = Math.min(after, stacks);
+    noteNews(actor, buff);
     const lent =
         thorns === undefined ? had?.lent : { ...had?.lent, [source]: { thorns, ticksLeft } };
     const allGathered = addShare(had?.gathered, gathered, 1);
@@ -600,6 +602,7 @@ export function releaseActor(content: Content, actor: Actor): void {
 export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void {
     const { [buff]: current, ...others } = actor.buffs;
     if (!current) return;
+    noteNews(actor, buff);
     const left = current.stacks - stacks;
     actor.buffs = left > 0 ? { ...others, [buff]: shrinkBuff(current, left) } : others;
 }
@@ -618,8 +621,9 @@ const shrinkBuff = (buff: Buff, stacks: number): Buff => ({
 export const createSelfContext = (content: Content, actor: Actor): SelfContext => ({
     statOf: (stat) => getStats(content, actor)[stat],
     stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
-    give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),
-    take: (buff, stacks) => takeBuff(actor, buff, stacks),
+    give: (buff, stacks) =>
+        changeForBoth(actor, (one) => giveBuff(content, one, buff, one.id, { stacks })),
+    take: (buff, stacks) => changeForBoth(actor, (one) => takeBuff(one, buff, stacks)),
     random() {
         actor.luck = (actor.luck + 1) | 0;
         return hashToFloat(actor.luck, actor.id);
@@ -666,17 +670,22 @@ function ageBuff(buff: Buff, { drains }: Pick<BuffDef, 'drains'>): Buff {
 /** Lets time pass for an actor's buffs, and for what its definition does on its own. */
 export function updateBuffs(content: Content, actor: Actor): void {
     settleComposure(actor);
+    const age = <Aged extends Buff>(name: BuffName, buff: Aged): Buff =>
+        isLocked(content, actor, name) ? buff : ageBuff(buff, getBuffDef(content, name));
+    if (actor.news && actor.news.length > 0)
+        actor.news = actor.news.map((one) => {
+            const was = one.was && age(one.buff, one.was);
+            return { ...one, was: was && was.ticksLeft > TINY ? was : undefined };
+        });
     const current = Object.entries(actor.buffs);
     if (current.length > 0) {
-        const aged = current.map(
-            ([name, buff]) =>
-                [
-                    name,
-                    isLocked(content, actor, name)
-                        ? buff
-                        : ageBuff(buff, getBuffDef(content, name)),
-                ] as const,
-        );
+        const aged = current.map(([name, buff]) => [name, age(name, buff)] as const);
+        for (const [name, { stacks, ticksLeft }] of aged) {
+            const before = actor.buffs[name];
+            // Only the server knows how long each stack lasts that ends alone.
+            if (before?.parts && ticksLeft > TINY && stacks !== before.stacks)
+                noteNews(actor, name, { ...before, ticksLeft });
+        }
         actor.buffs = Object.fromEntries(aged.filter(([, { ticksLeft }]) => ticksLeft > TINY));
         for (const [name, { ticksLeft }] of aged) {
             if (ticksLeft > TINY) continue;

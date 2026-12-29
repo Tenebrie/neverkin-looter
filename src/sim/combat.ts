@@ -35,7 +35,7 @@ import type { Actor, Vec2, World } from './world.ts';
 /** The part of a push that moves someone heavy, unless they say otherwise. */
 const HEAVY_PUSH = 0.5;
 /** How long a player may take to answer before the server decides for them. */
-const VERDICT_SECONDS = 0.5;
+export const VERDICT_SECONDS = 0.5;
 
 /** What became of an attack: only one that landed did anything. */
 export type Hit =

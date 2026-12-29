@@ -1,3 +1,4 @@
+import { changeForBoth } from './heardBuffs.ts';
 import { forgetTransientState } from './affixes.ts';
 import { takeBuff } from './buffs.ts';
 import type { Content } from './content.ts';
@@ -36,7 +37,9 @@ function takeLostBuffs(content: Content, actor: Actor): void {
         );
         const isStrength = getBuffDef(content, buff).strongestStays === true;
         const most = values.length > 0 && !isStrength ? Infinity : Math.max(0, ...values);
-        if (had.stacks > most) takeBuff(actor, buff, had.stacks - most);
+        if (had.stacks > most)
+            // Clients replay what is done with items.
+            changeForBoth(actor, (one) => takeBuff(one, buff, had.stacks - most));
     }
 }
 

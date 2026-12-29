@@ -25,6 +25,7 @@ import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
 import type { DamageType, StatLine } from './stats.ts';
+import type { BuffNews } from './heardBuffs.ts';
 import type { Knock, KnockRules } from './knocks.ts';
 import type { StepRules } from './strikeSteps.ts';
 import type { Reel, SetBackRules } from './setBacks.ts';
@@ -107,6 +108,11 @@ export interface Actor extends Entity {
     cooldowns: Record<SkillName, number>;
     /** By key into `Content.buffs`. Replaced, never changed. Others only hear about the stacks. */
     buffs: Readonly<Record<BuffName, Buff>>;
+    /**
+     * What the server has changed about its buffs that its client hasn't heard of, the oldest first, see `heardBuffs.ts`.
+     * Replaced, never changed. Missing for those whom nobody predicts, such as monsters.
+     */
+    news?: readonly BuffNews[];
     /** Set while it reels from a hit, and for a while afterwards, see `setBacks.ts`. Only the server knows of it. */
     reel?: Reel;
     /** What hits have just knocked it by, and how far that has come, see `knocks.ts`. Replaced, never changed. */
@@ -261,6 +267,8 @@ export interface ActorInput {
     skillChoice?: SkillChoice;
     /** Which tick was on the player's screen. What they hit is judged by where things were then. */
     saw?: number;
+    /** The tick of the latest snapshot that its client had, which its pace goes by, see `heardBuffs.ts`. */
+    heard?: number;
     /** Answers to `incoming` events. The position is the one after this input. */
     verdicts?: readonly Verdict[];
 }

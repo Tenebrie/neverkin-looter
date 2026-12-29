@@ -256,7 +256,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
         const { move, aim, ally, skill, interact, choice, difficulty } = message.input;
-        const { ride, item, skillChoice, saw, verdicts } = message.input;
+        const { ride, item, skillChoice, saw, heard, verdicts } = message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
         const action = item === undefined ? undefined : toItemAction(item);
         if (item !== undefined && !action) return undefined;
@@ -270,6 +270,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         if (interact !== undefined && interact !== true && !isCount(interact)) return undefined;
         if (ride !== undefined && ride !== 'off' && !isCount(ride)) return undefined;
         if (saw !== undefined && !Number.isFinite(saw)) return undefined;
+        if (heard !== undefined && !isCount(heard)) return undefined;
         if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
         return {
             type: 'input',
@@ -286,6 +287,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 ...(action && { item: action }),
                 ...(chosen && { skillChoice: chosen }),
                 ...(saw !== undefined && { saw: saw as number }),
+                ...(heard !== undefined && { heard }),
                 ...(verdicts && { verdicts }),
             },
         };

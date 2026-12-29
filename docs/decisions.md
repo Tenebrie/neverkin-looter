@@ -33,6 +33,15 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   suddenly seeing the world over a second late, uses up trust, which comes back over time. Without
   enough of it, the server goes by its own view. High ping alone costs nothing. Position
   disagreements are also logged, because honest clients shouldn't have any.
+- **A player's pace goes by the buffs that their client had heard of.** Each input says the latest snapshot that its
+  client had. Until one has heard of a change that only the server made, how fast they walk, use skills and get
+  cooldowns back goes by what they had before, on both sides, so that both have them at the same place. `asHeard` in
+  `heardBuffs.ts` is the one place that decides it, and the type `Paced` has everything about pace ask there. It holds for
+  every buff by itself, roots too. All else that a buff does counts at once, and so does what clients replay.
+  Nobody predicts monsters, who feel everything at once. Not hearing of a change puts it off for half a second at most,
+  as with verdicts.
+- **Losing control doesn't wait for that.** Stuns, pushes and pulls work on the server at once, all of each, so that nobody
+  finishes there what was broken off. Until their client hears of it, it has them elsewhere, which still costs trust.
 - **Clients play out their own skills in full,** on a copy of what they see, so warnings and effects
   line up at any lag. Health only changes when the server says so.
 - **The game pauses only while every player is in a fullscreen menu,** such as options or the skills but

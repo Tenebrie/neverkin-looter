@@ -1,16 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
-import {
-    addSkins,
-    clamp,
-    createBones,
-    createPaintedMaterial,
-    followWalk,
-    mix,
-    smooth,
-} from './dockRig.ts';
+import { addSkins, clamp, createBones, createPaintedMaterial, mix, smooth } from './dockRig.ts';
 import { createLoosePlates } from './loosePlates.ts';
+import { createPlantedLegs } from './plantedLegs.ts';
 import { BRUTE_HEIGHT, PLATES, getBruteShapes } from './bruteShapes.ts';
 
 /** How his arms are turned: hanging, above his head, and on the ground in front of him. */
@@ -19,6 +12,11 @@ const ARM = {
     raised: { shoulder: 2.8, elbow: 0.25 },
     down: { shoulder: 1.35, elbow: 0.05 },
 };
+
+/** He stomps: slow, heavy steps, high for legs as short as his. */
+const PACE = { stride: 1.65, carries: 0.58, lift: 0.17, tips: 1.2 };
+/** How far his soles are below the bones of his legs. */
+const SOLE = 0.705;
 
 /** How far both arms are up, and how far they are down on the ground, each from 0 to 1. */
 function getSmash(pose: ActorView['pose']): { up: number; down: number } {
@@ -63,20 +61,26 @@ export const createBrute: CreateShape = (model, _radius, createMaterial) => {
     ];
     const hipsY = hips.position.y;
     const seed = Math.random() * 100;
-    const walkOn = followWalk(body, 2.6);
+    const { walk, stand } = createPlantedLegs(
+        body,
+        figure,
+        [
+            { bone: leftLeg, long: SOLE, offset: 0 },
+            { bone: rightLeg, long: SOLE, offset: 0.5 },
+        ],
+        PACE,
+    );
     return {
         body,
         materials: [material],
         sway(clock, step, flash, pose, health = 1) {
-            const { phase, gait, still } = walkOn(step);
+            const { phase, gait, still } = walk(step);
             const { up, down } = getSmash(pose);
             const bare = 1 - health;
             const breath = Math.sin(clock * (1.4 + bare * 1.6) + seed);
             const swing = Math.sin(phase);
 
             // A stomping waddle, his weight over one leg and then the other.
-            leftLeg.rotation.z = swing * 0.5 * gait + down * 0.2;
-            rightLeg.rotation.z = -swing * 0.5 * gait - down * 0.2;
             hips.position.y =
                 hipsY + (Math.abs(Math.cos(phase)) - 0.6) * 0.07 * gait + up * 0.04 - down * 0.08;
             hips.rotation.set(
@@ -106,6 +110,7 @@ export const createBrute: CreateShape = (model, _radius, createMaterial) => {
             const heat = Math.max(up, down);
             needle.rotation.y = 1 - bare * 0.7 - heat * 2.6 + Math.sin(clock * 50) * 0.08 * heat;
 
+            stand();
             movePlates(step, health, clamp(flash + up * 0.5 + down * 0.5), clock);
         },
     };

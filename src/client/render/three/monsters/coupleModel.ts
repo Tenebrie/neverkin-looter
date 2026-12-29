@@ -17,8 +17,9 @@ import {
 import { createStepping } from './steppingFeet.ts';
 
 /** Three steps to a bar, and two bars to a turn. */
-const PACE = { stride: 1.5, carries: 0.6, lift: 0.1 };
+const PACE = { stride: 1.3, carries: 0.4, lift: 0.1 };
 const STRIDES_IN_TURN = 3;
+const UP = new THREE.Vector3(0, 1, 0);
 /** How fast they turn on the spot while nobody asks anything of them, in radians a second. */
 const DREAMING = 0.75;
 /** A bar while they dream, in seconds. */
@@ -77,7 +78,7 @@ export const createCouple: CreateShape<PlainActorModel> = (model, _radius, creat
         bone: bones[name],
         rest: bones[name].quaternion.clone(),
     }));
-    const lift = new THREE.Quaternion();
+    const [lift, droop] = [new THREE.Quaternion(), new THREE.Quaternion()];
     const axis = new THREE.Vector3(0, 0, 1);
     const seed = Math.random() * 100;
     // The gown comes after the dancers: up as they turn, and around behind them.
@@ -112,7 +113,9 @@ export const createCouple: CreateShape<PlainActorModel> = (model, _radius, creat
             const jolt = recoil.update(0, 30 * flash, step);
             pair.position.y =
                 COUPLE_WAIST -
-                0.05 +
+                0.05 -
+                // Lower as they go, for legs that have to reach the floor behind them.
+                0.04 * gait +
                 0.055 * rise * (0.5 + 0.5 * gait) -
                 0.06 * back +
                 0.05 * flung -
@@ -182,7 +185,13 @@ export const createCouple: CreateShape<PlainActorModel> = (model, _radius, creat
                 bend.ahead *= -1;
                 bend.knee *= -1;
                 bendLeg(leg, bend);
-                foot.rotation.z = bend.knee - bend.ahead + clamp(at.lift * 8) * 0.5;
+                // Flat, and turned as it was put down while they whirl above it.
+                foot.quaternion
+                    .copy(leg.thigh.quaternion)
+                    .multiply(leg.shin.quaternion)
+                    .invert()
+                    .multiply(lift.setFromAxisAngle(UP, at.yaw))
+                    .multiply(droop.setFromAxisAngle(axis, clamp(at.lift * 3) * 0.6));
             }
         },
     };

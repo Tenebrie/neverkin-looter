@@ -3,10 +3,13 @@ import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
 import { ramp } from '../loftShapes.ts';
 import { addShine, createBoneFigure, createPace } from './boneFigure.ts';
+import { slantBone } from './plantedLegs.ts';
 import { RIMELING_BONES, getRimelingShapes } from './rimelingShapes.ts';
 
 /** The height that its shapes were made for. */
 const MADE_FOR = 1.3;
+/** How far its foam reaches below itself. */
+const FOAM = 0.02;
 /** How far it goes between one surge and the next. */
 const SURGE = 1.5;
 /** How far its arm turns, in radians from where it hangs: up behind its head, and down in front. */
@@ -61,11 +64,14 @@ export const createRimeling: CreateShape<PlainActorModel> = (model, _radius, cre
                 0.16 * Math.sin(time * 1.3) * (1 - gait) + 0.3 * up - 0.45 * down,
                 -0.16 * gait - 0.12 * surge + 0.2 * up - 0.38 * down,
             );
+            slantBone(column);
             splash.scale.set(
                 1 + 0.08 * Math.max(0, -surge) + 0.12 * down,
                 1 + 0.35 * surge + 0.12 * slosh + 0.8 * down,
                 1 + 0.08 * Math.max(0, -surge) + 0.12 * down,
             );
+            // Its foam lies on the floor, however high it splashes.
+            splash.position.y = FOAM * splash.scale.y;
             splash.rotation.y = time * 0.5;
             // The crest comes after the rest, as water does.
             crest.rotation.set(

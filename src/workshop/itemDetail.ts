@@ -1,4 +1,3 @@
-import { glossary } from '../content/glossary.ts';
 import type { FieldValue, Subject } from '../net/workshopChanges.ts';
 import { getAffixName, getFieldLabel } from '../net/workshopChangeText.ts';
 import { STATS_FIELD } from '../net/workshopChanges.ts';
@@ -7,12 +6,13 @@ import { getRollRange, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { StatName } from '../sim/stats.ts';
-import { FLAT_STATS, HARMFUL_TYPES, resistanceOf } from '../sim/stats.ts';
+import { FLAT_STATS } from '../sim/stats.ts';
 import { countAffixChances } from './affixChances.ts';
 import { listLinesOf } from './applyDraft.ts';
 import {
+    BASE_STATS,
     describeDropLevels,
-    findOutfit,
+    findOutfitOf,
     findRelatedBases,
     getFamilyTitle,
     getPlaces,
@@ -34,7 +34,7 @@ import { fill, make } from '../workshopKit/pageParts.ts';
 import { rollPreview } from './previewPane.ts';
 import type { ReachableAffix } from './reachableAffixes.ts';
 import { getReach } from './reachableAffixes.ts';
-import { createHeading, makeSection } from './subjectParts.ts';
+import { createHeading, linkTo, makeSection } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
 import {
     findAdded,
@@ -45,14 +45,6 @@ import {
     setField,
     getTopValue,
 } from './workshopState.ts';
-
-/** Stats that a base can have, which are those whose tooltip has an icon for them. */
-const BASE_STATS: readonly StatName[] = [
-    ...Object.entries(glossary)
-        .filter(([name, entry]) => 'icon' in entry && name !== 'attackSpeed')
-        .map(([name]) => name as StatName),
-    ...HARMFUL_TYPES.map(resistanceOf),
-];
 
 /** Every stat that its base has or had, and a way to add another. */
 function createStatFields(workshop: Workshop, about: Subject): Part {
@@ -262,9 +254,17 @@ function createPool(workshop: Workshop, about: Subject): Part {
 const describeDrop = (def: ItemDef): string =>
     def.drop ? `Drops at ${describeDropLevels(def) ?? 'every level'}` : 'Never drops';
 
+/** The outfit that an item is a piece of, as a link to it as a whole. */
+function linkToOutfit(workshop: Workshop, item: string): HTMLElement | undefined {
+    const [id, outfit] = findOutfitOf(item) ?? [];
+    if (id === undefined || !outfit) return undefined;
+    const href = linkTo(workshop, { type: 'outfit', id });
+    return make('a', { href, dataset: { key: 'outfit' } }, outfit.name);
+}
+
 /** What else is to be thought of when an item's numbers change, as those of others hang together with them. */
 function listHints(workshop: Workshop, { id }: Subject): HTMLElement[] {
-    const outfit = findOutfit(id);
+    const outfit = linkToOutfit(workshop, id);
     const { lower, higher } = findRelatedBases(workshop.base, id);
     const makeLink = ([other, { name }]: [string, ItemDef]) =>
         make('a', { href: workshop.link({ view: 'items', id: other }) }, name);
@@ -275,7 +275,9 @@ function listHints(workshop: Workshop, { id }: Subject): HTMLElement[] {
             ? []
             : [
                   makeHint(
-                      `These are its share of what the whole outfit has, so other pieces of ${outfit} may have to change too.`,
+                      'These are its share of what the whole outfit has, so other pieces of ',
+                      outfit,
+                      ' may have to change too.',
                   ),
               ]),
         ...(lower
@@ -302,14 +304,14 @@ function listHints(workshop: Workshop, { id }: Subject): HTMLElement[] {
 export function createItemDetail(workshop: Workshop, about: Subject): Part {
     const def = findShown(workshop, about) as ItemDef;
     const isNew = findAdded(workshop, about) !== undefined;
-    const outfit = findOutfit(about.id);
     const options = { workshop, about };
     const heading = createHeading(workshop, about, () => {
         const shown = findShown(workshop, about) as ItemDef | undefined;
+        const outfit = linkToOutfit(workshop, about.id);
         return [
             shown ? getPlaces(shown).map(toTitle).join(' and ') : '',
             shown && isUnique(shown) ? 'Unique' : '',
-            outfit ? `A piece of ${outfit}` : '',
+            outfit ? make('span', {}, 'A piece of ', outfit) : '',
             shown ? describeDrop(shown) : '',
         ].filter(Boolean);
     });

@@ -30,6 +30,11 @@ What is a surprise isn't in here.
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
 - **Mist:** Drifts through the town and the harbour
 - **Sirin:** So the bird people are called now. They have calmer necks, heads and feathers
+- **Walking and running:** Feet now stay where you put them, also backwards, sideways and in turns. When you stop, your weight swings on for a moment, and you take a last small step. You stop as quickly as before
+  - Try: Run, let go, and watch your skirt and your feet
+- **Dodge rolls:** You now tuck in your legs
+- **Monsters:** Rats, Dockworkers, Ballast, spitters and all others with feet now walk on them instead of sliding over the floor
+  - Try: `gym`, then have a pack of rats follow you
 - **White flashes:** No longer appear for a moment on edges
 - **Nature:** Melee attacks now also whip a thorny vine at enemies, which coils around whoever it hits and snaps. Heavy attacks twist three together
   - Try: Swing, thrust and dash at a pack of rats with a weapon that deals nature damage

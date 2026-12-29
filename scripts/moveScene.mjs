@@ -6,6 +6,7 @@ import { createActorModel } from '/src/client/render/three/actorModels.ts';
 import { discardObject } from '/src/client/render/three/discardObject.ts';
 import { dressActor } from '/src/client/render/three/wornModels.ts';
 import { createShownPose } from '/src/client/shownPose.ts';
+import { content } from '/src/content/gameContent.ts';
 import { outfits } from '/src/content/allOutfits.ts';
 
 /** How fast someone runs, in metres a second. */
@@ -83,10 +84,19 @@ const listWorn = (name, index) =>
           )
         : [{ name, color: DYES[index % DYES.length] }];
 
-/** A body by the name of its model, such as `birdDancer`, or `birdDancer:lifelike` for a bird with other eyes, with these weapons in hand, or none. `wears` are names of garments, hats and outfits. */
+/** The monster of that kind in the game, such as `grunt`, if there is one. */
+export const findMonster = (kind) => {
+    const actor = Object.hasOwn(content.actors, kind) ? content.actors[kind] : undefined;
+    return actor?.team === 'monsters' && actor.model ? actor : undefined;
+};
+
+/** A body by the name of its model, such as `birdDancer`, a monster by its kind, or `birdDancer:lifelike` for a bird with other eyes, with these weapons in hand, or none. `wears` are names of garments, hats and outfits. */
 export function createMovingBody(scene, body, weapon, offWeapon, wears = []) {
     const [name, eyes] = body.split(':');
-    const source = { name, color: 0x6fca4f, height: isDeer(name) ? 3.1 : 2, ...(eyes && { eyes }) };
+    const source = findMonster(name)?.model ?? {
+        ...{ name, color: 0x6fca4f, height: isDeer(name) ? 3.1 : 2 },
+        ...(eyes && { eyes }),
+    };
     let made;
     try {
         made = createActorModel(source, 0.5, NO_GLOW);

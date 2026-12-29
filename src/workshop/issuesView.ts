@@ -1,12 +1,10 @@
 import type { DraftedContent } from './applyDraft.ts';
-import { toTitle } from './catalogue.ts';
-import type { Issue } from './issueRules.ts';
 import { issueRules } from './issueRules.ts';
 import type { Part } from '../workshopKit/pageParts.ts';
 import { fill, make } from '../workshopKit/pageParts.ts';
 import { linkTo } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { addKeyword, getName } from './workshopState.ts';
+import { addKeyword, getTitle } from './workshopState.ts';
 
 const counts = new WeakMap<DraftedContent, number>();
 
@@ -21,8 +19,6 @@ export function countIssues({ drafted }: Workshop): number {
 /** What the rules find wrong with items and affixes, as the draft has them. */
 export function createIssuesView(workshop: Workshop): Part {
     const element = make('main', { className: 'issues' });
-    const getTitle = ({ about }: Issue) =>
-        about.type === 'place' ? toTitle(about.id) : getName(workshop, about);
     return {
         element,
         refresh() {
@@ -48,7 +44,11 @@ export function createIssuesView(workshop: Workshop): Part {
                                     href: linkTo(workshop, issue.about),
                                     dataset: { key: `${id} ${index}` },
                                 },
-                                make('span', { className: 'name' }, getTitle(issue)),
+                                make(
+                                    'span',
+                                    { className: 'name' },
+                                    getTitle(workshop, issue.about),
+                                ),
                                 make('span', { className: 'about' }, issue.about.type),
                                 make('span', {}, issue.text),
                             ),

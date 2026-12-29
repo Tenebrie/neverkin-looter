@@ -10,6 +10,7 @@
 //   npm run moves:sheet -- stand,run,turn --weapons spear             carried, without any move
 //   npm run moves:sheet -- walk,startAndStop --every 0.05 --after 1   evenly, seconds apart, from so many seconds on
 //   npm run moves:sheet -- run --bodies birdWarden --close            only from the hips down, to see feet on the floor
+//   npm run moves:sheet -- run --bodies runt,brute --every 0.05       monsters by their kind, each as fast as it goes
 //   npm run moves:sheet -- overhead --wears falconersOutfit             in an outfit, or in garments such as gown,strawHat
 // Weapons are the names in WEAPON_NAMES of src/sim/models.ts, or none, which is the default. Two of them
 // are written as sword+handgun. Bodies are names of models, such as witchMan. `--lasts 0.05,0.13` is how

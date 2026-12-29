@@ -11,6 +11,7 @@ import { createChangesView, listUnsent } from './changesView.ts';
 import { createDraft, STORED_AS } from './draft.ts';
 import { countIssues, createIssuesView } from './issuesView.ts';
 import { createKeywordsView } from './keywordsView.ts';
+import { createOutfitsView } from './outfitsView.ts';
 import type { Part } from '../workshopKit/pageParts.ts';
 import { fill, isField, make } from '../workshopKit/pageParts.ts';
 import { createDraftUpgrade } from './oldDrafts.ts';
@@ -25,7 +26,7 @@ import { createWorkshop } from './workshopState.ts';
 import '../workshopKit/workshopKit.css';
 import './workshop.css';
 
-// The item workshop: a page of its own to browse, check and edit items, affixes, tags and keywords. It never changes the
+// The item workshop: a page of its own to browse, check and edit items, affixes, tags and keywords, and to compare outfits. It never changes the
 // code: edits are a draft in this browser, which is sent to the server as a report.
 
 const TITLES: Readonly<Record<View, string>> = {
@@ -36,6 +37,7 @@ const TITLES: Readonly<Record<View, string>> = {
     grid: 'Grid',
     issues: 'Issues',
     balance: 'Balance',
+    outfits: 'Outfits',
     changes: 'Changes',
 };
 
@@ -47,6 +49,7 @@ const VIEW_PARTS: Readonly<Record<View, (workshop: Workshop) => Part>> = {
     grid: createAffixGrid,
     issues: createIssuesView,
     balance: createBalanceView,
+    outfits: createOutfitsView,
     changes: createChangesView,
 };
 

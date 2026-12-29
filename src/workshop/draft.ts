@@ -3,6 +3,7 @@ import { toChange } from '../net/workshopChanges.ts';
 import type { UpgradeEntries } from '../workshopKit/changeDraft.ts';
 import { createChangeDraft } from '../workshopKit/changeDraft.ts';
 import { isSameValue } from './definitionFields.ts';
+import { isSameImplicit } from './implicitWords.ts';
 import { getLineShape } from './lineWording.ts';
 
 /** Where the browser keeps it, which tells other tabs apart that change it. */
@@ -21,6 +22,7 @@ export function getChangeKey(change: Change): string {
 /** Whether it asks for nothing, such as a field that is again as it was. */
 function isIdle(change: Change): boolean {
     if (change.type === 'field') return isSameValue(change.from, change.to);
+    if (change.type === 'implicit') return isSameImplicit(change.from, change.to);
     if (change.type === 'note') return change.note.trim() === '';
     return change.type === 'drawing' && change.verdict === 'comment' && change.note.trim() === '';
 }

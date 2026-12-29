@@ -96,39 +96,10 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'staticShotHeavy-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
-    // On trial: the user hears them by letter, and says which is best. One of each five is what there was before.
-    'pointSwing-mixA': [{ raw: 'swingQuick1', cut: { from: 0.1, seconds: 0.35 }, fade: 0.15 }],
-    'pointSwing-mixB': [{ raw: 'pointSwing-fencing59419' }],
-    'pointSwing-mixC': [
-        { raw: 'pointSwing-fencing59419', loudness: -3 },
-        { raw: 'hollowRod5', cut: { from: 0.065, seconds: 0.25 }, fade: 0.1 },
-    ],
-    'pointSwing-mixD': [
-        { raw: 'pointSwing-fencing59422', loudness: -4 },
-        { raw: 'swingQuick1', cut: { from: 0.11, seconds: 0.3 }, fade: 0.15 },
-    ],
-    'pointSwing-mixE': [
-        { raw: 'pointSwing-fencing59422', loudness: -7 },
-        { raw: 'hollowRod5', cut: { from: 0.065, seconds: 0.3 }, fade: 0.1, note: 4 },
-    ],
-    // A deep breath of cold wind, with ice in it.
-    'coldCast-mixA': [
-        { ...GUST },
-        { raw: 'freezeGlassy1', cut: { from: 0, seconds: 0.5 }, fade: 0.3, loudness: -10 },
-    ],
-    'coldCast-mixB': [
-        { ...GUST },
-        { raw: 'iceJingle3', cut: { from: 0, seconds: 0.4 }, fade: 0.25, loudness: -12, highs: -4 },
-    ],
-    'coldCast-mixC': [{ ...GUST }],
-    'coldCast-mixD': [
-        { ...GUST },
-        { raw: 'iceWisp1', cut: { from: 0.12, seconds: 0.5 }, fade: 0.3, loudness: -11, highs: -4 },
-    ],
-    'coldCast-mixE': [
-        { ...GUST },
-        { raw: 'iceSpin6', cut: { from: 0, seconds: 0.45 }, fade: 0.25, loudness: -13, highs: -4 },
-    ],
+    // A deep breath of cold wind.
+    'coldCast-wind1': [{ ...GUST }],
+    'coldCast-wind2': [{ ...GUST, note: 2 }],
+    'coldCast-wind3': [{ ...GUST, note: -2 }],
     // Heavy ones are lower, and more of them is the swing.
     'natureCast-leaves2': swingLeaves('cropGrab8', { body: 'acidImpact2', loudness: -4, note: 0 }),
     'natureCast-leaves3': swingLeaves('cropGrab10', { body: 'acidImpact5', loudness: 2, note: 0 }),

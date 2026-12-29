@@ -81,6 +81,8 @@ export type Pose =
     | 'erupt'
     | 'spit'
     | 'smash'
+    /** Both arms out, and once around with all of its weight. */
+    | 'swingRound'
     /** Up on its hind legs, and down with its teeth. */
     | 'rear'
     /** Its back turned and its spines raised, and then shaken loose. */

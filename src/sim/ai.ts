@@ -1,10 +1,11 @@
 import type { Wish } from './auction.ts';
 import type { SkillName } from './names.ts';
-import { getMaxHealth, getMoveFactor, getRadius } from './actorStats.ts';
+import { getMaxHealth, getMoveFactor, getRadius, getSkillSpeed } from './actorStats.ts';
 import { toTicks } from './config.ts';
 import type { ActorDef, Content, Think } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
+import { getHeavyTurn, getHeavyTurnTo } from './heavyTurns.ts';
 import { mayGoFor } from './pens.ts';
 import { hashToFloat } from './rng.ts';
 import { findOpponents, getMainSkill, hasNeeds, isReady } from './skills.ts';
@@ -168,6 +169,67 @@ export const chase: Think = (world, content, actor, ground, role) => {
     const isClose = route.distance <= reachOf(content, actor, target);
     return { move: isClose ? STILL : route.direction, aim, skill, ...rival };
 };
+
+/** Whoever goes around someone faster than this share of how fast that one turns is hard to hit where they are. */
+const KEEPS_UP = 0.5;
+
+/** How fast someone goes around an actor, in radians per second, towards its right if positive. */
+function getCircling({ position, velocity }: Actor, target: Actor): number {
+    const [x, y] = [target.position.x - position.x, target.position.y - position.y];
+    const [dx, dy] = [target.velocity.x - velocity.x, target.velocity.y - velocity.y];
+    return (x * dy - y * dx) / Math.max(0.1, x * x + y * y);
+}
+
+/**
+ * Someone is in full turn once they turn faster than this share of how fast they can, and whoever goes along with that at this
+ * share of it stays at their back on purpose.
+ */
+const IN_FULL_TURN = 0.8;
+const GOES_ALONG = 0.3;
+
+/**
+ * Fights as `think` says, for those who turn with their weight, see `HeavyTurn`. Whoever runs around them gets to their back, as
+ * they come round too late. But that doesn't go on forever:
+ * - They don't turn towards someone who comes round to their front by themselves. They stand and wait, and strike as soon
+ *   as their blow lands where that one is about to be.
+ * - Whoever stays at their back though they are in full turn gets the skill `allAround`, if they have one.
+ */
+export const brawl =
+    (think: Think, allAround?: SkillName): Think =>
+    (world, content, actor, ground, role) => {
+        const input = think(world, content, actor, ground, role);
+        const def = getActorDef(content, actor);
+        const heavy = getHeavyTurn(def);
+        const name = typeof input?.skill === 'number' ? def.skills[input.skill] : undefined;
+        const target = world.actors.find(({ id }) => id === input?.against);
+        if (!input || !heavy || name === undefined || !target) return input;
+        const { position, facing, turnRate = 0 } = actor;
+        const [dx, dy] = [target.position.x - position.x, target.position.y - position.y];
+        /** How far to its right they are, more or less. */
+        const aside = dy * Math.cos(facing) - dx * Math.sin(facing);
+        const isBehind = dx * Math.cos(facing) + dy * Math.sin(facing) < 0;
+        const circling = getCircling(actor, target);
+        const goesAlong = circling * Math.sign(turnRate) > heavy.most * GOES_ALONG;
+        const isInFullTurn = Math.abs(turnRate) > heavy.most * IN_FULL_TURN;
+        if (allAround && isBehind && goesAlong && isInFullTurn) {
+            const { range } = getSkillDef(content, allAround).area;
+            const isInReach = Math.hypot(dx, dy) <= range + getRadius(content, target);
+            if (isInReach && isReady(content, actor, allAround))
+                return { ...input, skill: def.skills.indexOf(allAround) };
+        }
+        const isComing = circling * aside < 0 && Math.abs(circling) > heavy.most * KEEPS_UP;
+        if (!isComing) return input;
+        const { windup } = getSkillDef(content, name);
+        const by = (circling * windup) / getSkillSpeed(content, actor, name);
+        const [cos, sin] = [Math.cos(by), Math.sin(by)];
+        const aim = {
+            x: position.x + dx * cos - dy * sin,
+            y: position.y + dx * sin + dy * cos,
+        };
+        if (getHeavyTurnTo(actor, aim, heavy) <= heavy.strikesWithin) return { ...input, aim };
+        const ahead = { x: position.x + Math.cos(facing), y: position.y + Math.sin(facing) };
+        return { move: input.move, aim: ahead, against: target.id };
+    };
 
 /**
  * How far beside the target it heads for, as a share of how far away it is. Higher spirals in more

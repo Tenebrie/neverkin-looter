@@ -4,7 +4,7 @@ import { createViewBuilder } from '../../src/client/view/viewBuilder.ts';
 import type { Connection, Message } from '../../src/net/connection.ts';
 import { addLag } from '../../src/net/connection.ts';
 import { createGame } from '../../src/server/game.ts';
-import { chase } from '../../src/sim/ai.ts';
+import { brawl, chase } from '../../src/sim/ai.ts';
 import type { Area } from '../../src/sim/area.ts';
 import { touches } from '../../src/sim/area.ts';
 import type { Disagreement } from '../../src/sim/combat.ts';
@@ -23,6 +23,10 @@ const content: Content = {
     actors: {
         hero: { ...body, team: 'players', skills: [], respawnTime: 1 },
         brute: { ...body, team: 'monsters', turnSpeed: 6, skills: ['smash'], think: chase },
+        heavy: {
+            ...{ ...body, team: 'monsters', skills: ['smash'], think: brawl(chase) },
+            turnSpeed: { most: 2.9, gathers: 5, brakes: 6, strikesWithin: 0.45 },
+        },
     },
     skills: {
         smash: {
@@ -59,8 +63,12 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+/** How far one angle is from another, the short way round. */
+const getOff = (one: number, other: number) =>
+    Math.atan2(Math.sin(one - other), Math.cos(one - other));
+
 /** Attacks a player who walks to the side for so many ticks once they see it begin, as it looks on their screen. */
-async function attack(lag: number, walksFor: number) {
+async function attack(lag: number, walksFor: number, kind = 'brute', facing = 0) {
     const disagreements: Disagreement[] = [];
     const game = createGame(content, 'hero', () => 1, {
         ...strictHost,
@@ -97,9 +105,9 @@ async function attack(lag: number, walksFor: number) {
     for (let count = 0; count < 60; count++) await frame();
     const hero = game.world.actors.find(({ id }) => id === session.playerId)!;
     const { x, y } = hero.position;
-    const brute = spawnActor(game.world, content, 'brute', { x: x - 5, y });
-    brute.facing = 0;
-    for (let count = 0; count < 150; count++) await frame();
+    const brute = spawnActor(game.world, content, kind, { x: x - 5, y });
+    brute.facing = facing;
+    for (let count = 0; count < 200; count++) await frame();
     const taken = 1000 - hero.health;
     return { warnings, hits, taken, disagreements, facing: brute.facing };
 }
@@ -123,3 +131,32 @@ it.each([0, 100, 200])('shows where it lands, with %i ms of lag', async (lag) =>
     }
     expect([...outcomes].sort()).toEqual([0, 1]);
 });
+
+it.each([0, 100, 200])(
+    'shows where a heavy one lands that is still turning as it begins, with %i ms of lag',
+    async (lag) => {
+        const outcomes = new Set<number>();
+        for (const walksFor of [0, 20, 60]) {
+            const { warnings, hits, taken, disagreements, facing } = await attack(
+                lag,
+                walksFor,
+                'heavy',
+                -2.5,
+            );
+            const facings = warnings.map(({ area }) => area.facing);
+            // Its weight takes it on for a moment, without a jump, and then it is where it lands.
+            const turns = facings
+                .slice(1)
+                .map((one, index) => Math.abs(getOff(one, facings[index] ?? one)));
+            expect(Math.max(...turns)).toBeLessThan((2.9 / 60) * 1.6);
+            expect(Math.abs(getOff(facings[0] ?? 0, facing))).toBeGreaterThan(0.2);
+            for (const shown of facings.slice(-9)) expect(getOff(shown, facing)).toBeCloseTo(0, 2);
+            const { area, at } = warnings.at(-1)!;
+            expect(taken, `walking for ${walksFor} ticks`).toBe(touches(area, at, 0.5) ? 10 : 0);
+            expect(hits).toBe(taken / 10);
+            expect(disagreements).toEqual([]);
+            outcomes.add(hits);
+        }
+        expect([...outcomes].sort()).toEqual([0, 1]);
+    },
+);

@@ -95,6 +95,8 @@ export interface Actor extends Entity {
     velocity: Vec2;
     /** Radians. 0 faces +x, and the angle grows towards +y. */
     facing: number;
+    /** How fast it turns right now, in radians per second, for whoever turns with their weight, see `heavyTurns.ts`. */
+    turnRate?: number;
     /** 0 means dead. */
     health: number;
     /** Ticks until a dead actor returns. */

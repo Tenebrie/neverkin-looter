@@ -9,6 +9,7 @@ import type { AilmentContext } from './ailments.ts';
 import type { AuctionRole } from './ai.ts';
 import type { AuctionDef, Wish } from './auction.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
+import type { HeavyTurn } from './heavyTurns.ts';
 import type { ActorContext, MomentContext, Reactions, Replayed } from './moments.ts';
 import type {
     AnyEntityDef,
@@ -234,9 +235,9 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     /**
      * How quickly it turns to face where it aims, in radians per second. It only starts a skill once
      * it faces where the skill goes, unless the skill `hitsAllAround`. Without this, it faces there
-     * at once.
+     * at once. Someone heavy gathers way first, see `HeavyTurn`.
      */
-    turnSpeed?: number;
+    turnSpeed?: number | HeavyTurn;
     maxHealth: number;
     /** What it has before it wears anything, such as a chance of critical hits. */
     stats?: StatLine;

@@ -46,3 +46,4 @@ export const virulent = strengthen('Virulent', 'nature', 15, 20);
 export const thunderous = strengthen('Thunderous', 'static', 15, 20);
 export const glacial = strengthen('Glacial', 'cold', 20, 30);
 export const dizzying = strengthen('Dizzying', 'kinetic', 20, 30);
+export const spellbinding = strengthen('Spellbinding', 'astral', 20, 30);

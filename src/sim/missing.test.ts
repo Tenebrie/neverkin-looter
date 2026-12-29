@@ -94,7 +94,7 @@ describe('missing', () => {
         const before = JSON.stringify(world.rng);
         combat.attack({ source: add('rat').id, target, amount: 1 }, () => {});
         const blind = add('rat', 'sightless').id;
-        for (const cause of ['strike', 'item', 'tie'] as const)
+        for (const cause of ['strike', 'item', 'shared'] as const)
             combat.attack({ source: blind, target, amount: 1, cause }, () => {});
         expect(target.health).toBe(996);
         expect(JSON.stringify(world.rng)).toBe(before);

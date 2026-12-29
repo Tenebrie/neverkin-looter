@@ -37,8 +37,9 @@ import { ramp } from './colorRamp.ts';
 
 /**
  * `flames` are scraps of fire, `arcs` short bolts, `beads` dark drops, `leaves` what they are called, `wisps` small lights
- * with a tail of mist, `dew` clear drops with light in them, and `pulses` rings of pressed air. Looks make what flies about
- * of them. `shards` are pieces of something solid that broke, and never of light.
+ * with a tail of mist, `dew` clear drops with light in them, `pulses` rings of pressed air, and `stars` small, round and soft, as
+ * through mist, which melt away. Looks make what flies about of them. `shards` are pieces of something solid that broke, and
+ * never of light.
  */
 export type ParticleKind =
     | 'smoke'
@@ -50,6 +51,7 @@ export type ParticleKind =
     | 'wisps'
     | 'dew'
     | 'pulses'
+    | 'stars'
     | 'shards';
 
 export interface Particle {
@@ -309,6 +311,14 @@ export function createParticles(scene: THREE.Scene) {
     pulseMaterial.colorNode = tint.xyz.mul(front.mul(0.6).add(hollow.mul(0.1))).mul(pressed);
     pulseMaterial.opacityNode = hollow.mul(0.4).add(front.mul(0.15)).mul(pressed);
 
+    // A soft point of light with a halo, as seen through mist. It melts away: it widens as it pales.
+    const starMaterial = createSheerMaterial();
+    const shines = ramp(0, 0.12, aged).mul(ramp(1, 0.3, aged));
+    starMaterial.vertexNode = streak(tint.w.mul(aged.mul(0.5).add(0.85)));
+    const star = paintSoftStar(centre.length(), tint.xyz);
+    starMaterial.colorNode = star.color.mul(shines);
+    starMaterial.opacityNode = star.opacity.mul(shines);
+
     const shardMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, flatShading: true });
     const tumble = vec3(random.mul(6), random.mul(11), random.mul(17)).add(
         vec3(7, 5, 9).mul(aged.oneMinus().max(0).pow(2).oneMinus().mul(random.add(0.4))),
@@ -344,11 +354,12 @@ export function createParticles(scene: THREE.Scene) {
         wisps: createPool(createInstances(scene, quad, wispMaterial, names, 256)),
         dew: createPool(createInstances(scene, quad, dewMaterial, names, 256)),
         pulses: createPool(createInstances(scene, quad, pulseMaterial, names, 256)),
+        stars: createPool(createInstances(scene, quad, starMaterial, names, 1024)),
     };
     pools.smoke.mesh.renderOrder = 4;
     for (const { mesh } of [pools.flames, pools.beads, pools.leaves]) mesh.renderOrder = 5;
-    for (const { mesh } of [pools.sparks, pools.arcs, pools.wisps, pools.dew, pools.pulses])
-        mesh.renderOrder = 6;
+    for (const kind of ['sparks', 'arcs', 'wisps', 'dew', 'pulses', 'stars'] as const)
+        pools[kind].mesh.renderOrder = 6;
 
     return {
         emit(kind: ParticleKind, particle: Particle): void {
@@ -358,6 +369,19 @@ export function createParticles(scene: THREE.Scene) {
             clock.value = now;
             for (const pool of Object.values(pools)) pool.flush(now);
         },
+    };
+}
+
+/** A star without spikes or a hard middle, by how far something is from its middle, from 0 to 1. */
+export function paintSoftStar(away: THREE.Node<'float'>, color: THREE.Node<'vec3'>) {
+    const core = away.mul(away).mul(-20).exp();
+    const halo = ramp(1, 0, away).max(0).pow(2.5);
+    return {
+        color: mix(color, vec3(1.1, 1.08, 1.05), core.mul(0.55)).mul(
+            core.mul(0.62).add(halo.mul(0.2)),
+        ),
+        // It hides a little of what is behind it, so that it is also there on a bright floor.
+        opacity: core.mul(0.35).add(halo.mul(0.22)),
     };
 }
 

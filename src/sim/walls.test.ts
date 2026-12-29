@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createPlainTypes } from '../../tests/support/plainTypes.ts';
 import { strictHost } from '../../tests/support/host.ts';
 import { giveBuff } from './buffs.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
@@ -119,13 +120,7 @@ const content: Content = {
         rope: { seconds: 5, theme, vfx: { style: 'ribbon' } },
         seam: { seconds: 5, theme, vfx: { style: 'ribbon' }, shares: 0.5 },
     },
-    damageTypes: {
-        ...{ physical: { name: 'Physical', theme }, kinetic: { name: 'Kinetic', theme } },
-        ...{ fire: { name: 'Fire', theme }, cold: { name: 'Cold', theme } },
-        ...{ static: { name: 'Static', theme }, nature: { name: 'Nature', theme } },
-        ...{ force: { name: 'Force', theme }, spirit: { name: 'Spirit', theme } },
-        life: { name: 'Life', theme, heals: 0.1 },
-    },
+    damageTypes: createPlainTypes({ life: { name: 'Life', theme, heals: 0.1 } }),
     items: {
         bomb: {
             ...{ name: 'Bomb', icon: '', shape: ['#'], wornOn: 'hands' },

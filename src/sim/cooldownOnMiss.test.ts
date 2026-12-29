@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { createPlainTypes } from '../../tests/support/plainTypes.ts';
 import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import { createSimulation } from './simulation.ts';
@@ -27,13 +28,7 @@ const createContent = (types: DamageMix): Content => {
             twice: { ...late, cooldown: { seconds: 10, charges: 2, backOnMiss: 0.75 } },
             plain: { ...late, cooldown: 10 },
         },
-        damageTypes: {
-            ...{ physical: { name: 'Physical', theme }, kinetic: { name: 'Kinetic', theme } },
-            ...{ fire: { name: 'Fire', theme }, cold: { name: 'Cold', theme } },
-            ...{ static: { name: 'Static', theme }, nature: { name: 'Nature', theme } },
-            ...{ force: { name: 'Force', theme }, spirit: { name: 'Spirit', theme } },
-            life: { name: 'Life', theme, heals: 0.1 },
-        },
+        damageTypes: createPlainTypes({ life: { name: 'Life', theme, heals: 0.1 } }),
     };
 };
 

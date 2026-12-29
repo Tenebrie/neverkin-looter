@@ -23,6 +23,7 @@ import type { Healing, Mending } from './healing.ts';
 import { amountOf } from './healing.ts';
 import { findRollEnd } from './movement.ts';
 import { getNextFloat } from './rng.ts';
+import type { Landing } from './sharedHits.ts';
 import { defend, passDefences } from './defences.ts';
 import type { DamageAmounts, DamageMix, DamageType } from './stats.ts';
 import { getHarm, getMainType } from './stats.ts';
@@ -88,8 +89,10 @@ export interface Attack {
     knockback?: number;
     /** Its source picks up whoever it lands on. The player it is about foresees that. */
     picksUp?: true;
-    /** What it came from, if not a skill. `item` is whatever a reaction deals, see `Reactions`. */
-    cause?: 'strike' | 'item' | 'tie';
+    /** What it came from, if not a skill. `item` is whatever a reaction deals, see `Reactions`, and `shared` a hit on someone else, see `sharedHits.ts`. */
+    cause?: 'strike' | 'item' | 'shared';
+    /** See `SimEvent`. */
+    from?: number;
     /** See `SimEvent`. */
     unforeseen?: true;
     /**
@@ -150,7 +153,9 @@ export interface CombatHost {
      * Someone landed a hit. After the death of whoever it killed, and otherwise before its types
      * leave their effects, so either way it finds the target as the hit found it.
      */
-    onLanded?: (attack: Attack, amount: number) => void;
+    onLanded?: (attack: Attack, amount: number, landing: Landing) => void;
+    /** An attack is about to take this much from its target. Returns how much of that it already took, see `sharedHits.ts`. */
+    settle?: (attack: Attack, amount: number) => number;
     /** Someone's resistance against a type took this much of a hit. */
     onAbsorbed?: (actor: Actor, type: DamageType, amount: number) => void;
     /** Someone's barrier took this much of a hit. */
@@ -229,6 +234,7 @@ export function createCombat(
         onTypes,
         onMended,
         onLanded,
+        settle,
         onAbsorbed,
         onShielded,
         onHurt,
@@ -290,21 +296,14 @@ export function createCombat(
         const { types, share: harm } = getHarm(mix);
         const boosted = whole * harm;
         const landed = { ...attack, critical, types };
+        const landing: Landing = { whole: boosted, had: target.buffs };
         const taken = defended ? boosted : boosted * getDamageTaken(content, target);
         const from = world.actors.find(({ id }) => id === source);
         const result = defended
             ? passDefences(taken, types)
             : defend(content, world, target, taken, types, from);
-        const {
-            dealt: amount,
-            evaded,
-            shielded,
-            resisted,
-            resistedByType,
-            mainType,
-            broken,
-            parts,
-        } = result;
+        const { dealt, evaded, shielded, resisted, resistedByType, mainType, broken, parts } =
+            result;
         if (result.isEvaded) {
             // It never touched them, so nothing goes by it but what is seen and heard.
             emit({
@@ -313,6 +312,7 @@ export function createCombat(
             });
             return EVADED;
         }
+        const amount = dealt - (settle?.(attack, dealt - shielded) ?? 0);
         loseHealth(target, amount - shielded);
         const isDeadly = target.health === 0;
         const { attack: kind } = attack;
@@ -337,6 +337,7 @@ export function createCombat(
             ...(critical && { critical }),
             ...(hitId !== undefined && { hitId }),
             ...(attack.cause && { cause: attack.cause }),
+            ...(attack.from !== undefined && { from: attack.from }),
             ...(attack.unforeseen && { unforeseen: true as const }),
             ...(attack.hand !== undefined && { hand: attack.hand }),
             ...(attack.shots !== undefined && { shots: attack.shots }),
@@ -352,14 +353,14 @@ export function createCombat(
         onHit?.(target, { amount, source, ...(attack.cause && { cause: attack.cause }) });
         if (isDeadly) die(target, source);
         // What reacted to the hit may have killed them first.
-        if (target.health === 0) onLanded?.(landed, amount);
+        if (target.health === 0) onLanded?.(landed, amount, landing);
         else {
             onHurt?.(target, { amount, source });
             // Before the types leave their effects, so that it sees the target as it was hit. What
             // it does may kill, and then there is no one left for them.
-            onLanded?.(landed, amount);
+            onLanded?.(landed, amount, landing);
             // What the barrier takes doesn't reach the body.
-            const through = amount > 0 ? 1 - shielded / amount : 0;
+            const through = dealt > 0 ? 1 - shielded / dealt : 0;
             if (!quiet && through > 0 && target.health > 0) {
                 const reached = Object.fromEntries(
                     Object.entries(parts).map(([type, part]) => {

@@ -72,6 +72,15 @@ const STATUSES: readonly Status[] = [
         defence: { armor: 'of the Bandage', thorns: 'of Rubbed-in Salt' },
     },
     {
+        ...{ word: 'Starstruck', buff: 'starstruck', type: 'astral' },
+        offence: {
+            might: 'of the Eclipse',
+            precision: 'of the Stargazer',
+            ferocity: 'of the Falling Star',
+        },
+        defence: { armor: 'of the Night Sky', thorns: 'of the North Star' },
+    },
+    {
         ...{ word: 'Frozen', buff: 'frozen', type: 'cold' },
         offence: {
             might: 'of the Ice Pick',

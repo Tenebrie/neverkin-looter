@@ -28,3 +28,4 @@ export const frosted = build('Frosted', 'cold');
 export const festering = build('Festering', 'nature');
 export const lacerating = build('Lacerating', 'physical');
 export const jarring = build('Jarring', 'kinetic');
+export const dazzling = build('Dazzling', 'astral');

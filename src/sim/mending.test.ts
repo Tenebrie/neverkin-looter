@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createPlainTypes } from '../../tests/support/plainTypes.ts';
 import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -66,16 +67,12 @@ const createContent = (types: DamageMix, stats: ActorDef['stats'] = {}): Content
             execute: (ctx) => void ctx.explode(ctx.user.position, 5, 100),
         },
     },
-    damageTypes: {
-        ...{ physical: { name: 'Physical', theme }, kinetic: { name: 'Kinetic', theme } },
-        ...{ fire: { name: 'Fire', theme }, cold: { name: 'Cold', theme } },
-        ...{ static: { name: 'Static', theme }, nature: { name: 'Nature', theme } },
-        ...{ force: { name: 'Force', theme }, spirit: { name: 'Spirit', theme } },
+    damageTypes: createPlainTypes({
         life: {
             ...{ name: 'Life', theme, heals: 0.1 },
             onHit: ({ buildUp }, amount) => told.push({ amount, buildUp }),
         },
-    },
+    }),
 });
 
 function setup(types: DamageMix, stats?: ActorDef['stats']) {

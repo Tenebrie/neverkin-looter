@@ -28,8 +28,8 @@ Plain stats are families of their own since 2026-12-25, see below. The first cat
 
 | Family      | Members (one per item)                                                                                                                                                                                                                              | Slots                                                      |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type, or 40% on a hat, and 10% more buildup of its status                                | weapon, off hand, gloves, hat                              |
-| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +20–30% buildup of that status, up to 61–75% from item level 41                                       | weapon of that type, gloves, hat, belt                     |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical), **Moonlit** (astral): 30% alignment with that type, or 40% on a hat, and 10% more buildup of its status          | weapon, off hand, gloves, hat                              |
+| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze), **Dazzling** (starstruck): +20–30% buildup of that status, up to 61–75% from item level 41            | weapon of that type, gloves, hat, belt                     |
 | Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more. All three are shelved                                                                            | weapon, gloves, hat                                        |
 | Ward        | **Sharing**: share up to 6–10 of your barrier with another player in your presence while they have none, once every 5 s · **Retorting**: 20–25% of the damage that your barrier takes goes back as force to whoever hit you, up to 30% from level 6 | supporting ones: weapon, off hand, chest, legs, back, belt |
 | Reprisal    | When you are hit in melee: **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times                                                                                                    | chest, legs, back, belt, feet, hooves                      |
@@ -49,12 +49,12 @@ From the user's draft (2026-12-24). They give their item a tag or another weak t
 the affixes that ask for it. What takes both hands has stronger versions of the first two, which are affixes of
 their own with the same name.
 
-| Member                                                                              | What it does, from level 1, and from 6                                          | Slots                                |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ |
-| **Supporting**                                                                      | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands             | weapon, off hand, gloves, hat, chest |
-| **Worried**                                                                         | Supporting, and 2–4%, 4–6% move speed in a group. Twice that for both hands     | gloves, weapons for spells           |
-| **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Overgrown**, **Honed** | The weak alignment becomes fire, cold, static, kinetic, nature or physical      | weapons of any other type            |
-| **Healing**                                                                         | The weak alignment becomes Life, which heals allies and does nothing to enemies | weapons                              |
+| Member                                                                                           | What it does, from level 1, and from 6                                             | Slots                                |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------ |
+| **Supporting**                                                                                   | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands                | weapon, off hand, gloves, hat, chest |
+| **Worried**                                                                                      | Supporting, and 2–4%, 4–6% move speed in a group. Twice that for both hands        | gloves, weapons for spells           |
+| **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Overgrown**, **Starlit**, **Honed** | The weak alignment becomes fire, cold, static, kinetic, nature, astral or physical | weapons of any other type            |
+| **Healing**                                                                                      | The weak alignment becomes Life, which heals allies and does nothing to enemies    | weapons                              |
 
 Life heals 10% of the damage it would have been, and leaves Regeneration. Both are guesses for now, in
 `damageTypes.ts` and `ailments.ts`. No other affix gives Life, and nothing asks for Life items yet.
@@ -108,8 +108,8 @@ Values are at level 1. Amounts grow with the item's level, and shares and those 
 
 **Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
 deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and
-**Thunderous** (static) Shock Intensity by 15–20%, **Glacial** (cold) Freeze and **Dizzying** (kinetic) Daze
-Duration by 20–30%. Of a status that several filled, each strengthens their own part.
+**Thunderous** (static) Shock Intensity by 15–20%, **Glacial** (cold) Freeze, **Dizzying** (kinetic) Daze
+and **Spellbinding** (astral) Starstruck Duration by 20–30%. Of a status that several filled, each strengthens their own part.
 
 Padding has less than Weather, as nearly every monster deals one of its two types, and armor works against both. Fortitude is worth more the more
 resistance its wearer has, see `stats.md`.

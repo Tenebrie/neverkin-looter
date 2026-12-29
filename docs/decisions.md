@@ -296,6 +296,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   such as sharing hits or dragging along, so classes, monsters and items can all have them. What is
   shared sets off nothing. Clients draw ties but don't foresee what depends on them: such hits are
   marked `unforeseen`, and wait for the server.
+- **A hit that others share goes through `sim/sharedHits.ts`,** whether by a tie or by a buff that everyone in reach has,
+  see `BuffDef.sharesHits`, which is Starstruck. It sets off nothing: no further sharing, buildup, knock or item. By a buff,
+  one attack, which is one `Swing`, hurts everyone at most once: whoever it hits itself shares in nothing, and all others take its
+  hardest hit. So hits are shared at the end of a tick, when it is known whom an attack has hit, and what an attack
+  took from someone that way is taken off if it hits them itself later. Damage over time isn't shared: it belongs to no attack, so
+  twenty who burn would each take twenty times as much.
 - **A combo is a skill with a follow-up,** which takes its place in the slot while a buff has enough
   stacks, see `SkillDef.followUp`. Both are ordinary skills.
 - **A skill names the weapon it needs, and never an item.** `SkillDef.needs` is a tag, see `getItemTags`:

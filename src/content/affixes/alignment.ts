@@ -1,4 +1,4 @@
-import type { DamageType } from '../../sim/api.ts';
+import type { AffixDef, DamageType } from '../../sim/api.ts';
 import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
 
@@ -24,21 +24,26 @@ const align = (name: string, type: DamageType, share: number, rollsOn: Slots) =>
         stats: (value) => ({ [`${type}BuildUp`]: Math.round((BUILD_UP * value) / share) / 100 }),
     });
 
-const alignArms = (name: string, type: DamageType) =>
-    align(name, type, 30, { weapon: 'any', hands: 'any' });
-/** More than on anything else, so that a hat, gloves and a weapon can make everything one type. */
-const alignHat = (name: string, type: DamageType) => align(name, type, 40, { head: 'any' });
+/** What each is called, by the id that items keep. A new type needs one line here, and has it on everything then. */
+const ALIGNMENTS = {
+    galvanised: ['Galvanised', 'static'],
+    searing: ['Searing', 'fire'],
+    rimed: ['Rimed', 'cold'],
+    venomous: ['Venomous', 'nature'],
+    leaden: ['Leaden', 'kinetic'],
+    barbed: ['Barbed', 'physical'],
+    moonlit: ['Moonlit', 'astral'],
+} as const satisfies Record<string, readonly [name: string, type: DamageType]>;
 
-export const galvanised = alignArms('Galvanised', 'static');
-export const searing = alignArms('Searing', 'fire');
-export const rimed = alignArms('Rimed', 'cold');
-export const venomous = alignArms('Venomous', 'nature');
-export const leaden = alignArms('Leaden', 'kinetic');
-export const barbed = alignArms('Barbed', 'physical');
+type Id = keyof typeof ALIGNMENTS;
+const entries = Object.entries(ALIGNMENTS);
 
-export const galvanisedHat = alignHat('Galvanised', 'static');
-export const searingHat = alignHat('Searing', 'fire');
-export const rimedHat = alignHat('Rimed', 'cold');
-export const venomousHat = alignHat('Venomous', 'nature');
-export const leadenHat = alignHat('Leaden', 'kinetic');
-export const barbedHat = alignHat('Barbed', 'physical');
+/** All of them. That of a hat has an id of its own, such as `searingHat`. */
+export const alignments: Readonly<Record<Id | `${Id}Hat`, AffixDef>> = Object.fromEntries([
+    ...entries.map(([id, [name, type]]) => [
+        id,
+        align(name, type, 30, { weapon: 'any', hands: 'any' }),
+    ]),
+    // More than on anything else, so that a hat, gloves and a weapon can make everything one type.
+    ...entries.map(([id, [name, type]]) => [`${id}Hat`, align(name, type, 40, { head: 'any' })]),
+]) as Record<Id | `${Id}Hat`, AffixDef>;

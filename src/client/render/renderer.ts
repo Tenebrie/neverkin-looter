@@ -278,6 +278,10 @@ export const EFFECT_SECONDS = {
     ribbon: 0,
     /** An empty suit, dancing. */
     partner: 0,
+    /** Between two who share hits, from `origin` to `position`, see `sharingNets.ts`. */
+    netLine: 0,
+    /** A hit that runs along one of those. */
+    netPulse: 0.3,
     // On whoever has a buff. They stay at the same progress.
     wisps: 0,
     verdict: 0,
@@ -293,6 +297,7 @@ export const EFFECT_SECONDS = {
     fumes: 0,
     twins: 0,
     static: 0,
+    netStar: 0,
     halo: 0,
     stones: 0,
     bubble: 0,
@@ -392,6 +397,8 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
     embers: 0.5,
     fumes: 0.4,
     twins: 0.6,
+    netStar: 0.6,
+    netLine: 0.5,
     halo: 0.5,
     stones: 0.4,
     bubble: 0.35,
@@ -467,6 +474,8 @@ export interface EffectView {
     radius: number;
     /** Of whoever it is on, if anyone. */
     height?: number;
+    /** How high up it begins, for what goes from `origin` to `position` in the air. As `height`, if missing. */
+    originHeight?: number;
     /** Who does it, by id, if anyone. */
     user?: number;
     /** Whom it is on its way to, so that it comes to where their body is. */

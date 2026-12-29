@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Looks } from './allLooks.ts';
-import { getLook } from './allLooks.ts';
+import { getLook, LOOK_NAMES } from './allLooks.ts';
 import type { Look } from './elementLook.ts';
 
 const nothing = () => undefined;
@@ -19,12 +19,10 @@ const createFakeLook = (): Look => ({
     blast: 'ball',
     ground: 'untouched',
 });
-const looks: Looks = {
-    ...{ plain: createFakeLook(), fire: createFakeLook(), static: createFakeLook() },
-    ...{ cold: createFakeLook(), physical: createFakeLook(), nature: createFakeLook() },
-    ...{ force: createFakeLook(), spirit: createFakeLook(), kinetic: createFakeLook() },
-    ...{ life: createFakeLook(), dark: createFakeLook() },
-};
+/** Every one there is, by the list that names them all. */
+const looks = Object.fromEntries(
+    LOOK_NAMES.map((name) => [name, createFakeLook()]),
+) as unknown as Looks;
 
 it('is that of the type, or plain light', () => {
     expect(getLook(looks, 'fire')).toEqual(looks.fire);

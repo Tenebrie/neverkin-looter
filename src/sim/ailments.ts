@@ -61,8 +61,8 @@ export interface AilmentContext {
     /** Gives one that takes this much health in all, on top of any others. */
     harm(buff: BuffName, amount: number): void;
     stacksOf(buff: BuffName): number;
-    /** Given by whoever dealt the hit, so that what it does counts as theirs. */
-    give(buff: BuffName, stacks?: number): void;
+    /** Given by whoever dealt the hit, so that what it does counts as theirs. It `lasts` so many times as long as usual. */
+    give(buff: BuffName, stacks?: number, lasts?: number): void;
     /** Takes away everything, unless told how much. */
     take(buff: BuffName, stacks?: number): void;
     /**
@@ -202,8 +202,8 @@ export function createAilments(
                     harm: (buff, amount) =>
                         giveBuff(content, target, buff, source, { harm: amount }),
                     stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
-                    give: (buff, stacks) =>
-                        giveBuff(content, target, buff, source, { stacks, kept }),
+                    give: (buff, stacks, lasts = 1) =>
+                        giveBuff(content, target, buff, source, { stacks, kept, lasts }),
                     take: (buff, stacks) => takeBuff(target, buff, stacks),
                     strike: (radius, all) => strike(target, source, type, radius, all),
                 };

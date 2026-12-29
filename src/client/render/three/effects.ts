@@ -27,6 +27,7 @@ import { createGlare } from './effects/blindedMark.ts';
 import { createLantern } from './effects/lanternMark.ts';
 import { createSpiral, createStars } from './effects/headMarks.ts';
 import { createStatic } from './effects/shockedMark.ts';
+import { createNetLine, createNetPulse, createNetStar } from './effects/starNetEffects.ts';
 import { createPin, createStuckSpears } from './effects/stuckSpearMarks.ts';
 import { createCharge } from './effects/chargeEffect.ts';
 import { createClaw } from './effects/clawEffect.ts';
@@ -213,6 +214,9 @@ export function createEffects(
         fumes: createFumes(stage),
         twins: createTwins(stage),
         static: createStatic(stage),
+        netStar: createNetStar(stage),
+        netLine: createNetLine(stage),
+        netPulse: createNetPulse(stage),
         halo: createHalo(stage),
         stones: createStones(stage),
         bubble: createBubble(stage),

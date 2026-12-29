@@ -16,6 +16,7 @@ import { getItemDef } from '../sim/items.ts';
 import { getItemTags, getWeaponTags } from '../sim/itemTags.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
+import { restoreItem } from '../sim/savedGame.ts';
 import { againstStatus } from './affixes/againstStatus.ts';
 import { statsWithCondition } from './affixes/statWithCondition.ts';
 import { affixes } from './allAffixes.ts';
@@ -216,6 +217,18 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
     }
 });
 
+it('stays on a saved weapon that has dealt another type since', () => {
+    const affixes = [
+        { id: 'sparking', value: 25 },
+        { id: 'mightAgainstShocked', value: 12 },
+    ];
+    for (const kind of ['tarotDeck', 'silverNeedle']) {
+        const item = restoreItem(content, { kind, level: 5, affixes }, 7);
+        expect(item).toMatchObject({ id: 7, kind, level: 5, affixes });
+        expect(getItemTags(items[kind as 'tarotDeck'])).toContain('astral');
+    }
+});
+
 describe('the Altered family', () => {
     const weapons = Object.entries(items as Record<string, ItemDef>).filter(
         ([, def]) => def.weapon,
@@ -237,7 +250,7 @@ describe('the Altered family', () => {
     });
 
     it('turns every weapon into each other type, and never into its own', () => {
-        const types = ['cold', 'fire', 'kinetic', 'life', 'nature', 'physical', 'static'];
+        const types = ['astral', 'cold', 'fire', 'kinetic', 'life', 'nature', 'physical', 'static'];
         for (const [kind, def] of weapons) {
             const turned = listAltered(def).flatMap(([, { alters }]) => alters?.weakType ?? []);
             expect(turned.sort(), kind).toEqual(types.filter((type) => type !== def.weakType));

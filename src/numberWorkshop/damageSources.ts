@@ -1,6 +1,9 @@
+import type { HarmfulType } from '../sim/stats.ts';
+
 // Where damage comes from, so that one can see which type of damage is behind it.
 
-export const DAMAGE_GROUPS = {
+/** What each type is called. The compiler says if one is missing. */
+const TYPE_NAMES = {
     physical: 'Physical',
     kinetic: 'Kinetic',
     fire: 'Fire',
@@ -9,9 +12,9 @@ export const DAMAGE_GROUPS = {
     nature: 'Nature',
     force: 'Force',
     spirit: 'Spirit',
-    withering: 'Withering',
-    other: 'Other',
-} as const;
+    astral: 'Astral',
+} as const satisfies Record<HarmfulType, string>;
+export const DAMAGE_GROUPS = { ...TYPE_NAMES, withering: 'Withering', other: 'Other' } as const;
 export type DamageGroup = keyof typeof DAMAGE_GROUPS;
 export const DAMAGE_GROUP_NAMES = Object.keys(DAMAGE_GROUPS) as DamageGroup[];
 
@@ -29,6 +32,8 @@ export const DAMAGE_SOURCES = {
     poisoned: { group: 'nature', name: 'Poison' },
     force: { group: 'force', name: 'Hits' },
     spirit: { group: 'spirit', name: 'Hits' },
+    astral: { group: 'astral', name: 'Hits' },
+    starstruck: { group: 'astral', name: 'Starstruck' },
     withered: { group: 'withering', name: 'Withered' },
     /** What stitches share, and what items deal without leaving any effects. */
     other: { group: 'other', name: 'Stitches and items' },

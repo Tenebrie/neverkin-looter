@@ -188,6 +188,9 @@ describe('hits', () => {
         expect(hearEvents(hit(self, wolf, { damageType }))).toEqual(['zap own', 'hit own']);
         const strike = hit(self, wolf, { damageType, cause: 'strike' });
         expect(hearEvents(strike)).toEqual(['staticStrike own']);
+        // Whoever only shares a hit isn't struck by a weapon.
+        const shared = hit(self, wolf, { damageType, cause: 'shared', from: friend.id });
+        expect(hearEvents(shared)).toEqual(['zap own']);
     });
 
     it('are wind when evaded, along with the hit if some of it lands', () => {

@@ -25,14 +25,9 @@ export const bossAlignments = {
     natureAligned: align('nature', 'Overgrown'),
     forceAligned: align('force', 'Unbound'),
     spiritAligned: align('spirit', 'Haunted'),
+    astralAligned: align('astral', 'Eclipsed'),
 } satisfies Record<string, BuffDef>;
 
-/** Which of them a rift rolls from. */
-export const BOSS_ALIGNMENTS = [
-    'fireAligned',
-    'coldAligned',
-    'staticAligned',
-    'natureAligned',
-    'forceAligned',
-    'spiritAligned',
-] as const satisfies readonly (keyof typeof bossAlignments)[];
+type BossAlignment = keyof typeof bossAlignments;
+/** What a rift rolls from: all of them. */
+export const BOSS_ALIGNMENTS = Object.keys(bossAlignments) as [BossAlignment, ...BossAlignment[]];

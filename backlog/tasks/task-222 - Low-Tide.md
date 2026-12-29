@@ -25,10 +25,14 @@ A game mode beside rifts, one answer to TASK-221. The lead developer suggested g
 - **The timer starts** on arrival. The place is more open than a rift, with plenty of things to gather, or plenty of monsters.
 - **Perhaps it is a contract:** kill this many enemies in time, or gather this much, for a bonus reward on return, together with whatever one packed.
 - **No teleporting out and back in:** whoever leaves by portal ends the run.
+- **Variations are just different maps.** One of them always has no timer, for whoever wants it calm.
+- **Perhaps all loot is tainted** and needs cleansing. The user's ways to do that, none of them chosen yet: a cleansing point is the exit, and getting there with what one collected is the goal. Or one keeps
+  the loot, and cleansing it costs something, such as scrap. Or one takes it along into the next run, and has less room for new things.
 
 Suggested by the lead developer, not agreed:
 
 - The water itself is the timer: it comes in from the edges, and the outermost places, which are worth most, drown first.
-- Whatever one packed is only safe back on the pier, and riding is how one is fast enough.
-- Places without enemies give no experience, and their tide is slower, for evenings without pressure.
+- The taint is the Bloom, which clings to everything the sea has covered. The three ways above are one system: the cleansing point at the exit is free. Whoever leaves by portal or is caught by the water keeps
+  everything, but tainted, and then pays scrap in town or carries it through the next run.
+- Riding is how one is fast enough, and places without enemies give no experience.
 <!-- SECTION:DESCRIPTION:END -->

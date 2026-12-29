@@ -54,7 +54,7 @@ export const falconersOutfit = defineOutfit({
             wornModel: { name: 'falconPerch', color: 0x7c2620, trim: 0x26385a },
             alt: 'A long saddle cloth of soft, deep red wool, seen straight from the side, curved along the top like the back of a deer and hanging down in gentle folds, with a wide navy border, thin gold trim, a leather girth strap and a row of small brass bells along the whole hem. On the middle of its top is a low wooden perch, a straight round bar on two short posts, and on the bar sits one calm, upright, blindfolded slate-blue falcon with a pale, barred breast, wearing a bright red leather hood. The red hood wraps its whole head like a helmet, with a wide red blindfold across the eyes, a small tuft of feathers on top and only the hooked beak free.',
             look: 'Deep red wool, navy silk, dark brown leather and small brass bells.',
-            picture: { style: 'facetedFantasy', seed: 11, size: 512 },
+            picture: { style: 'facetedFantasy', seed: 52, size: 512 },
         },
         falconersBoots: {
             name: 'Laced Boots',

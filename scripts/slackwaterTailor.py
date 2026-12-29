@@ -32,7 +32,7 @@ from slackwaterKit import (
     value_noise,
 )
 from slackwaterTrades import WINDOW, box, cylinder, loft, new_piece, sheet, slab, tube, weather
-from wornShapes import MENDED, POST, SAILCLOTH, crooked
+from wornShapes import MENDED, POST, SAILCLOTH, crooked, recolour
 
 CREAM = (0.68, 0.63, 0.52)
 PLUM = (0.42, 0.26, 0.38)
@@ -170,23 +170,6 @@ def add_chalk(piece):
             at = (x0 + (x1 - x0) * share, top, z0 + (z1 - z0) * share)
             piece.add(box(long * wide, 0.002, 0.018, chamfer=0), CHALK, at=at, turn=(yaw, 0, 0), info={"lies": True})
     piece.add(box(0.36, 0.008, 0.3, chamfer=0), (0.50, 0.50, 0.49), at=(-1.2, ROOF + 0.014, 0.02), turn=(0.12, 0, 0), info={"lies": True}, surface="canvas")
-
-
-def recolour(garment, colors):
-    """The same garment in other colours, given in the order in which its own appear."""
-    panels, pegs, fold = garment
-    found = []
-    for *_, color, extra in panels:
-        for used in [color, *(band[2] for band in extra.get("bands", ()))]:
-            if used not in found:
-                found.append(used)
-    swap = {old: colors[min(i, len(colors) - 1)] for i, old in enumerate(found)}
-    changed = []
-    for shape, columns, rows, bend, color, extra in panels:
-        if "bands" in extra:
-            extra = {**extra, "bands": [(start, end, swap[band]) for start, end, band in extra["bands"]]}
-        changed.append((shape, columns, rows, bend, swap[color], extra))
-    return changed, pegs, fold
 
 
 def build_skirt(seed, color, trim):

@@ -67,6 +67,8 @@ it('keeps what is made of a shared surface apart, with its own normals and how i
     plank.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1.5, 0, 0, 1], 2));
     plank.setAttribute('_strength', new THREE.Float32BufferAttribute([1, 0.5, 0], 1));
     plank.setAttribute('_damp', new THREE.Float32BufferAttribute([0, 0.25, 1], 1));
+    const edges = [0, 0.25, -0.5, 0.25, 0, -0.5, 0.125, 0.125, 0];
+    plank.setAttribute('_edges', new THREE.Float32BufferAttribute(edges, 3));
     const named = (name: string) => Object.assign(new THREE.MeshStandardMaterial(), { name });
     const scene = new THREE.Group();
     scene.add(
@@ -83,10 +85,15 @@ it('keeps what is made of a shared surface apart, with its own normals and how i
     expect(read('normal').slice(0, 9)).toEqual([0, 1, 0, 0, 1, 0, 1, 0, 0]);
     expect(read('uv').slice(0, 6)).toEqual([0, 0, 1.5, 0, 0, 1]);
     const [metal, canvas] = [SURFACES.indexOf('metal'), SURFACES.indexOf('canvas')];
-    // Without anything else said, it shows in full and is dry.
+    // Without anything else said, it shows in full, is dry, and is far from any edge.
     expect(read('weathering')).toEqual(
-        [metal, 1, 0, metal, 0.5, 0.25, metal, 0, 1].concat(
-            ...Array.from({ length: 3 }, () => [canvas, 1, 0]),
+        [metal, 1, 0, -0.5, metal, 0.5, 0.25, -0.5, metal, 0, 1, 0].concat(
+            ...Array.from({ length: 3 }, () => [canvas, 1, 0, 1]),
+        ),
+    );
+    expect(read('surface')).toEqual(
+        [0, 0, 0, 0.25, 0, 0, 0.25, 0, 0, 0, 0.125, 0.125].concat(
+            ...Array.from({ length: 3 }, () => [0, 0, 1, 1]),
         ),
     );
     // WebGPU takes no more at once.

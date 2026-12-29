@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { int, texture, uv, vec3 } from 'three/tsl';
+import { roundEdges } from './roundedEdges.ts';
 import type { SurfaceName } from './surfaces.ts';
 import { getSurfaceFiles, MOST_TINT, SURFACE_METRES, SURFACE_SIZE, SURFACES } from './surfaces.ts';
 
@@ -77,21 +78,28 @@ export async function loadSurfacePictures(): Promise<SurfacePictures> {
 
 /**
  * Reads the surface that a shape has, by its `uv` in metres. `weathering` is which one it is, how strongly it shows, from 0
- * for a plain colour to 1, and how damp it is, as water levels out what is small.
+ * for a plain colour to 1, and how damp it is, as water levels out what is small. `edges` is for flat boards, see `roundEdges`.
  */
-export function readSurface({ look, lean }: SurfacePictures, weathering: THREE.Node<'vec3'>) {
+export function readSurface(
+    { look, lean }: SurfacePictures,
+    weathering: THREE.Node<'vec3'>,
+    edges: THREE.Node<'vec3'>,
+) {
     const at = uv().div(SURFACE_METRES);
     const which = int(weathering.x.add(0.5));
     const strength = weathering.y;
     const seen = texture(look, at).depth(which);
+    const rounded = roundEdges(edges);
     const slope = texture(lean, at)
         .depth(which)
         .xy.mul(2)
         .sub(1)
-        .mul(strength.mul(weathering.z.mul(-0.75).add(1)));
-    const up = slope.dot(slope).oneMinus().max(0).sqrt();
+        .mul(strength.mul(weathering.z.mul(-0.75).add(1)))
+        .add(rounded.slope);
+    // Both together may lean further than a normal can, which `normalMap` levels out.
+    const up = slope.dot(slope).oneMinus().max(0.2).sqrt();
     return {
-        tint: seen.rgb.mul(MOST_TINT).sub(1).mul(strength).add(1),
+        tint: seen.rgb.mul(MOST_TINT).sub(1).mul(strength).add(1).mul(rounded.shade),
         roughness: seen.a,
         /** As `normalMap` takes it. */
         relief: vec3(slope, up).mul(0.5).add(0.5),

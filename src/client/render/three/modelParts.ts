@@ -115,7 +115,9 @@ export function createPartsMaterial(
     const time = uniform(0);
     const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
     material.positionNode = positionGeometry.add(swayInWind(time));
-    const surface = attribute<'vec2'>('surface', 'vec2');
+    // What is covered has two of its `edges` here, and the third with its weathering, as there may only be eight attributes.
+    const packed = attribute<'vec4'>('surface', 'vec4');
+    const surface = surfaces ? packed : attribute<'vec2'>('surface', 'vec2');
     const wet = surface.x;
     const metal = surface.y;
     // What is made for the weather, such as decks, is matte when it isn't metal.
@@ -127,8 +129,9 @@ export function createPartsMaterial(
         max(reflect(toEye.negate(), normal).dot(toLight), 0);
     const facing = getFacing(normalWorld);
     const painted = attribute<'vec3'>('color', 'vec3');
-    const weathering = attribute<'vec3'>('weathering', 'vec3');
-    const covering = surfaces && readSurface(surfaces, weathering);
+    const weathering = attribute<'vec4'>('weathering', 'vec4');
+    const edges = vec3(packed.z, packed.w, weathering.w);
+    const covering = surfaces && readSurface(surfaces, weathering.xyz, edges);
     // The shared surfaces bring wear of their own.
     const { color: weathered, polish } = covering
         ? { color: painted.mul(covering.tint), polish: float(0) }

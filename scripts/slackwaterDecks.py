@@ -3,8 +3,9 @@
 
 The decks are most of what players see, and what monsters and items have to stand out from. So their
 middles are large, quiet and mid-valued, and what there is to look at gathers along edges and seams.
-Wear is painted as flat shapes with straight edges, lying on the deck, rather than as soft clouds.
-Everything stays inside the deck's size on the map. Tops are at y = 0, trim at most 4 cm higher.
+Boards and plates are flat, see `deckShapes.py`, and `Age` says how each deck has worn, by who uses it.
+What one walks on stays inside the deck's size on the map, with its top at y = 0 and the trim at most 4 cm
+higher. Only fenders hang outside, and only in corners where nobody walks does a board or a plate stand up.
 """
 
 import math
@@ -13,379 +14,94 @@ import random
 import bmesh
 from mathutils import Matrix, Vector
 
+from deckShapes import (
+    CREAM,
+    KEEL,
+    MUSTARD,
+    ON_BOARDS,
+    OVER,
+    PAINT,
+    RUSTED,
+    SEAM,
+    Age,
+    Deck,
+    add_bed,
+    add_cleat,
+    add_fender,
+    add_hatch,
+    add_paint,
+    add_sides,
+    add_sprung_board,
+    add_thick,
+    anywhere,
+    blot,
+    flat,
+    keep_top,
+    lay_board,
+    lay_boards,
+    lay_bolts,
+    lay_edge_bolts,
+    lay_plate,
+    lay_rim,
+    lay_surface,
+    let_age,
+    mark_plates,
+    moved,
+    open_below,
+    paint_deck,
+    stencil,
+    to_line,
+    worn_ring,
+    worn_strip,
+)
 from slackwaterKit import (
-    ALGAE,
     IRON,
     LAMP_SWAY,
     ROPE,
-    SEA,
     TO_BLENDER,
     Piece,
     Sway,
-    add_bolts,
     ball,
     box,
     cut,
     cylinder,
-    disc,
     line,
     mix,
-    puddle,
     ramp,
     rgb,
     ring,
     sag,
     steps,
-    to_plank,
     value_noise,
     wear_edges,
 )
-
-# How far hulls reach down, below the lowest swell.
-KEEL = -1.0
-# How high painted shapes lie on a deck: under where occlusion looks from, so they cast none.
-PAINT = 0.003
-SEAM = (0.13, 0.12, 0.12)
-RUSTED = (0.42, 0.31, 0.26)
-CREAM = (0.74, 0.73, 0.68)
-MUSTARD = (0.66, 0.62, 0.48)
-
-
-# Flat shapes that lie on a deck: paint, rust, stains.
-
-
-def flat(polygons):
-    """Polygons of (x, z) points, all facing up."""
-    bm = bmesh.new()
-    for points in polygons:
-        area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, [*points[1:], points[0]]))
-        turned = points if area < 0 else list(reversed(points))
-        bm.faces.new([bm.verts.new((x, 0, z)) for x, z in turned])
-    return bm
-
-
-def add_paint(piece, polygons, color, y=PAINT, vary=0.0, at=(0, 0), turn=0.0, info=None):
-    if polygons:
-        piece.add(flat(polygons), color, at=(at[0], y, at[1]), turn=(turn, 0, 0), vary=vary, info=info)
-
-
-def blot(rng, x, z, radius_x, radius_z, sides=8, turn=0.0):
-    """An uneven patch with straight edges."""
-    points = []
-    for i in range(sides):
-        angle = math.tau * (i + rng.uniform(-0.3, 0.3)) / sides
-        far = rng.uniform(0.7, 1.1)
-        px, pz = math.cos(angle) * far * radius_x, math.sin(angle) * far * radius_z
-        points.append(
-            (x + px * math.cos(turn) - pz * math.sin(turn), z + px * math.sin(turn) + pz * math.cos(turn))
-        )
-    return points
-
-
-def worn_strip(rng, start, end, width, wear=0.3, step=0.4):
-    """A painted line in lengths of about `step`, some rubbed off, some nibbled at a corner."""
-    (x0, z0), (x1, z1) = start, end
-    length = math.hypot(x1 - x0, z1 - z0)
-    along = ((x1 - x0) / length, (z1 - z0) / length)
-    across = (-along[1], along[0])
-
-    def point(t, side):
-        return (x0 + along[0] * t + across[0] * side, z0 + along[1] * t + across[1] * side)
-
-    count = max(1, round(length / step))
-    cuts = [0.0, *(length * (i + rng.uniform(-0.3, 0.3)) / count for i in range(1, count)), length]
-    phase = rng.uniform(0, 50)
-    shapes = []
-    for a, b in zip(cuts, cuts[1:]):
-        middle = (a + b) / 2
-        # From 0 to 1, in stretches, so the line is whole in places and gone in others.
-        worn = 0.5 + 0.5 * value_noise(Vector((middle * 0.7, phase, 0)), 1) + rng.uniform(-0.2, 0.2)
-        if worn < wear:
-            continue
-        half = width / 2
-        corners = [point(a, -half), point(b, -half), point(b, half), point(a, half)]
-        if worn < wear + 0.25:
-            bite = rng.uniform(0.3, 0.8)
-            side = rng.choice((-1, 1))
-            t = a + (b - a) * bite
-            keep = half * rng.uniform(-0.3, 0.5)
-            corners = [point(a, -side * half), point(b, -side * half), point(b, side * keep), point(t, side * half), point(a, side * half)]
-        shapes.append(corners)
-    return shapes
-
-
-def worn_ring(rng, x, z, inner, outer, wear=0.3, segments=36, start=0.0, end=math.tau):
-    shapes = []
-    phase = rng.uniform(0, 50)
-    for i in range(segments):
-        a, b = (start + (end - start) * (i + d) / segments for d in (0, 1))
-        worn = 0.5 + 0.5 * value_noise(Vector((math.cos(a) * 1.5, math.sin(a) * 1.5, phase)), 1)
-        if worn + rng.uniform(-0.15, 0.15) < wear:
-            continue
-        shapes.append(
-            [
-                (x + math.cos(angle) * radius, z + math.sin(angle) * radius)
-                for angle, radius in ((a, inner), (b, inner), (b, outer), (a, outer))
-            ]
-        )
-    return shapes
-
-
-# Letters as strokes on a grid 4 wide and 6 high, from the bottom left, as a stencil has them.
-LETTERS = {
-    "A": ((0, 0, 0, 5), (4, 0, 4, 5), (1, 6, 3, 6), (1, 3, 3, 3)),
-    "C": ((0, 1, 0, 5), (1, 6, 4, 6), (1, 0, 4, 0)),
-    "E": ((0, 0, 0, 6), (1, 6, 4, 6), (1, 3, 3, 3), (1, 0, 4, 0)),
-    "I": ((2, 0, 2, 6),),
-    "K": ((0, 0, 0, 6), (1.2, 3, 4, 6), (1.2, 3, 4, 0)),
-    "L": ((0, 0, 0, 6), (1, 0, 4, 0)),
-    "N": ((0, 0, 0, 6), (4, 0, 4, 6), (0.8, 5.4, 3.2, 0.6)),
-    "P": ((0, 0, 0, 6), (1, 6, 3, 6), (4, 4, 4, 5), (1, 3, 3, 3)),
-    "R": ((0, 0, 0, 6), (1, 6, 3, 6), (4, 4, 4, 5), (1, 3, 3, 3), (2.4, 2.4, 4, 0)),
-    "T": ((0, 6, 4, 6), (2, 0, 2, 5)),
-    "7": ((0, 6, 4, 6), (3.8, 5, 1.6, 0)),
-}
-
-
-def stencil(rng, text, height, wear=0.0):
-    """Letters around the origin, to be read from the south."""
-    unit = height / 7
-    shapes = []
-    left = -(len(text) * 6 - 2) / 2
-    for i, letter in enumerate(text):
-        for x0, y0, x1, y1 in LETTERS.get(letter, ()):
-            length = math.hypot(x1 - x0, y1 - y0)
-            over = 0.42
-            dx, dy = (x1 - x0) / length * over, (y1 - y0) / length * over
-            ends = [
-                ((left + i * 6 + x) * unit, (3 - y) * unit)
-                for x, y in ((x0 - dx, y0 - dy), (x1 + dx, y1 + dy))
-            ]
-            shapes += worn_strip(rng, *ends, unit * 0.95, wear, step=unit * 2.2)
-    return shapes
-
-
-# Decks.
-
-
-class Deck(Piece):
-    """A deck of this size, with puddles as (x, z, radius)."""
-
-    def __init__(self, name, width, depth, puddles=()):
-        super().__init__(name, ground=None)
-        self.half = (width / 2, depth / 2)
-        self.puddles = puddles
-        self.face_variation = 0
-        self.smooth_tops = True
-        self.occlusion = 0.4
-        self.paint = paint_deck
-        self.wet = wet_deck_top
-
-    def to_edge(self, at):
-        return min(self.half[0] - abs(at.x), self.half[1] - abs(at.z))
-
-
-def wet_deck_top(piece, _part, at, normal):
-    if normal.y > 0.9:
-        return 0.6 + 0.4 * puddle(piece.puddles, at)
-    return 0.45 if normal.y > 0.2 else 0.15
-
-
-def paint_deck(piece, part, at, normal, color, middle):
-    info = piece.infos[part]
-    if "plank" in info:
-        return paint_board(piece, info["plank"], at, normal, color)
-    if "plate" in info:
-        return paint_plate(piece, info["plate"], at, normal, color)
-    if "hull" in info:
-        return paint_hull(at, color)
-    return color
-
-
-def paint_board(piece, info, at, normal, color):
-    """As the kit's planks, but quieter: soft grain, and darker only at the ends and the deck's edge."""
-    across, along = to_plank(info, at)
-    grain = info["grain"]
-    band = min(grain, key=lambda one: abs(one[0] - across))[1]
-    value = band * (1 + 0.04 * value_noise(at, 0.45, 7))
-    value *= 1 - 0.1 * ramp(0.3, 0.0, info["length"] / 2 - abs(along))
-    value *= 1 - 0.12 * ramp(1.1, 0.0, piece.to_edge(at))
-    return wear_edges(tuple(c * value for c in color), normal, info["worn"])
-
-
-def paint_plate(piece, info, at, normal, color):
-    x, z, width, depth = info
-    to_seam = min(width / 2 - abs(at.x - x), depth / 2 - abs(at.z - z))
-    value = (1 + 0.05 * value_noise(at, 0.4, 13)) * (1 - 0.08 * ramp(0.3, 0, to_seam))
-    value *= 1 - 0.1 * ramp(1.1, 0.0, piece.to_edge(at))
-    return wear_edges(tuple(c * value for c in color), normal, 0.12)
-
-
-def paint_hull(at, color):
-    weed = ramp(SEA + 0.16, SEA - 0.02, at.y)
-    return mix(color, ALGAE, 0.85 * weed)
-
-
-def open_below(shape):
-    """Without the faces that nobody sees."""
-    shape.normal_update()
-    bmesh.ops.delete(shape, geom=[f for f in shape.faces if f.normal.y < -0.3], context="FACES")
-    return shape
-
-
-def keep_top(shape):
-    """Only the top and its chamfers, which is all that shows of what lies in a row."""
-    shape.normal_update()
-    bmesh.ops.delete(shape, geom=[f for f in shape.faces if f.normal.y < 0.3], context="FACES")
-    return shape
-
-
-def anywhere(_face):
-    """For `cut`: chamfers as well. Left whole beside a cut top, they'd become needles that sparkle."""
-    return True
-
-
-def cuts_for(piece, start, end, middle, size, axis, wide):
-    """Where to cut a top of a deck: every `size`, and closer where a puddle needs corners."""
-    cuts = steps(start, end, size)
-    for x, z, radius in piece.puddles:
-        here, there = (x, z) if axis == 0 else (z, x)
-        reach = 1.35 * radius
-        if abs(there - wide[0]) > reach + wide[1]:
-            continue
-        low, high = max(start, here - middle - reach), min(end, here - middle + reach)
-        if low < high:
-            cuts = [at for at in cuts if not low <= at <= high] + steps(low - 0.14, high + 0.14, 0.14)
-    return sorted(at for at in cuts if start + 0.05 < at < end - 0.05)
-
-
-def add_board(piece, x, z, width, length, color, yaw=0.0, lift=0.0, vary=0.05, worn=0.1, y=0.0):
-    """A plank for large decks, with fewer cuts than the kit's. Its length is along z unless turned."""
-    rng = piece.random
-    edges = sorted(rng.uniform(-0.38, 0.38) * width for _ in range(2 if width > 0.2 else 1))
-    info = {
-        "x": x,
-        "z": z,
-        "yaw": yaw,
-        "width": width,
-        "length": length,
-        "worn": worn,
-        "grain": [(at, rng.uniform(0.95, 1.04)) for at in (-width / 2, *edges, width / 2)],
-    }
-    board = keep_top(box(width, 0.05, length, chamfer=0.01))
-    lies_along_x = abs(math.sin(yaw)) > 0.7
-    middle, wide = (x, (z, width / 2)) if lies_along_x else (z, (x, width / 2))
-    cut(board, 2, cuts_for(piece, -length / 2, length / 2, middle, 1.3, 0 if lies_along_x else 2, wide), anywhere)
-    cut(board, 0, edges, anywhere)
-    piece.add(
-        board,
-        color,
-        at=(x, y - 0.025 + lift + piece.jitter(0.002), z),
-        turn=(yaw, 0, piece.jitter(0.006)),
-        vary=vary,
-        info={"plank": info},
-    )
-
-
-def add_planks(piece, area, colors, width=(0.3, 0.4), length=(2.2, 4.2), along_x=False, gap=0.014, **look):
-    """Fills (left, right, top, bottom) with rows of planks, along z or x."""
-    rng = piece.random
-    left, right, top, bottom = area
-    low, high, start, end = (top, bottom, left, right) if along_x else (left, right, top, bottom)
-    side = low
-    while side < high - 0.02:
-        wide = rng.uniform(*width)
-        if high - side - wide < width[0] * 0.7:
-            wide = high - side
-        at = start
-        while at < end - 0.02:
-            # The first in a row may be short, so that the ends don't line up.
-            long = rng.uniform(*length) * (rng.uniform(0.35, 1) if at == start else 1)
-            if end - at - long < 0.8:
-                long = end - at
-            across, along = side + wide / 2, at + long / 2
-            x, z = (along, across) if along_x else (across, along)
-            add_board(piece, x, z, wide - gap, long - gap, rng.choice(colors), yaw=math.pi / 2 if along_x else 0, **look)
-            at += long
-        side += wide
-
-
-def add_plate(piece, area, color, y=0.0, gap=0.02, vary=0.03, size=1.5, wear=True):
-    left, right, top, bottom = area
-    width, depth = right - left - gap, bottom - top - gap
-    x, z = (left + right) / 2, (top + bottom) / 2
-    plate = keep_top(box(width, 0.04, depth, chamfer=0.014))
-    inner = 0.3
-    for axis, long, middle, wide in ((0, width, x, (z, depth / 2)), (2, depth, z, (x, width / 2))):
-        cuts = cuts_for(piece, -long / 2, long / 2, middle, size, axis, wide)
-        if long > 1.2:
-            cuts = sorted({*cuts, -long / 2 + inner, long / 2 - inner})
-        cut(plate, axis, cuts, anywhere)
-    piece.add(plate, color, at=(x, y - 0.02, z), vary=vary, info={"plate": (x, z, width, depth)} if wear else None)
-
-
-def add_bed(piece, areas, color=SEAM, y=-0.035):
-    """What shows in the seams of a deck."""
-    add_paint(
-        piece,
-        [[(left, top), (right, top), (right, bottom), (left, bottom)] for left, right, top, bottom in areas],
-        color,
-        y=y,
-    )
-
-
-def add_seam_rust(piece, start, end, count, size=(0.12, 0.5), color=RUSTED):
-    """Rust that creeps out from a seam to one side, as slivers with straight edges."""
-    rng = piece.random
-    shapes = []
-    for _ in range(count):
-        t = rng.uniform(0.05, 0.95)
-        x, z = start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t
-        long, wide = rng.uniform(*size), rng.uniform(0.04, 0.11)
-        side = rng.choice((-1, 1))
-        a, b, c = -long / 2, long / 2, rng.uniform(-0.2, 0.3) * long
-        points = [(a, 0.012), (b, 0.012), (c + long * 0.15, wide), (c, wide * 0.8)]
-        if start[0] == end[0]:
-            shapes.append([(x + side * v, z + u) for u, v in points])
-        else:
-            shapes.append([(x + u, z + side * v) for u, v in points])
-    add_paint(piece, shapes, color, vary=0.05)
-
-
-def add_hull(piece, color, stripe, trim, stripe_y=-0.32, inset=0.07, trim_width=0.34, trim_height=0.03, lay_trim=None):
-    """The sides of a deck down into the sea, a painted stripe, a rub rail, and the trim along the edge. `lay_trim(x, z, along_x)` puts down the trim of
-    the side whose middle is there, instead, and then everything ends where it meets the next, rather than inside of it."""
-    half_x, half_z = piece.half
-    for x, z, along_x, long in (
-        (0, half_z, True, half_x),
-        (0, -half_z, True, half_x),
-        (half_x, 0, False, half_z),
-        (-half_x, 0, False, half_z),
-    ):
-        def place(inward, y, thick, tall, shade, short=0.0, info=None, vary=0.03, chamfer=0.02):
-            size = (2 * long - 2 * short, tall, thick) if along_x else (thick, tall, 2 * long - 2 * short)
-            shape = box(*size, chamfer=chamfer)
-            if info:
-                cut(shape, 1, [SEA + 0.16 - y, SEA - 0.02 - y], lambda face: abs(face.normal.y) < 0.5)
-            shift = inward + thick / 2
-            at = (x, y, z - math.copysign(shift, z)) if along_x else (x - math.copysign(shift, x), y, z)
-            piece.add(shape, shade, at=at, vary=vary, info=info)
-
-        ends = lay_trim and not along_x
-        place(inset, (KEEL - 0.06) / 2, 0.08, -KEEL - 0.06, color, short=inset + 0.08 if ends else inset, info={"hull": True}, chamfer=0)
-        place(inset - 0.012, stripe_y, 0.03, 0.1, stripe, short=inset + 0.018 if ends else inset - 0.012, chamfer=0.005)
-        place(0, -0.15, 0.1, 0.11, trim, short=0.1 if ends else 0)
-        # Mitred by letting the sides stop short.
-        if lay_trim:
-            lay_trim(x, z, along_x)
-            continue
-        place(0, trim_height - 0.05, trim_width, 0.1, trim, short=0 if along_x else trim_width)
-
+from wornShapes import add_lashing, crooked
 
 # The square's opening for the conduit: its middle and its radius.
 OPENING = (0.0, -5.0, 1.0)
 SQUARE_PUDDLES = ((-3.4, 1.6, 0.8), (3.2, -2.4, 0.6), (1.4, 6.4, 0.7), (-4.0, -6.6, 0.55))
-STEEL_PAINTS = ((0.50, 0.59, 0.65), (0.53, 0.61, 0.65), (0.48, 0.57, 0.63))
+STEEL_PAINTS = ((0.47, 0.62, 0.72), (0.51, 0.65, 0.73), (0.45, 0.60, 0.71))
+
+
+# From the mark, where everyone arrives, to all that they came for, and to where the other decks begin.
+SQUARE_AGE = Age(
+    ways=(
+        ((0, 3), (0, -2.6)),
+        ((0, 3), (0, 7.6)),
+        ((0, -1.4), (-3.6, -1.5)),
+        ((0, -1.6), (3.9, -4.6)),
+        ((-6, -0.6), (0, 1.6)),
+        ((0, 1.6), (6, -0.6)),
+        ((-6, 5.4), (0, 3.4)),
+        ((0, 3.4), (6, 5.4)),
+    ),
+    bare=(0.60, 0.73, 0.79),
+    rub=0.6,
+    reach=1.1,
+    shores={"north": 0.9, "south": 0.6},
+    stains=((1.9, -3.2, 0.6, (0.24, 0.30, 0.30), 0.5), (-3.2, -1.2, 0.45, (0.33, 0.32, 0.30), 0.45), (3.6, 5.2, 0.7, (0.36, 0.36, 0.34), 0.4)),
+    rust=0.6,
+)
 
 
 def holed(area, x, z, radius, segments=32):
@@ -420,17 +136,18 @@ def add_opening(piece, area):
     x, z, radius = OPENING
     left, right, top, bottom = area
     inside = (left + 0.01, right - 0.01, top + 0.01, bottom - 0.01)
-    # In two rings, so that the lip's shade stays beside it.
+    # In rings, so that the lip's shade stays beside it, and its paint can wear.
     near = [
-        [(x + math.cos(t) * r, z + math.sin(t) * r) for t, r in ((a, radius), (b, radius), (b, 1.25), (a, 1.25))]
+        [(x + math.cos(t) * r, z + math.sin(t) * r) for t, r in ((a, near), (b, near), (b, far), (a, far))]
+        for near, far in ((radius, 1.25), (1.25, 1.6))
         for a, b in ((math.tau * i / 32, math.tau * (i + 1) / 32) for i in range(32))
     ]
-    piece.add(
-        flat(near + holed(inside, x, z, 1.25)),
-        STEEL_PAINTS[0],
-        vary=0,
-        info={"plate": (x, z, right - left, bottom - top)},
-    )
+    plate = flat(near + holed(inside, x, z, 1.6))
+    start = (piece.starts.uniform(0, 8), piece.starts.uniform(0, 8))
+    lay_surface(plate, start)
+    info = {"plate": ((left + right) / 2, (top + bottom) / 2, right - left, bottom - top)}
+    piece.plates.append((area, start, info))
+    piece.add(plate, STEEL_PAINTS[0], vary=0, info=info, surface="metal")
     add_paint(piece, holed(area, x, z, radius), SEAM, y=-0.035)
     segments = 32
     wall = bmesh.new()
@@ -444,9 +161,9 @@ def add_opening(piece, area):
         if face.normal.x * middle.x + face.normal.z * middle.z > 0:
             face.normal_flip()
     piece.add(wall, 0x4A4E4E, at=(x, 0, z), info={"hull": True})
-    piece.add(ring(radius + 0.05, 0.045, segments, 6), 0x6A6E6C, at=(x, 0.0, z), vary=0)
+    piece.add(ring(radius + 0.05, 0.045, segments, 6), 0x6A6E6C, at=(x, 0.0, z), vary=0, surface="metal", smooth=True)
     # Yellow, with dark bars, as around anything that people keep falling into.
-    add_paint(piece, worn_ring(rng, x, z, 1.28, 1.56, wear=0.18, segments=48), MUSTARD, vary=0.02)
+    mark_plates(piece, worn_ring(rng, x, z, 1.28, 1.56, wear=0.18, segments=48), MUSTARD)
     bars = []
     for i in range(16):
         a = math.tau * i / 16
@@ -457,7 +174,7 @@ def add_opening(piece, area):
                     for t, r in ((a, 1.28), (a + 0.13, 1.28), (a + 0.23, 1.56), (a + 0.1, 1.56))
                 ]
             )
-    add_paint(piece, bars, (0.27, 0.27, 0.27), y=PAINT + 0.0008)
+    mark_plates(piece, bars, (0.27, 0.27, 0.27), y=PAINT + OVER * 3)
 
 
 def add_tide_mark(piece, x, z, color):
@@ -465,33 +182,19 @@ def add_tide_mark(piece, x, z, color):
     falls."""
     rng = piece.random
     shapes = worn_ring(rng, x, z, 1.62, 1.78, wear=0.22, segments=44)
+    waves = [[], []]
     for row, reach in ((-0.42, 0.95), (0.0, 1.25), (0.42, 0.95)):
         count = 6
         points = [
             (x - reach + 2 * reach * i / count, z + row + (0.11 if i % 2 else -0.11)) for i in range(count + 1)
         ]
-        for a, b in zip(points, points[1:]):
-            shapes += worn_strip(rng, a, b, 0.13, wear=0.12, step=0.5)
+        for i, (a, b) in enumerate(zip(points, points[1:])):
+            waves[i % 2] += worn_strip(rng, a, b, 0.13, wear=0.12, step=0.5)
     for dz in (-1, 1):
         shapes.append([(x - 0.24, z + dz * 0.88), (x + 0.24, z + dz * 0.88), (x, z + dz * 1.25)])
-    add_paint(piece, shapes, color, vary=0)
-
-
-def add_hatch(piece, x, z, width, depth, color, handle=IRON):
-    piece.add(box(width + 0.12, 0.03, depth + 0.12, chamfer=0.01), tuple(c * 0.72 for c in rgb(color)), at=(x, 0.0, z))
-    piece.add(open_below(box(width, 0.05, depth)), color, at=(x, 0.015, z))
-    for side in (-1, 1):
-        piece.add(box(0.06, 0.03, 0.16, chamfer=0.006), IRON, at=(x + side * width * 0.3, 0.045, z - depth / 2 - 0.02))
-    piece.add(line([(x - 0.1, 0.04, z + depth * 0.3), (x - 0.1, 0.07, z + depth * 0.3), (x + 0.1, 0.07, z + depth * 0.3), (x + 0.1, 0.04, z + depth * 0.3)], 0.014), handle, vary=0)
-
-
-def add_cleat(piece, x, z, along_x=True, y=0.03):
-    """Low enough to stand along any edge, with a turn of rope left on it."""
-    turn = 0 if along_x else math.pi / 2
-    piece.add(box(0.34, 0.03, 0.14, chamfer=0.008), 0x7E858C, at=(x, y + 0.01, z), turn=(turn, 0, 0))
-    piece.add(box(0.12, 0.1, 0.07), 0x7E858C, at=(x, y + 0.06, z), turn=(turn, 0, 0))
-    piece.add(box(0.44, 0.05, 0.07), 0x9298A0, at=(x, y + 0.13, z), turn=(turn, 0, 0))
-    piece.add(ring(0.095, 0.028, 6, 4), ROPE, at=(x, y + 0.055, z), turn=(turn, 0, 0))
+    mark_plates(piece, shapes, color)
+    for i, strokes in enumerate(waves):
+        mark_plates(piece, strokes, color, y=PAINT + OVER * 2 * i)
 
 
 def build_square_deck():
@@ -499,6 +202,7 @@ def build_square_deck():
     conduit and the town's mark where everyone arrives."""
     piece = Deck("squareDeck", 12, 18, SQUARE_PUDDLES)
     piece.metal = 0.6
+    let_age(piece, SQUARE_AGE)
     rng = piece.random
     edge = 0.34
     columns = (-6 + edge, -2, 2, 6 - edge)
@@ -509,58 +213,73 @@ def build_square_deck():
     )
     # Plates that were painted again, later, with what there was.
     repainted = {(0, 1): (0.46, 0.62, 0.62), (2, 3): (0.62, 0.64, 0.61), (0, 4): (0.62, 0.64, 0.62), (2, 0): (0.46, 0.60, 0.61)}
+    # Somebody drove a trolley against this one, beside the closed gate.
+    bent = {(0, 0): (columns[1], rows[0][0], 1.0, 0.11)}
     for column, (left, right) in enumerate(zip(columns, columns[1:])):
         for row, (top, bottom) in enumerate(zip(rows[column], rows[column][1:])):
             area = (left, right, top, bottom)
             if (column, row) == (1, 1):
                 add_opening(piece, area)
                 continue
-            add_bed(piece, [area])
-            add_plate(piece, area, repainted.get((column, row)) or rng.choice(STEEL_PAINTS))
-            corners = [(x, 0.004, z) for x in (left + 0.12, right - 0.12) for z in (top + 0.12, bottom - 0.12)]
-            add_bolts(piece, corners, color=0x565450, size=0.05)
-            if row > 0:
-                add_seam_rust(piece, (left, top), (right, top), rng.randint(1, 3))
-        if column > 0:
-            add_seam_rust(piece, (left, -8.6), (left, 8.6), 5)
-    add_tide_mark(piece, 0, 3, (0.70, 0.73, 0.72))
+            add_bed(piece, [(left - 0.2, right + 0.2, top - 0.2, bottom + 0.2)])
+            lay_plate(piece, area, repainted.get((column, row)) or rng.choice(STEEL_PAINTS), bent=bent.get((column, row)))
+            if (column, row) not in bent:
+                lay_bolts(piece, [(x, z) for x in (left + 0.12, right - 0.12) for z in (top + 0.12, bottom - 0.12)], (0.34, 0.33, 0.31))
+    add_tide_mark(piece, 0, 3, (0.80, 0.83, 0.80))
     # A worn line just inside the edge, to say where the deck ends.
     for start, end in (
         ((-5.4, 8.4), (5.4, 8.4)),
-        ((-5.4, -8.4), (5.4, -8.4)),
+        # Not where the plate is bent.
+        ((-5.4, -8.4), (-3.3, -8.4)),
+        ((-1.9, -8.4), (5.4, -8.4)),
         ((-5.4, -8.3), (-5.4, 8.3)),
         ((5.4, -8.3), (5.4, 8.3)),
     ):
-        add_paint(piece, worn_strip(rng, start, end, 0.1, wear=0.36, step=0.9), MUSTARD, vary=0.03)
+        mark_plates(piece, worn_strip(rng, start, end, 0.1, wear=0.3, step=0.5), MUSTARD)
     # Doubler plates over old holes, and two hatches, near the edges.
-    for x, z, width, depth, turn, color in (
-        (-4.5, 4.6, 0.9, 1.2, 0.0, (0.52, 0.47, 0.45)),
-        (4.4, -7.6, 1.2, 0.8, 0.0, (0.60, 0.58, 0.50)),
-        (4.7, 0.4, 0.7, 0.9, 0.0, (0.44, 0.54, 0.60)),
-    ):
-        piece.add(open_below(box(width, 0.03, depth, chamfer=0.012)), color, at=(x, 0.005, z), turn=(turn, 0, 0))
-        add_bolts(piece, [(x + dx * width * 0.42, 0.024, z + dz * depth * 0.42) for dx in (-1, 0, 1) for dz in (-1, 1)], color=0x565450, size=0.045)
+    for x, z, width, depth, color in ((-4.5, 4.6, 0.9, 1.2, (0.56, 0.46, 0.42)), (4.4, -7.6, 1.2, 0.8, (0.62, 0.58, 0.47)), (4.7, 0.4, 0.7, 0.9, (0.42, 0.55, 0.62))):
+        add_thick(piece, x, z, width, depth, color, 0.022, surface="metal", tall=0.03)
+        lay_bolts(piece, [(x + dx * width * 0.42, z + dz * depth * 0.42) for dx in (-1, 0, 1) for dz in (-1, 1)], (0.34, 0.33, 0.31), size=0.045, y=0.025)
     add_hatch(piece, 4.3, 7.3, 1.0, 1.0, (0.60, 0.56, 0.44))
     add_hatch(piece, -4.4, -7.6, 1.1, 0.8, (0.45, 0.50, 0.50))
-    add_hull(piece, (0.50, 0.30, 0.24), (0.66, 0.60, 0.48), (0.42, 0.50, 0.57), trim_width=edge)
-    add_edge_bolts(piece, 0.17, 1.0)
+    trim = (0.42, 0.50, 0.57)
+    lay_rim(piece, edge, 0.03, trim, {"aged": True}, surface="metal")
+    add_sides(piece, ((-0.2, KEEL, 0.07, (0.50, 0.30, 0.24)), (-0.27, -0.37, 0.055, (0.66, 0.60, 0.48))), surface="metal")
+    for along in (3.1, 4.0):
+        add_fender(piece, along)
+    lay_edge_bolts(piece, 0.17, 1.0)
     for x, z, along_x in ((-5.83, -3.2, False), (5.83, -6.4, False), (-5.83, 5.6, False), (5.83, 3.6, False), (-3.4, 8.83, True), (3.0, 8.83, True)):
         add_cleat(piece, x, z, along_x)
     return piece
 
 
-def add_edge_bolts(piece, inset, apart, y=0.034, color=0x5E5A54):
-    half_x, half_z = piece.half
-    spots = []
-    for x in steps(-half_x, half_x, apart):
-        spots += [(x, y, half_z - inset), (x, y, inset - half_z)]
-    for z in steps(-half_z, half_z, apart):
-        spots += [(half_x - inset, y, z), (inset - half_x, y, z)]
-    add_bolts(piece, spots, color=color, size=0.05)
-
-
-FERRY_BLUES = ((0.46, 0.59, 0.70), (0.48, 0.61, 0.71), (0.45, 0.57, 0.68))
+# Under the terrace's warm lamps, worn cream looks like bare steel.
+FRESH_CREAM = (0.93, 0.89, 0.76)
+FERRY_BLUES = ((0.44, 0.60, 0.75), (0.47, 0.63, 0.76), (0.42, 0.58, 0.73))
 FERRY_PUDDLES = ((-3.6, 3.4, 0.7), (2.6, 0.8, 0.6), (4.2, 4.6, 0.5), (-5.0, -1.6, 0.5))
+
+
+# Where guests go, and where cars did. The south-west corner is where people sit, and spill.
+FERRY_AGE = Age(
+    ways=(
+        ((-5.6, 0.1), (6.4, 0.1)),
+        ((-1, -0.6), (-1, 1.6)),
+        ((-5.2, 0.3), (-5.4, 4.9)),
+        ((-2.2, 0.6), (-2.4, 5.8)),
+        ((3.0, 0.3), (6.4, 4.2)),
+    ),
+    bare=(0.60, 0.72, 0.83),
+    rub=0.6,
+    reach=0.95,
+    shores={"west": 0.9, "south": 0.35},
+    stains=(
+        (-4.0, 4.7, 0.42, (0.36, 0.28, 0.22), 0.55),
+        (-5.5, 3.4, 0.3, (0.40, 0.31, 0.24), 0.5),
+        (1.2, 4.7, 0.36, (0.38, 0.28, 0.24), 0.5),
+        (0.2, 1.7, 0.5, (0.33, 0.34, 0.36), 0.4),
+    ),
+    rust=0.72,
+)
 
 
 def add_sockets(piece, spots):
@@ -573,7 +292,7 @@ def add_sockets(piece, spots):
             [(x - 0.022, z - 0.075), (x + 0.022, z - 0.075), (x + 0.022, z + 0.075), (x - 0.022, z + 0.075)],
         ]
     add_paint(piece, rings, (0.37, 0.47, 0.56))
-    add_paint(piece, wells, (0.20, 0.25, 0.30), y=PAINT + 0.0008)
+    add_paint(piece, wells, (0.20, 0.25, 0.30), y=PAINT + OVER)
 
 
 def build_ferry_deck():
@@ -581,6 +300,7 @@ def build_ferry_deck():
     eastern end, where the cars drove off. Her name is on her southern side."""
     piece = Deck("ferryDeck", 13, 12, FERRY_PUDDLES)
     piece.metal = 0.35
+    let_age(piece, FERRY_AGE)
     rng = piece.random
     edge = 0.3
     ramp_at = 5.1
@@ -591,42 +311,46 @@ def build_ferry_deck():
         (-6 + edge, -3.4, 0.5, 4.0, 6 - edge),
     )
     odd = {(0, 2): (0.50, 0.65, 0.69), (2, 1): (0.51, 0.63, 0.71)}
+    # The corner behind the table, where a mooring line once held better than the deck.
+    bent = {(0, 2): (columns[0], rows[0][-1], 0.9, 0.13)}
     for column, (left, right) in enumerate(zip(columns, columns[1:])):
         for row, (top, bottom) in enumerate(zip(rows[column], rows[column][1:])):
             area = (left, right, top, bottom)
-            add_bed(piece, [area], color=(0.12, 0.15, 0.19))
-            add_plate(piece, area, odd.get((column, row)) or rng.choice(FERRY_BLUES), gap=0.014, vary=0.02)
-            if row > 0:
-                add_seam_rust(piece, (left, top), (right, top), rng.randint(1, 2))
+            add_bed(piece, [(left - 0.2, right + 0.2, top - 0.2, bottom + 0.2)], color=(0.10, 0.12, 0.15))
+            lay_plate(piece, area, odd.get((column, row)) or rng.choice(FERRY_BLUES), bent=bent.get((column, row)))
     # Paint that tyres wore through, down to an older, paler coat.
     for z in (0.05, 0.75, 2.45, 3.85):
-        add_paint(piece, worn_strip(rng, (-5.9, z), (4.6, z), 0.2, wear=0.62, step=1.1), (0.52, 0.64, 0.73), y=PAINT - 0.001)
+        mark_plates(piece, worn_strip(rng, (-5.9, z), (4.6, z), 0.2, wear=0.62, step=1.1), (0.52, 0.64, 0.73), y=PAINT - 0.0015)
     for z in (-0.9, 1.7, 4.6):
-        add_paint(piece, worn_strip(rng, (-6.0, z), (ramp_at - 0.2, z), 0.14, wear=0.27, step=0.8), CREAM, vary=0.02)
+        mark_plates(piece, worn_strip(rng, (-6.0, z), (ramp_at - 0.45, z), 0.14, wear=0.24, step=0.45), FRESH_CREAM)
     add_sockets(piece, [(x, z) for z in (0.4, 3.15) for x in (-5.4, -3.6, -1.8, 0.0, 1.8, 3.6) if z < 1 or x < -4.5])
-    add_paint(piece, stencil(rng, "KEEP CLEAR", 0.72, wear=0.12), CREAM, at=(-1.6, 3.15))
+    mark_plates(piece, moved(stencil(rng, "KEEP CLEAR", 0.72, wear=0.12), -1.6, 3.15), FRESH_CREAM)
     # An arrow towards the ramp.
     arrow = [[(-0.9, -0.1), (0.2, -0.1), (0.2, 0.1), (-0.9, 0.1)], [(0.26, -0.34), (0.95, 0.0), (0.26, 0.34)]]
-    add_paint(piece, arrow, CREAM, at=(3.5, 3.15))
+    mark_plates(piece, moved(arrow, 3.5, 3.15), FRESH_CREAM)
     # The ramp: ribbed plates behind a hinge, and stripes that say so.
     bays = (-6 + edge, -2.0, 2.0, 6 - edge)
     for top, bottom in zip(bays, bays[1:]):
         area = (ramp_at, 6.5 - edge, top, bottom)
         add_bed(piece, [area], color=(0.12, 0.15, 0.19))
-        add_plate(piece, area, (0.47, 0.53, 0.58), gap=0.03, size=2.5)
+        lay_plate(piece, area, (0.47, 0.53, 0.58), gap=0.03)
         for x in (5.45, 5.65, 5.85, 6.05):
-            piece.add(open_below(box(0.05, 0.03, bottom - top - 0.3, chamfer=0.01)), (0.54, 0.59, 0.62), at=(x, 0.006, (top + bottom) / 2), vary=0.03)
+            add_thick(piece, x, (top + bottom) / 2, 0.05, bottom - top - 0.3, (0.58, 0.64, 0.68), 0.022, surface="metal", tall=0.03)
     for z in steps(-6, 6, 1.0):
-        piece.add(cylinder(0.035, 0.035, 0.42, 6, chamfer=0), 0x55606A, at=(ramp_at, 0.0, z), turn=(0, math.pi / 2, 0))
+        piece.add(cylinder(0.035, 0.035, 0.42, 6, chamfer=0), 0x55606A, at=(ramp_at, 0.0, z), turn=(0, math.pi / 2, 0), surface="metal")
     slants = []
     z = -5.5
     while z < 5.4:
         if rng.random() < 0.85:
             slants.append([(ramp_at - 0.34, z + 0.2), (ramp_at - 0.08, z), (ramp_at - 0.08, z + 0.22), (ramp_at - 0.34, z + 0.42)])
         z += 0.46
-    add_paint(piece, slants, MUSTARD, vary=0.03)
-    add_hull(piece, (0.70, 0.71, 0.68), (0.34, 0.46, 0.60), (0.62, 0.64, 0.63), stripe_y=-0.24, trim_width=edge)
-    add_edge_bolts(piece, 0.15, 1.5)
+    mark_plates(piece, slants, MUSTARD)
+    trim = (0.62, 0.64, 0.63)
+    lay_rim(piece, edge, 0.03, trim, {"aged": True}, surface="metal", deep=0.16)
+    add_sides(piece, ((-0.16, KEEL, 0.07, (0.70, 0.71, 0.68)), (-0.19, -0.29, 0.055, (0.34, 0.46, 0.60))), surface="metal")
+    lay_edge_bolts(piece, 0.15, 1.5)
+    for along in (-3.4, 0.6, 3.2):
+        add_fender(piece, along, "west")
     name = flat(stencil(rng, "PATIENCE", 0.3))
     piece.add(name, (0.22, 0.31, 0.42), at=(-3.4, -0.45, 5.934), turn=(0, math.pi / 2, 0), vary=0)
     for x, z, along_x in ((-6.35, 2.4, False), (6.35, -4.6, False), (6.35, 4.6, False), (-3.0, 5.85, True), (2.4, 5.85, True)):
@@ -634,10 +358,32 @@ def build_ferry_deck():
     return piece
 
 
-TARRED = ((0.49, 0.50, 0.55), (0.51, 0.52, 0.56), (0.47, 0.48, 0.53), (0.53, 0.52, 0.55))
+TARRED = ((0.54, 0.58, 0.70), (0.58, 0.61, 0.71), (0.51, 0.55, 0.67), (0.60, 0.61, 0.69))
 FRESH_TAR = (0.27, 0.28, 0.33)
 YARD_PUDDLES = ((-3.8, 2.6, 0.7), (0.6, -0.4, 0.6), (-1.6, 4.9, 0.5), (4.6, -3.6, 0.5))
 SLIP = (3.3, 1.5)  # The middle of the slip's rails, and how far they are apart.
+
+
+# From the square to the workshop and the dealer, around the dummy, and along the slip. Feet rub the tar off, down to the wood.
+YARD_AGE = Age(
+    ways=(
+        ((-6, 0.4), (0.4, -0.9)),
+        ((0.4, -0.9), (3.4, -1.0)),
+        ((0.6, -0.6), (2.0, 2.6)),
+        ((-1.6, 6), (-0.4, 0.2)),
+        ((-4.9, -2.2), (-3.2, -2.4)),
+    ),
+    bare=(0.68, 0.62, 0.56),
+    rub=0.62,
+    reach=0.95,
+    shores={"east": 0.8},
+    stains=(
+        (1.2, 0.4, 0.45, (0.20, 0.19, 0.22), 0.6),
+        (-3.9, 0.9, 0.5, (0.24, 0.23, 0.26), 0.5),
+        (4.6, 0.5, 0.4, (0.44, 0.33, 0.27), 0.5),
+    ),
+    rust=0.4,
+)
 
 
 def add_overspray(piece, x, z, long, wide, color):
@@ -660,33 +406,35 @@ def add_overspray(piece, x, z, long, wide, color):
         away = ((a + b) / 2 - Vector((x, z))).normalized()
         far = [rng.uniform(0.05, 0.3) for _ in range(2)]
         shapes.append([tuple(a), tuple(b), tuple(b + away * far[1]), tuple((a + b) / 2 + away * max(far) * 1.25), tuple(a + away * far[0])])
-    add_paint(piece, shapes, color, vary=0)
+    add_paint(piece, shapes, color, y=ON_BOARDS)
     drops = [blot(rng, *(outline(rng.random()) * 1.0 + Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.5, 0.5)))), 0.05, 0.04, 5) for _ in range(9)]
-    add_paint(piece, [d for d in drops if abs(d[0][0] - x) > wide / 2], color, vary=0)
+    add_paint(piece, [d for d in drops if abs(d[0][0] - x) > wide / 2], color, y=ON_BOARDS)
 
 
 def build_yard_deck():
     """The boatyard, 12 x 12 m: broad tarred planks, a slip with rails for hauling boats up, and the
     outline of the last one that was painted here."""
     piece = Deck("yardDeck", 12, 12, YARD_PUDDLES)
+    let_age(piece, YARD_AGE)
     rng = piece.random
     edge = 0.32
     inner = 6 - edge
     middle, apart = SLIP
     rails = (middle - apart / 2, middle + apart / 2)
     slip_top = -1.4
-    look = {"along_x": True, "width": (0.4, 0.52), "length": (2.6, 4.6), "gap": 0.016, "vary": 0.035, "worn": 0.12}
-    add_bed(piece, [(-inner, inner, -inner, inner)])
-    add_planks(piece, (-inner, inner, -inner, slip_top), TARRED, **look)
-    add_planks(piece, (-inner, rails[0] - 0.09, slip_top, inner), TARRED, **look)
-    add_planks(piece, (rails[1] + 0.09, inner, slip_top, inner), TARRED, **look)
+    look = {"along_x": True, "width": (0.4, 0.52), "length": (2.6, 4.6), "gap": 0.016}
+    add_bed(piece, [(-5.99, 5.99, -5.99, 5.99)], color=(0.10, 0.10, 0.13))
+    lay_boards(piece, (-inner, inner, -inner, slip_top), TARRED, **look)
+    lay_boards(piece, (-inner, rails[0] - 0.09, slip_top, inner), TARRED, **look)
+    lay_boards(piece, (rails[1] + 0.09, inner, slip_top, inner), TARRED, **look)
     # Between the rails, sleepers rubbed pale by keels.
-    add_planks(piece, (rails[0] + 0.09, rails[1] - 0.09, slip_top, inner), ((0.57, 0.57, 0.58), (0.60, 0.59, 0.59)), **{**look, "length": (5, 6)})
+    lay_boards(piece, (rails[0] + 0.09, rails[1] - 0.09, slip_top, inner), ((0.62, 0.58, 0.54), (0.66, 0.61, 0.56)), **{**look, "length": (5, 6)})
     for x in rails:
-        piece.add(open_below(box(0.07, 0.05, inner - slip_top, chamfer=0.012)), (0.56, 0.58, 0.60), at=(x, -0.012, (slip_top + inner) / 2), vary=0.02)
+        # Worn bright by the wheels.
+        add_thick(piece, x, (slip_top + inner) / 2, 0.06, inner - slip_top, (0.66, 0.69, 0.72), 0.02, surface="metal")
         for z in steps(slip_top, inner, 1.4):
-            piece.add(open_below(box(0.17, 0.02, 0.12, chamfer=0.005)), (0.40, 0.36, 0.35), at=(x, 0.002, z))
-    piece.add(box(apart + 0.5, 0.05, 0.16), (0.60, 0.54, 0.38), at=(middle, 0.012, slip_top - 0.02))
+            add_thick(piece, x, z, 0.17, 0.12, (0.46, 0.36, 0.31), 0.012, surface="metal", tall=0.02)
+    add_thick(piece, middle, slip_top - 0.02, 0.16, apart + 0.5, (0.68, 0.58, 0.36), 0.037, along_x=True)
     add_overspray(piece, middle, 2.4, 5.0, 2.35, (0.70, 0.57, 0.50))
     # Tar, where it was poured into the seams last and where the bucket stood.
     add_paint(
@@ -696,17 +444,25 @@ def build_yard_deck():
             for x, z, rx, rz in ((-5.1, 4.9, 0.42, 0.34), (-4.5, 5.3, 0.16, 0.12), (-5.3, -0.6, 0.2, 0.42), (5.2, 4.2, 0.24, 0.3), (0.2, 5.3, 0.4, 0.16))
         ],
         FRESH_TAR,
-        vary=0.04,
+        y=ON_BOARDS,
     )
     # A few seams caulked anew.
     for z, start, end in ((3.55, -5.2, -2.6), (1.2, -5.6, -3.4), (4.6, -1.8, 1.4)):
-        add_paint(piece, worn_strip(rng, (start, z), (end, z), 0.05, wear=0.1, step=0.5), FRESH_TAR)
+        add_paint(piece, worn_strip(rng, (start, z), (end, z), 0.05, wear=0.1, step=0.5), FRESH_TAR, y=ON_BOARDS - 0.002)
     # A square of newer wood let in, and a hatch.
-    add_plate(piece, (-3.0, -2.0, 4.1, 4.9), (0.59, 0.58, 0.57), y=0.022, wear=False)
-    add_bolts(piece, [(x, 0.026, z) for x in (-2.9, -2.1) for z in (4.2, 4.8)], color=0x55504C, size=0.05)
+    for i in range(3):
+        add_thick(piece, -2.5 + piece.jitter(0.03), 4.23 + i * 0.27, 0.255, 1.0, ((0.66, 0.58, 0.47), (0.62, 0.54, 0.44), (0.69, 0.61, 0.50))[i], 0.026, along_x=True, tall=0.035)
+        lay_bolts(piece, [(x, 4.23 + i * 0.27) for x in (-2.9, -2.1)], (0.30, 0.28, 0.27), size=0.028, y=0.029)
+    # One that came up, in the corner where nobody walks, and one that lies ready for it.
+    add_sprung_board(piece, -4.75, 5.35, 0.4, 1.7, (0.44, 0.45, 0.51), 0.2, along_x=True, turn=0.03)
+    add_thick(piece, -4.5, 3.75, 0.24, 1.9, (0.68, 0.60, 0.48), 0.05, along_x=True, turn=0.35)
     add_hatch(piece, -5.0, 2.2, 0.8, 1.0, (0.52, 0.52, 0.54))
-    add_hull(piece, (0.27, 0.27, 0.30), (0.60, 0.44, 0.36), (0.52, 0.51, 0.51), trim_width=edge)
-    add_edge_bolts(piece, 0.16, 1.5, color=0x4E4A48)
+    trim = (0.52, 0.51, 0.51)
+    lay_rim(piece, edge, 0.03, trim, {"aged": True}, broken={"east": ((-1.9, -1.25),)})
+    add_sides(piece, ((-0.2, KEEL, 0.07, (0.27, 0.27, 0.30)), (-0.27, -0.37, 0.055, (0.60, 0.44, 0.36))), surface="wood")
+    lay_edge_bolts(piece, 0.16, 1.5)
+    for along in (-3.4, 3.3):
+        add_fender(piece, along, "east")
     for x, z, along_x in ((-5.84, 0.6, False), (-5.84, -4.4, False), (5.84, 1.0, False), (-3.6, 5.84, True), (0.6, 5.84, True)):
         add_cleat(piece, x, z, along_x)
     return piece
@@ -768,13 +524,6 @@ OIL = (0.25, 0.23, 0.27)
 MOSSY = (0.27, 0.33, 0.18)
 
 
-def to_line(at, start, end):
-    """How far a point is from a line between two others, seen from above."""
-    x, z = end[0] - start[0], end[1] - start[1]
-    t = min(1, max(0, ((at.x - start[0]) * x + (at.z - start[1]) * z) / (x * x + z * z)))
-    return math.hypot(at.x - start[0] - x * t, at.z - start[1] - z * t)
-
-
 def around(at, stall, inner, outer):
     """1 around a stall, and 0 further out."""
     away = math.hypot((at.x - stall[0]) / 1.15, at.z - stall[1])
@@ -815,13 +564,8 @@ def paint_market(piece, part, at, normal, color, middle):
     # Damp shows as a shine more than as a stain, or it turns to murk in the shade.
     old = mix(old, (0.32, 0.35, 0.33), 0.42 * dampness(at))
     old = mix(old, OIL, 0.6 * oil_on(at))
-    # Moss, in the seams first.
-    info = piece.infos[part].get("plank")
-    if info:
-        across, _ = to_plank(info, at)
-        in_seam = ramp(0.25, 0.5, abs(across) / info["width"])
-        grown = ramp(0.25, 0.75, around(at, PLANTS, 0.7, 2.3) + 0.45 * value_noise(at, 1.5, 60)) * (1 - 0.8 * trodden)
-        old = mix(old, MOSSY, grown * (0.2 + 0.55 * in_seam))
+    grown = ramp(0.25, 0.75, around(at, PLANTS, 0.7, 2.3) + 0.45 * value_noise(at, 1.5, 60)) * (1 - 0.8 * trodden)
+    old = mix(old, MOSSY, 0.38 * grown)
     return mix(color, tuple(c * shade for c in wear_edges(old, normal, 0.1)), wear(at))
 
 
@@ -829,75 +573,14 @@ def weather_market(piece, part, at, _normal):
     if piece.infos[part].get("still"):
         # Smooth as metal, but without its rust.
         return 0.0, 1.0
-    return ramp(0.2, 0.8, wear(at)), max(dampness(at), oil_on(at))
-
-
-def add_trodden_planks(piece, area, width, length, gap):
-    """As `add_planks`, along z, but worn: ends that were never straight, wider seams, and here and there a board that sank or was
-    let in later."""
-    rng = piece.random
-    left, right, top, bottom = area
-    side = left
-    while side < right - 0.02:
-        wide = rng.uniform(*width)
-        if right - side - wide < width[0] * 0.7:
-            wide = right - side
-        at = top
-        while at < bottom - 0.02:
-            long = rng.uniform(*length) * (rng.uniform(0.35, 1) if at == top else 1)
-            if bottom - at - long < 0.8:
-                long = bottom - at
-            add_trodden_board(piece, side + wide / 2, at + long / 2, wide - gap, long - gap, rng.choice(SCRUBBED))
-            at += long
-        side += wide
-
-
-def add_trodden_board(piece, x, z, width, length, color):
-    # Apart from the piece's own numbers, so that a board stays as it is when another changes.
-    rng = random.Random(f"{x:.2f} {z:.2f}")
-    near = wear(Vector((x, 0, z)))
-    board = keep_top(box(width - rng.uniform(0, 0.014) * near, 0.05, length, chamfer=0.01))
-    cut(board, 2, steps(-length / 2, length / 2, 0.24), anywhere)
-    cut(board, 0, [rng.uniform(-0.1, 0.1) * width], anywhere)
-    skews = [rng.uniform(-0.13, 0.13) for _ in range(2)]
-    short = [rng.uniform(0, 0.02) for _ in range(2)]
-    bend = rng.uniform(-0.006, 0.006)
-    for vert in board.verts:
-        end = 0 if vert.co.z < 0 else 1
-        if abs(vert.co.z) > length / 2 - 0.03:
-            way = 1 if end else -1
-            here = wear(Vector((x, 0, z + vert.co.z)))
-            inward = short[end] + abs(skews[end]) * width / 2 + skews[end] * vert.co.x
-            # The deck's own edge covers the last ones.
-            vert.co.z -= way * here * max(0, inward)
-        vert.co.x += bend * math.cos(math.pi * vert.co.z / length) * near
-    info = {"x": x, "z": z, "yaw": 0, "width": width, "length": length, "worn": 0.08, "grain": [(-width / 2, 1), (width / 2, 1)]}
-    tone = rng.choice(TRODDEN)
-    # One in six comes from another boat, and is much darker.
-    dark = 0.7 if rng.random() < 0.17 else rng.uniform(0.92, 1.1)
-    sunk = -0.006 * near if rng.random() < 0.25 else 0
-    piece.add(
-        board,
-        color,
-        at=(x, -0.025 + sunk + rng.uniform(-0.002, 0.002), z),
-        turn=(rng.uniform(-0.003, 0.003) * near, 0, rng.uniform(-0.012, 0.012) * near),
-        vary=0.025,
-        info={"plank": info, "trodden": tuple(c * dark for c in tone)},
-        surface="wood",
-    )
-    for end in (-1, 1):
-        at = Vector((x, 0, z + end * (length / 2 - 0.09)))
-        if wear(at) < 0.7 or abs(at.z) > 3.6:
-            continue
-        for across in (-0.27, 0.27):
-            nail = (x + across * width, 0.0035 + sunk, at.z + rng.uniform(-0.012, 0.012))
-            piece.add(disc(0.013, 0.013, 5, 0), (0.20, 0.17, 0.15), at=nail, vary=0.1, info={"lies": True})
+    # Calm, as people, loot and effects have to stand out from it.
+    return 0.55 * ramp(0.2, 0.8, wear(at)), max(dampness(at), oil_on(at))
 
 
 def add_litter(piece):
-    """What each trade drops: leaves and earth around the plants, screws and bits of wire around the parts."""
+    """What each trade drops: leaves and earth around the plants, oil around the parts."""
     rng = random.Random("litter")
-    for _ in range(14):
+    for _ in range(9):
         a, far = rng.uniform(0, math.tau), rng.uniform(0.9, 1.9)
         x, z = PLANTS[0] + math.cos(a) * far, PLANTS[1] + math.sin(a) * far * 1.2
         if abs(x) > 5.6 or z > 3.6:
@@ -905,58 +588,46 @@ def add_litter(piece):
         long, yaw = rng.uniform(0.05, 0.09), rng.uniform(0, math.tau)
         shape = [(0, -long), (long * 0.45, -long * 0.1), (0, long), (-long * 0.45, long * 0.1)]
         color = rng.choice(((0.36, 0.42, 0.20), (0.48, 0.38, 0.19), (0.42, 0.30, 0.17)))
-        add_paint(piece, [shape], color, y=0.008, vary=0.1, at=(x, z), turn=yaw, info={"lies": True})
-    for x, z, size in ((3.45, 0.75, 0.13), (3.6, 1.75, 0.17), (3.35, 2.3, 0.1)):
-        add_paint(piece, [blot(rng, x, z, size, size * 0.8, 7)], (0.27, 0.21, 0.16), y=0.007, info={"lies": True})
+        add_paint(piece, [shape], color, y=0.012, vary=0.1, at=(x, z), turn=yaw, info={"lies": True})
     # Oil has soaked in around its edges, and stands in the middle.
     for x, z, radius in OIL_SPOTS:
         still = flat([blot(rng, x, z, radius * 0.62, radius * 0.5, 9)])
-        piece.add(still, OIL, at=(0, 0.0065, 0), vary=0.05, info={"lies": True, "still": True}, surface="metal")
-    for x, z in ((1.75, 0.45), (2.3, 0.2), (0.95, -0.3), (3.2, 0.85)):
-        piece.add(disc(0.022, 0.022, 6, 0), (0.42, 0.40, 0.38), at=(x, 0.008, z), info={"lies": True})
+        piece.add(still, OIL, at=(0, 0.01, 0), vary=0.05, info={"lies": True, "still": True}, surface="metal")
 
 
 def build_market_deck():
     """The market, 12 x 8 m: pale planks, scrubbed every morning, with the corners of the stalls' plots
     painted on them, and a game drawn in chalk."""
     piece = Deck("marketDeck", 12, 8, MARKET_PUDDLES)
-    rng = piece.random
+    # What little shade there is comes from the colours, as a board's few corners would spread it over all of it.
+    piece.occlusion = 0
     edge = 0.28
     left, right, top, bottom = -6 + edge, 6 - edge, -4 + edge, 4 - edge
-    add_bed(piece, [(left, right, top, bottom)], color=(0.25, 0.24, 0.23))
+    # Also under the rim, or the sea would show through its joints.
+    add_bed(piece, [(-5.99, 5.99, -3.99, 3.99)], color=(0.17, 0.16, 0.15))
     piece.paint = paint_market
     piece.weathering = weather_market
-    add_trodden_planks(piece, (left, right, top, bottom), width=(0.25, 0.31), length=(2.4, 4.4), gap=0.013)
+    lay_boards(piece, (left, right, top, bottom), SCRUBBED, width=(0.25, 0.31), length=(2.4, 4.4), gap=0.013, tones=TRODDEN)
     # Two iron straps that hold it together, flush with the wood.
     for x in (-2.02, 2.02):
-        piece.add(open_below(box(0.1, 0.014, bottom - top, chamfer=0.004)), (0.50, 0.53, 0.55), at=(x, 0.002, 0), vary=0.02, info={"lies": True}, surface="metal")
-        add_bolts(piece, [(x, 0.012, z) for z in steps(top, bottom, 0.8)], color=0x4A4C50, size=0.04)
+        lay_board(piece, x, 0, 0.1, bottom - top, (0.50, 0.53, 0.55), y=0.008, surface="metal")
+        lay_bolts(piece, [(x, z) for z in steps(top, bottom, 0.8)], (0.29, 0.30, 0.31), size=0.04, y=0.011)
     add_hopscotch(piece, -3.4, 0.7, 0.09)
     # Planks from somewhere else, still in their old paint.
     for x, z, long, color in ((-5.35, 2.5, 1.7, (0.38, 0.48, 0.50)), (0.9, 3.0, 1.2, (0.48, 0.40, 0.40)), (3.0, -2.9, 1.4, (0.38, 0.48, 0.50))):
-        piece.add(open_below(box(0.27, 0.02, long, chamfer=0.006)), color, at=(x, 0.002, z), vary=0.02, info={"lies": True}, surface="wood")
-        add_bolts(piece, [(x + dx, 0.014, z + dz * (long / 2 - 0.08)) for dx in (-0.08, 0.08) for dz in (-1, 1)], color=0x55504C, size=0.025)
+        lay_board(piece, x, z, 0.27, long, color, y=0.008)
+        lay_bolts(piece, [(x + dx, z + dz * (long / 2 - 0.08)) for dx in (-0.08, 0.08) for dz in (-1, 1)], (0.33, 0.31, 0.30), size=0.025, y=0.011)
     add_litter(piece)
     trim = (0.54, 0.51, 0.47)
-
-    def lay_trim(x, z, along_x):
-        """Of several beams, most of them in the south, as that side takes the most weather."""
-        if along_x:
-            cuts = (-6, -2.61, 0.94, 6) if z > 0 else (-6, 1.3, 6)
-        else:
-            cuts = (-4 + edge, -0.6 if x < 0 else 1.9, 4 - edge)
-        for i, (start, end) in enumerate(zip(cuts, cuts[1:])):
-            long, middle = end - start - 0.02, (start + end) / 2
-            beam = box(long, 0.1, edge, chamfer=0.02)
-            cut(beam, 0, steps(-long / 2, long / 2, 0.3), anywhere)
-            side = (4 - edge / 2) if along_x else (6 - edge / 2)
-            at = (middle, 0, math.copysign(side, z)) if along_x else (math.copysign(side, x), 0, middle)
-            piece.add(beam, trim, at=(at[0], -0.02 - 0.006 * (i % 2), at[2]), turn=(0 if along_x else math.pi / 2, 0, 0), vary=0.03, info={"trodden": (0.42, 0.37, 0.32)}, surface="wood")
-
-    add_hull(piece, (0.36, 0.54, 0.55), (0.70, 0.66, 0.58), trim, trim_width=edge, lay_trim=lay_trim)
-    add_edge_bolts(piece, 0.14, 1.5, color=0x5A5652)
+    # Most of the beams are in the south, as that side takes the most weather.
+    cuts = {"south": (-2.61, 0.94), "north": (1.3,), "west": (-0.6,), "east": (1.9,)}
+    lay_rim(piece, edge, 0.03, trim, {"trodden": (0.42, 0.37, 0.32)}, cuts, broken={"east": ((-2.9, -2.35),)})
+    add_sides(piece, ((-0.2, KEEL, 0.07, (0.36, 0.54, 0.55)), (-0.27, -0.37, 0.055, (0.70, 0.66, 0.58))))
+    for along in (3.1, 4.7):
+        add_fender(piece, along)
     for x, z, along_x in ((-5.86, -1.6, False), (5.86, 1.0, False), (-3.4, 3.86, True), (1.8, 3.86, True)):
         add_cleat(piece, x, z, along_x)
+    lay_edge_bolts(piece, 0.14, 1.5)
     return piece
 
 
@@ -985,25 +656,38 @@ def add_door(piece, x, z, turn, color, number=None):
         put(flat(stencil(piece.random, number, 0.17)), CREAM, 0, 0.0268, -0.955 + 0.03)
 
 
+# Between the three cabins, the fire and the way in from the square, which is in the north-east.
+HOME_AGE = Age(
+    ways=(((6, -3.0), (0.6, -0.9)), ((0.6, -0.9), (-2.4, -0.2)), ((0.9, -0.6), (1.1, 1.9)), ((1.1, 1.9), (3.6, 1.2)), ((-1.8, 1.9), (0.4, 3.2))),
+    bare=(0.74, 0.67, 0.58),
+    rub=0.5,
+    reach=0.85,
+    shores={"south": 0.6, "west": 0.4},
+    # Soot around the fire, and what was spilled on the way to it.
+    stains=((-0.4, 2.4, 0.95, (0.24, 0.20, 0.18), 0.62), (0.75, 1.6, 0.35, (0.42, 0.30, 0.22), 0.45), (-2.7, 1.9, 0.4, (0.36, 0.42, 0.42), 0.45)),
+    rust=0.55,
+)
+
+
 def build_home_deck():
     """Home, 12 x 9 m: a floor of whatever there was. Planks of three boats, plates of a fourth, and two
     doors."""
     piece = Deck("homeDeck", 12, 9, HOME_PUDDLES)
-    rng = piece.random
+    let_age(piece, HOME_AGE)
     edge = 0.3
     left, right, top, bottom = -6 + edge, 6 - edge, -4.5 + edge, 4.5 - edge
-    add_bed(piece, [(left, right, top, bottom)], color=(0.17, 0.16, 0.16))
+    add_bed(piece, [(-5.99, 5.99, -4.49, 4.49)], color=(0.13, 0.12, 0.12))
     greyed = ((0.57, 0.56, 0.55), (0.55, 0.54, 0.53), (0.59, 0.57, 0.55))
-    honey = ((0.60, 0.54, 0.47), (0.58, 0.52, 0.46), (0.62, 0.55, 0.48))
-    washed = ((0.52, 0.60, 0.64), (0.55, 0.62, 0.65), (0.50, 0.58, 0.62))
+    honey = ((0.66, 0.54, 0.40), (0.63, 0.51, 0.38), (0.69, 0.57, 0.42))
+    washed = ((0.48, 0.61, 0.68), (0.52, 0.64, 0.69), (0.46, 0.59, 0.66))
     dusky = ((0.51, 0.49, 0.50), (0.53, 0.51, 0.51), (0.49, 0.47, 0.49))
-    quiet = {"vary": 0.03, "worn": 0.1}
-    add_planks(piece, (left, -1.9, top, -0.6), greyed, width=(0.3, 0.38), **quiet)
-    add_planks(piece, (1.3, right, top, -1.0), honey, width=(0.32, 0.4), along_x=True, **quiet)
-    add_planks(piece, (left, -2.9, -0.6, bottom), washed, width=(0.34, 0.42), along_x=True, **quiet)
-    add_planks(piece, (-2.9, 1.3, 1.55, bottom), honey, width=(0.26, 0.32), **quiet)
-    add_planks(piece, (3.4, right, -1.0, 1.4), dusky, width=(0.3, 0.36), **quiet)
-    add_planks(piece, (1.3, 3.4, 2.42, bottom), greyed, width=(0.3, 0.4), along_x=True, **quiet)
+    quiet = {"length": (2.2, 4.2), "gap": 0.014}
+    lay_boards(piece, (left, -1.9, top, -0.6), greyed, width=(0.3, 0.38), **quiet)
+    lay_boards(piece, (1.3, right, top, -1.0), honey, width=(0.32, 0.4), along_x=True, **quiet)
+    lay_boards(piece, (left, -2.9, -0.6, bottom), washed, width=(0.34, 0.42), along_x=True, **quiet)
+    lay_boards(piece, (-2.9, 1.3, 1.55, bottom), honey, width=(0.26, 0.32), **quiet)
+    lay_boards(piece, (3.4, right, -1.0, 1.4), dusky, width=(0.3, 0.36), **quiet)
+    lay_boards(piece, (1.3, 3.4, 2.42, bottom), greyed, width=(0.3, 0.4), along_x=True, **quiet)
     # Plates, with a frame of rivets.
     for area, color in (
         ((-1.9, 1.3, top, -1.2), (0.49, 0.63, 0.63)),
@@ -1011,24 +695,30 @@ def build_home_deck():
         ((1.3, 3.4, -1.0, 1.4), (0.50, 0.60, 0.69)),
         ((3.4, right, 1.4, bottom), (0.56, 0.58, 0.59)),
     ):
-        add_plate(piece, area, color, y=0.004, vary=0.02)
+        lay_plate(piece, area, color, y=0.004)
         x0, x1, z0, z1 = area
-        spots = [(x, 0.009, z) for x in (x0 + 0.1, x1 - 0.1) for z in steps(z0 - 0.35, z1 + 0.35, 0.7)]
-        spots += [(x, 0.009, z) for z in (z0 + 0.1, z1 - 0.1) for x in steps(x0 + 0.1, x1 - 0.1, 0.7)]
-        add_bolts(piece, spots, color=0x5E5E5E, size=0.035)
-    add_seam_rust(piece, (-1.9, -1.2), (1.3, -1.2), 3)
-    add_seam_rust(piece, (3.4, 1.5), (3.4, 4.1), 3)
+        spots = [(x, z) for x in (x0 + 0.1, x1 - 0.1) for z in steps(z0 - 0.5, z1 + 0.5, 1.0)]
+        spots += [(x, z) for z in (z0 + 0.1, z1 - 0.1) for x in steps(x0 + 0.1, x1 - 0.1, 1.0)]
+        lay_bolts(piece, spots, (0.36, 0.35, 0.34), size=0.038, y=0.008)
     # The last one is a tread plate: rows of small bars, turned one way and the other.
     bars = []
-    for i, x in enumerate(steps(3.4, right, 0.26)):
-        for j, z in enumerate(steps(1.4, bottom, 0.26)):
+    for i, x in enumerate(steps(3.4, right, 0.36)):
+        for j, z in enumerate(steps(1.4, bottom, 0.36)):
             lean = 0.05 if (i + j) % 2 else -0.05
             bars.append([(x - 0.05, z - lean - 0.012), (x + 0.05, z + lean - 0.012), (x + 0.05, z + lean + 0.012), (x - 0.05, z - lean + 0.012)])
-    add_paint(piece, bars, (0.65, 0.66, 0.66), y=0.004 + PAINT)
+    mark_plates(piece, bars, (0.68, 0.70, 0.71), y=0.004 + PAINT)
+    # Sailcloth, nailed over whatever is wrong below, and a board that came up beside the washing.
+    lay_board(piece, 4.35, -2.95, 0.95, 1.25, (0.74, 0.66, 0.52), along_x=True, y=0.01, surface="canvas", info={"aged": True})
+    lay_bolts(piece, [(4.35 + dx, -2.95 + dz) for dx in (-0.55, 0, 0.55) for dz in (-0.4, 0.4)], (0.36, 0.33, 0.30), size=0.026, y=0.014)
+    add_sprung_board(piece, -5.0, 3.85, 0.32, 1.5, (0.46, 0.57, 0.63), 0.18, along_x=True, turn=math.pi)
     add_door(piece, -2.4, 0.47, 0.0, (0.40, 0.53, 0.63), "7")
     add_door(piece, 2.35, 1.91, math.pi / 2, (0.64, 0.51, 0.53))
-    add_hull(piece, (0.60, 0.50, 0.34), (0.66, 0.65, 0.60), (0.52, 0.52, 0.54), trim_width=edge)
-    add_edge_bolts(piece, 0.15, 1.5, color=0x5A5652)
+    trim = (0.55, 0.52, 0.50)
+    lay_rim(piece, edge, 0.03, trim, {"aged": True}, broken={"south": ((3.9, 4.6),)})
+    add_sides(piece, ((-0.2, KEEL, 0.07, (0.66, 0.52, 0.30)), (-0.27, -0.37, 0.055, (0.72, 0.68, 0.60))), surface="wood")
+    lay_edge_bolts(piece, 0.15, 1.5)
+    for along, color in ((-4.6, (0.25, 0.26, 0.30)), (2.2, (0.62, 0.34, 0.27)), (3.2, (0.25, 0.26, 0.30))):
+        add_fender(piece, along, color=color)
     for x, z, along_x in ((-5.85, 1.6, False), (5.85, -2.0, False), (-3.2, 4.35, True), (3.6, 4.35, True)):
         add_cleat(piece, x, z, along_x)
     return piece
@@ -1041,6 +731,21 @@ TIMBER = (0.56, 0.54, 0.52)
 STEEL = (0.46, 0.52, 0.57)
 BLOOM = (0.20, 0.52, 0.40)
 BLOOM_LIGHT = 0x6CE0A8
+
+
+SEAM_BOARDS = ((0.66, 0.58, 0.47), (0.57, 0.49, 0.41), (0.70, 0.63, 0.51), (0.55, 0.60, 0.60))
+SEAM_STEEL = ((0.42, 0.51, 0.58), (0.52, 0.56, 0.56), (0.36, 0.47, 0.57), (0.58, 0.49, 0.37))
+
+
+def start_seam(name, width, depth):
+    """A strip between decks, which everybody walks over all day, from one end to the other."""
+    piece = Deck(name, width, depth)
+    age = Age(ways=(((0, -depth), (0, depth)),), bare=(0.74, 0.67, 0.57), rub=0.3, reach=0.6, rust=0.7)
+    let_age(piece, age)
+    # Nothing ends at its edges, so it is no dirtier there.
+    piece.to_edge = lambda _at: 9
+    piece.wet = wet_deck_edge
+    return piece
 
 
 def add_seam(piece, half, pick):
@@ -1057,79 +762,89 @@ def add_seam(piece, half, pick):
         wide, middle = rng.uniform(1.35, 1.7), z + long / 2
         x = piece.jitter(0.07)
         if kind == "steel":
-            color = rng.choice(((0.42, 0.48, 0.53), (0.50, 0.53, 0.53), (0.36, 0.44, 0.52), (0.52, 0.47, 0.40)))
-            piece.add(open_below(box(wide, 0.05, long - 0.03, chamfer=0.014)), color, at=(x, 0.045, middle), vary=0.03)
-            along = steps(z + 0.14, z + long - 0.14, 0.55)
-            add_bolts(piece, [(x + side * (wide / 2 - 0.1), 0.072, at) for side in (-1, 1) for at in along], color=0x5E5A54, size=0.045)
+            add_thick(piece, x, middle, wide, long - 0.03, rng.choice(SEAM_STEEL), 0.07, surface="metal")
+            along = steps(z + 0.14, z + long - 0.14, 0.7)
+            lay_bolts(piece, [(x + side * (wide / 2 - 0.1), at) for side in (-1, 1) for at in along], (0.36, 0.34, 0.32), size=0.045, y=0.0735)
         else:
             count = max(3, round(long / 0.27))
             for i in range(count):
                 deep = long / count
-                color = rng.choice(((0.60, 0.56, 0.50), (0.54, 0.50, 0.46), (0.64, 0.60, 0.53)))
-                piece.add(open_below(box(wide - rng.uniform(0, 0.16), 0.05, deep - 0.02, chamfer=0.01)), color, at=(x + piece.jitter(0.04), 0.045, z + (i + 0.5) * deep), turn=(piece.jitter(0.015), 0, 0), vary=0.04)
+                at = z + (i + 0.5) * deep
+                add_thick(piece, x + piece.jitter(0.05), at, deep - 0.02, wide - rng.uniform(0, 0.22), rng.choice(SEAM_BOARDS), 0.07 + piece.jitter(0.004), along_x=True, turn=piece.jitter(0.025))
         z += long
+
+
+def add_tie(piece, z, y=0.075):
+    """Rope that holds two decks together, around a staple on each and wound tight in the middle."""
+    for side in (-1, 1):
+        for dz in (-0.09, 0.09):
+            piece.add(line([(side * 0.86, 0.0, z + dz), (side * 0.86, 0.07, z + dz * 0.8)], 0.018, 5), (0.40, 0.38, 0.38), surface="metal")
+        piece.add(line([(side * 0.86, 0.07, z - 0.1), (side * 0.86, 0.075, z + 0.1)], 0.018, 5), (0.40, 0.38, 0.38), surface="metal")
+    for i in range(3):
+        end = (i - 1) * 0.045
+        points = [(-0.89, 0.05, z + end), (-0.72, y + 0.012, z + end), (-0.2, y + 0.014, z + end * 0.45), (0.2, y + 0.014, z - end * 0.45), (0.72, y + 0.012, z - end), (0.89, 0.05, z - end)]
+        piece.add(line(points, 0.019, 5), ROPE, vary=0.06, surface="canvas", smooth=True)
+    for x in (-0.09, -0.045, 0.0, 0.045, 0.09):
+        piece.add(line([(x, y - 0.012, z - 0.075), (x + 0.01, y + 0.036, z - 0.03), (x + 0.012, y + 0.036, z + 0.03), (x + 0.02, y - 0.012, z + 0.075)], 0.019, 5), ROPE, vary=0.08, surface="canvas", smooth=True)
 
 
 def build_long_seam():
     """What joins two decks along 11 m, 1.6 m wide, flat enough to walk over without noticing."""
-    piece = Piece("longSeam", ground=None)
-    piece.wet = wet_deck_edge
+    piece = start_seam("longSeam", 1.6, 11)
     add_seam(piece, 5.5, ("steel", "boards"))
+    for z in (-3.9, 2.35):
+        add_tie(piece, z)
     return piece
 
 
 def build_short_seam():
     """As the long one, along 4 m."""
-    piece = Piece("shortSeam", ground=None)
-    piece.wet = wet_deck_edge
+    piece = start_seam("shortSeam", 1.6, 4)
     add_seam(piece, 2, ("steel", "boards"))
+    add_tie(piece, 0.7)
     return piece
 
 
 def build_seam_patch():
     """Boards over the corner where three decks meet, 1.4 m long."""
-    piece = Piece("seamPatch", ground=None)
-    piece.wet = wet_deck_edge
+    piece = start_seam("seamPatch", 2.1, 1.4)
     # Above the seams whose ends it covers.
     for i in range(5):
-        color = piece.random.choice(((0.60, 0.56, 0.50), (0.54, 0.50, 0.46), (0.64, 0.60, 0.53)))
-        at = (piece.jitter(0.05), 0.075, (i - 2) * 0.29)
-        piece.add(open_below(box(2.1 - piece.random.uniform(0, 0.2), 0.06, 0.27, chamfer=0.01)), color, at=at, turn=(piece.jitter(0.02), 0, 0), vary=0.04)
+        color = SEAM_BOARDS[(i * 2) % 3]
+        wide = 2.1 - piece.random.uniform(0, 0.24)
+        add_thick(piece, piece.jitter(0.05), (i - 2) * 0.29, 0.27, wide, color, 0.105 + piece.jitter(0.003), along_x=True, turn=piece.jitter(0.03), tall=0.06)
+        lay_bolts(piece, [(side * (wide / 2 - 0.12), (i - 2) * 0.29 + piece.jitter(0.04)) for side in (-1, 1)], (0.28, 0.25, 0.23), size=0.02, y=0.112)
     return piece
 
 
 def build_plank_gangway():
     """Planks across the gap between two decks, 2.5 x 1.7 m, with rope to hold on to."""
-    piece = Piece("plankGangway", ground=None)
-    piece.wet = wet_deck_edge
+    piece = start_seam("plankGangway", 2.5, 1.7)
+    piece.age = Age(ways=(((-2, 0), (2, 0)),), bare=(0.76, 0.69, 0.58), rub=0.4, reach=0.6, rust=0.6)
     rng = piece.random
     half = 1.25
     for z in (-0.6, 0.6):
-        piece.add(box(2 * half, 0.1, 0.1), (0.42, 0.40, 0.39), at=(0, -0.03, z))
+        piece.add(box(2 * half, 0.1, 0.1, chamfer=0), (0.46, 0.38, 0.31), at=(0, -0.03, z), surface="wood")
     x = -half
     for i in range(9):
         wide = 2 * half / 9
-        color = rng.choice(((0.60, 0.58, 0.55), (0.57, 0.55, 0.53), (0.62, 0.59, 0.55)))
+        color = rng.choice(((0.64, 0.57, 0.47), (0.60, 0.53, 0.44), (0.67, 0.60, 0.49)))
         if i == 5:
-            color = (0.50, 0.62, 0.64)
-        piece.add(
-            box(wide - 0.018, 0.045, 1.7 - rng.uniform(0, 0.09), chamfer=0.01),
-            color,
-            at=(x + wide / 2, 0.045 + piece.jitter(0.004), piece.jitter(0.03)),
-            turn=(piece.jitter(0.012), 0, 0),
-            vary=0.03,
-        )
-        for z in (-0.6, 0.6):
-            nail = disc(0.014, 0.014, 4, 0.073)
-            piece.add(nail, 0x4A4644, at=(x + wide / 2, 0, z), vary=0)
+            color = (0.44, 0.63, 0.67)
+        long = 1.7 - rng.uniform(0, 0.16)
+        middle = x + wide / 2
+        add_thick(piece, middle, piece.jitter(0.04), wide - 0.02, long, color, 0.068 + piece.jitter(0.004), turn=piece.jitter(0.02), tall=0.045)
+        lay_bolts(piece, [(middle, z) for z in (-0.6, 0.6)], (0.28, 0.25, 0.23), size=0.017, y=0.0755)
         x += wide
     for z in (-0.78, 0.78):
         tops = []
         for x in (-half + 0.12, half - 0.12):
-            piece.add(cylinder(0.042, 0.036, 0.82, 6), TIMBER, at=(x, 0.44, z), turn=(0, 0, piece.jitter(0.06)))
-            piece.add(ring(0.05, 0.02, 6, 4), ROPE, at=(x, 0.76, z))
-            tops.append((x, 0.76, z))
-        piece.add(line(sag(*tops, 0.15), 0.022), 0xA09272, vary=0.03)
+            top = (x + piece.jitter(0.03), 0.86, z + piece.jitter(0.02))
+            piece.add(crooked(piece, (x, 0.02, z), top, 0.042, 0.012, sides=7), (0.50, 0.42, 0.33), surface="wood", smooth=True)
+            add_lashing(piece, (top[0], 0.76, top[2]), 0.05, 3)
+            add_lashing(piece, (x, 0.12, z), 0.054, 2)
+            tops.append((top[0], 0.76, top[2]))
+        piece.add(line(sag(*tops, 0.17), 0.02, 5), ROPE, vary=0.03, surface="canvas", smooth=True)
     return piece
 
 
@@ -1198,22 +913,6 @@ def build_mooring_ropes():
         for x, y, z in (start, end):
             add_cleat(piece, x, z, along_x=False, y=0.0)
             piece.add(ring(0.13, 0.026, 8, 3), color, at=(x + math.copysign(0.24, x), 0.026, z + 0.05))
-    return piece
-
-
-def build_low_rail():
-    """A steel rail along a deck's edge, 3 m long and half a metre high. Something once leaned on it."""
-    piece = Piece("lowRail")
-    piece.metal = 0.3
-    paint = (0.70, 0.71, 0.67)
-    for x in (-1.42, 0.0, 1.42):
-        piece.add(box(0.16, 0.025, 0.12, chamfer=0.006), 0x5A6068, at=(x, 0.012, 0))
-        piece.add(cylinder(0.03, 0.03, 0.52, 6), paint, at=(x, 0.27, 0), turn=(0, 0.06 if x == 0 else 0, 0), vary=0.02)
-    bent = [(-1.5, 0.53, 0), (-0.3, 0.53, 0), (0.35, 0.5, 0.05), (0.8, 0.49, 0.06), (1.2, 0.53, 0.01), (1.5, 0.53, 0)]
-    piece.add(line(bent, 0.034, 6), paint, vary=0)
-    piece.add(line([(-1.42, 0.28, 0), (1.42, 0.28, 0)], 0.022, 5), paint, vary=0.03)
-    for x, wide in ((-0.95, 0.16), (0.55, 0.24), (1.3, 0.1)):
-        piece.add(cylinder(0.037, 0.037, wide, 6, chamfer=0), RUSTED, at=(x, 0.53 - (0.035 if x == 0.55 else 0), 0.05 if x == 0.55 else 0), turn=(0, 0, math.pi / 2))
     return piece
 
 
@@ -1417,35 +1116,6 @@ def build_light_buoy():
     add(cylinder(0.17, 0.04, 0.1, 8), red, (0, 0.85, 0))
     piece.mark("light", (0, 0.68, 0))
     add_bloom(piece, ((0.55, 0.3, 0.26), (0.2, 0.62, 0.2), (-0.55, 0.35, 0.18)), ((0.55, 0.32, 0.1),))
-    return piece
-
-
-def build_floating_crate():
-    """A crate that somebody lost, afloat on one corner, 1 m wide, with a bottle that rides along."""
-    piece = Piece("floatingCrate", ground=None)
-    bob = Sway((0, -1.0, 0), 0.04, 0.5)
-    lean = (0.5, 0.16, -0.22)
-    wood = (0.62, 0.56, 0.48)
-    piece.add(box(0.8, 0.62, 0.7), (0.46, 0.42, 0.38), at=(0, -0.52, 0), turn=lean, sway=bob)
-    turn = Matrix.Rotation(lean[0], 3, "Y") @ Matrix.Rotation(lean[1], 3, "X") @ Matrix.Rotation(lean[2], 3, "Z")
-
-    def put(shape, color, at, vary=0.05):
-        piece.add(shape, color, at=Vector((0, -0.52, 0)) + turn @ Vector(at), turn=lean, vary=vary, sway=bob)
-
-    for i in range(4):
-        slat = open_below(box(0.18, 0.035, 0.72, chamfer=0.008))
-        cut(slat, 2, (-0.2, 0.2), anywhere)
-        put(slat, wood, (-0.3 + i * 0.2, 0.325, 0))
-    for z in (-0.3, 0.3):
-        put(box(0.84, 0.03, 0.09, chamfer=0.008), (0.68, 0.62, 0.53), (0, 0.355, z))
-    for i in range(3):
-        put(box(0.8, 0.17, 0.03, chamfer=0), wood, (0, 0.2 - i * 0.2, 0.36))
-        for x in (-0.41, 0.41):
-            put(box(0.03, 0.17, 0.7, chamfer=0), wood, (x, 0.2 - i * 0.2, 0))
-    put(flat(stencil(piece.random, "7", 0.26)), (0.40, 0.48, 0.54), (0.0, 0.345, 0.02), vary=0)
-    piece.add(cylinder(0.055, 0.055, 0.24, 7), (0.42, 0.58, 0.46), at=(0.85, -0.42, 0.35), turn=(0.6, 0.2, 1.25), sway=bob)
-    piece.add(cylinder(0.05, 0.022, 0.12, 7, chamfer=0), (0.42, 0.58, 0.46), at=(0.72, -0.37, 0.43), turn=(0.6, 0.2, 1.25), sway=bob)
-    add_bloom(piece, ((-0.55, 0.35, 0.22), (-0.35, 0.55, 0.16)), ((-0.5, 0.38, 0.08),))
     return piece
 
 
@@ -1752,11 +1422,9 @@ PIECES = [
     build_tyre_fenders,
     build_boat_fenders,
     build_mooring_ropes,
-    build_low_rail,
     build_rope_rail,
     build_rowing_boat,
     build_light_buoy,
-    build_floating_crate,
     build_bloom_patch,
     build_bloom_fringe,
     build_water_ladder,

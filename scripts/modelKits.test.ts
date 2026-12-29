@@ -32,6 +32,16 @@ it('knows every surface that a kit uses, and has its pictures', () => {
             expect(existsSync(join(import.meta.dirname, '../public', file)), file).toBe(true);
 });
 
+// The game draws something plain in place of one that is covered all over, with no more than a warning.
+it('has a part without a surface in every piece of a kit', () => {
+    const covered = listModelFiles(content).filter((file) => {
+        const materials = listMaterials(file);
+        return materials.some((name) => SURFACES.some((surface) => surface === name));
+    });
+    expect(covered.length).toBeGreaterThan(5);
+    for (const file of covered) expect(listMaterials(file), file).toContain('painted');
+});
+
 // They are built apart from what stands around, and would lose those parts without a word.
 it('has no surfaces yet on walls and on what can be knocked over', () => {
     const walls = listModelFiles({ tilesets: content.tilesets });

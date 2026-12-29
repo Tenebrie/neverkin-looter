@@ -108,3 +108,20 @@ def lay_on(point, left, right, top, bottom, lift=0.012, skew=0.0):
         return (x, y + lift, z)
 
     return lying
+
+
+def recolour(garment, colors):
+    """The same garment in other colours, given in the order in which its own appear."""
+    panels, pegs, fold = garment
+    found = []
+    for *_, color, extra in panels:
+        for used in [color, *(band[2] for band in extra.get("bands", ()))]:
+            if used not in found:
+                found.append(used)
+    swap = {old: colors[min(i, len(colors) - 1)] for i, old in enumerate(found)}
+    changed = []
+    for shape, columns, rows, bend, color, extra in panels:
+        if "bands" in extra:
+            extra = {**extra, "bands": [(start, end, swap[band]) for start, end, band in extra["bands"]]}
+        changed.append((shape, columns, rows, bend, swap[color], extra))
+    return changed, pegs, fold

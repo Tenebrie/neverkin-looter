@@ -14,7 +14,7 @@ export interface ModelFile {
     /**
      * What of it is made of the shared surfaces, if anything, which isn't in `shape` either: with the same attributes but
      * `glow`, its own normals, its `uv` in metres, and `weathering`: which surface it is, how strongly that shows,
-     * from 0 to 1, and how damp it is.
+     * from 0 to 1, how damp it is, and the last of its edges. The first two are in `surface`, see `roundEdges`.
      */
     covered?: THREE.BufferGeometry;
     /**
@@ -124,13 +124,18 @@ function toCovered(found: THREE.BufferGeometry, surface: number): THREE.BufferGe
     shape.setAttribute('uv', read('uv', 2, 0));
     const strength = read('_strength', 1, 1);
     const damp = read('_damp', 1, 0);
-    const weathering = new Float32Array(strength.count * 3);
+    // Whatever says nothing about its edges is a metre away from any.
+    const edges = read('_edges', 3, 1);
+    const wetAndMetal = shape.getAttribute('surface');
+    const weathering = new Float32Array(strength.count * 4);
+    const packed = new Float32Array(strength.count * 4);
     for (let i = 0; i < strength.count; i++) {
-        weathering[i * 3] = surface;
-        weathering[i * 3 + 1] = strength.getX(i);
-        weathering[i * 3 + 2] = damp.getX(i);
+        weathering.set([surface, strength.getX(i), damp.getX(i), edges.getZ(i)], i * 4);
+        const wet = [wetAndMetal.getX(i), wetAndMetal.getY(i)] as const;
+        packed.set([...wet, edges.getX(i), edges.getY(i)], i * 4);
     }
-    shape.setAttribute('weathering', new THREE.BufferAttribute(weathering, 3));
+    shape.setAttribute('weathering', new THREE.BufferAttribute(weathering, 4));
+    shape.setAttribute('surface', new THREE.BufferAttribute(packed, 4));
     return shape;
 }
 

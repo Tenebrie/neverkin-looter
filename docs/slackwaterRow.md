@@ -100,8 +100,12 @@ whoever is close on every player's own screen, so the server knows nothing about
 - **What it is made of:** `piece.add(..., surface="wood")` covers a part in worn wood, `"metal"` in aged metal and `"canvas"`
   in sailcloth. The part keeps its colour. The grain runs along its longest side, so give it to a shape before that is turned. `smooth=True` rounds off
   gentle folds, for cloth. `piece.weathering` says for each place how strongly the surface shows and how damp it is, such as next to
-  the water, and `info={"lies": True}` keeps flat things from darkening what they lie on. The market, the tailor's barge, all
-  buildings and the city around use this. `wornShapes.py` has what stalls share: crooked poles, uneven boards and awnings that sag.
+  the water, and `info={"lies": True}` keeps flat things from darkening what they lie on. A piece needs at least one part without a
+  surface. `wornShapes.py` has what stalls share: crooked poles, uneven boards and awnings that sag.
+- **Floors are flat and calm,** so that people, loot and effects stand out. A board is one strip without sides, from `lay_boards` in
+  `deckShapes.py`, over dark ground that shows in the gaps. The game rounds off its edges in light, see `roundedEdges.ts`. Boards are cut only
+  where their colour would show a step. Real shapes go where a deck has a story and nobody fights over small things: a rim that broke, a
+  board that came up, ropes where decks are joined.
 - **Buildings** share `wornBuildings.py`. Walls, roofs and floors are a few large, flat faces, a floor's boards of two triangles each,
   and only the edges of what is large and in the light have a chamfer. `drop_unseen(piece, turns)`, called last, leaves out what no camera
   sees, for every way in which `town.ts` turns the piece. It keeps the backs and undersides that draw shadows, as the game's

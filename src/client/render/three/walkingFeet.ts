@@ -60,8 +60,8 @@ export interface Walk {
     /** How the hips are turned from where the body faces, and how far that is about to turn, both as `rotation.y`. */
     heading: number;
     coming: number;
-    /** Where feet belong while the body stands. */
-    places: readonly FootTarget[];
+    /** Where feet belong while the body stands, and how far the ankle of each has come up over toes that stay there. */
+    places: readonly (FootTarget & Pick<FootPose, 'roll'>)[];
     /** Where the middle between the hips is ahead of the middle of the body. */
     ahead: number;
     /** How far from under its hip a foot may be for a leg to reach it, before `Stand.size`. */
@@ -94,10 +94,22 @@ export function createWalkingFeet(
     }));
     /** How far each had rolled up as it left, and how high it is over the ground besides that. */
     const states = spots.map(() => ({ rolled: 0, above: 0 }));
-    const targets = spots.map(({ x, z }) => ({ x, z, yaw: 0, isLoose: false }));
+    const targets = spots.map(({ x, z }): Required<FootTarget> => ({
+        x,
+        z,
+        yaw: 0,
+        isLoose: false,
+        within: undefined,
+    }));
     const hips = spots.map(() => ({ x: 0, z: 0 }));
     const until: (number | undefined)[] = spots.map(() => undefined);
     const going = { x: 0, z: 0 };
+    /** Whether another foot is on its way, so that this one has to carry them, flat on the ground. */
+    const isLeftAlone = (index: number) => {
+        for (let other = 0; other < feet.length; other++)
+            if (other !== index && (footing.feet[other]?.done ?? 1) < 1) return true;
+        return false;
+    };
 
     return {
         feet: feet as readonly Readonly<WalkingFoot>[],
@@ -132,6 +144,7 @@ export function createWalkingFeet(
                 hip.x = ahead + Math.sin(heading) * side * width;
                 hip.z = Math.cos(heading) * side * width;
                 target.isLoose = place.isLoose ?? false;
+                target.within = strides ? undefined : place.within;
                 target.yaw = heading - side * TURNED_OUT;
                 const isItsTurn = strides && own >= carries;
                 until[index] = isItsTurn ? ((1 - own) * getStride(speed, size)) / speed : undefined;
@@ -160,14 +173,18 @@ export function createWalkingFeet(
                     // Flat for the first half of its time, and then the ankle comes up over toes that stay.
                     const share =
                         strides && until[index] === undefined ? (shares[index] ?? 0) / carries : 0;
-                    const wanted = ROLL.high * ramp(share, ROLL.from, 1) * ramp(speed, 0, 1.2);
+                    const resting = strides || isLeftAlone(index) ? 0 : (places[index]?.roll ?? 0);
+                    const wanted =
+                        resting + ROLL.high * ramp(share, ROLL.from, 1) * ramp(speed, 0, 1.2);
                     foot.roll += (wanted - foot.roll) * (1 - Math.exp(-step * DOWN));
                     foot.fold *= Math.exp(-step * DOWN);
                     // After a jump there may be some way left to the ground.
                     state.above *= Math.exp(-step * DOWN);
                     state.rolled = foot.roll;
                 } else {
-                    foot.roll = state.rolled * (1 - ramp(done, 0, 0.35));
+                    const resting = strides || isLeftAlone(index) ? 0 : (places[index]?.roll ?? 0);
+                    foot.roll =
+                        state.rolled * (1 - ramp(done, 0, 0.35)) + resting * ramp(done, 0.6, 1);
                     foot.fold =
                         ramp(done, FOLDS.from, FOLDS.all) *
                         (1 - ramp(done, FOLDS.opens, FOLDS.open)) *

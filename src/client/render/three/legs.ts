@@ -149,6 +149,8 @@ export interface FootTarget {
     isLoose?: boolean;
     /** How it is turned there against the body, as `rotation.y`. */
     yaw?: number;
+    /** How close to it is close enough, in metres before `size`, for someone who is particular about where it stands. */
+    within?: number | undefined;
 }
 
 /** What feet do that walk by a gait, rather than only when they have to. */
@@ -220,7 +222,9 @@ export function createFooting(
     );
 
     /** Whether a move wants a foot somewhere else than at rest. */
-    const isAsked = (index: number, { x, z }: FootTarget) => {
+    const isAsked = (index: number, { x, z, within }: FootTarget) => {
+        // Whoever is particular about it is in no hurry.
+        if (within !== undefined) return false;
         const spot = spots[index] ?? NOWHERE_ELSE;
         return Math.hypot(x - spot.x, z - spot.z) > 0.05;
     };
@@ -398,7 +402,7 @@ export function createFooting(
                 foot.away = Math.hypot(goal.x - foot.x, goal.z - foot.z) / size;
                 const { apart, least } = getRoom(index, foot);
                 foot.need = Math.max(
-                    foot.away / tooFar,
+                    foot.away / (target.within ?? tooFar),
                     Math.abs(wrap(foot.yaw - turn - (target.yaw ?? 0))) / (limits.turn * NEARLY),
                     Math.hypot(foot.x - toX, foot.z - toZ) / (most * NEARLY_OUT),
                     // In a stride, the other foot goes around it anyway, and whoever is where they belong is fine.

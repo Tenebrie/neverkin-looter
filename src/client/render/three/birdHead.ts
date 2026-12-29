@@ -45,18 +45,6 @@ const HEAD = createSkin(
     14,
 );
 /** Where the chest runs into the neck, measured from the hips. The rest of that is in `birdNeck.ts`. */
-const THROAT = createSkin(
-    [
-        [0.4, 0, 0.1, 0.082, 0.122],
-        [0.47, 0, 0.098, 0.084, 0.134],
-        [0.53, -0.002, 0.088, 0.074, 0.116],
-        [0.58, -0.014, 0.068, 0.058, 0.086],
-        [0.61, -0.024, 0.046, 0.042, 0.05],
-    ],
-    12,
-);
-
-/** What of that comes out of whatever she wears. */
 const COLLAR = createSkin(
     [
         [0.5, 0, 0.07, 0.06, 0.09],
@@ -564,48 +552,13 @@ export function createHead(plumage: Plumage): THREE.BufferGeometry {
     ]);
 }
 
-/** Where it widens into the chest, with feathers that lie over whatever is worn below them. */
-export function createBib({ pale, nape, face }: Plumage): {
-    skin: THREE.BufferGeometry;
-    feathers: readonly THREE.BufferGeometry[];
-} {
+/** What closes the chest around the neck, under its feathers. */
+export function createCollar({ pale, nape }: Plumage): THREE.BufferGeometry {
     const paintNeck: Paint = (_corner, normal, middle) =>
         paint
             .copy(Math.abs(Math.atan2(middle.z, middle.x)) > 1.75 ? nape : pale)
             .multiplyScalar(1 - 0.3 * ramp(normal.y, 0, -0.9));
-    /** Around from the front, where it begins, where it ends, how wide it is and how far its tip stands off. */
-    const places: readonly (readonly [number, number, number, number, number])[] = [
-        [0, 0.585, 0.425, 0.042, 0.03],
-        [0.42, 0.6, 0.44, 0.044, 0.028],
-        [0.85, 0.6, 0.462, 0.046, 0.024],
-        [1.3, 0.6, 0.485, 0.046, 0.022],
-        [1.8, 0.605, 0.5, 0.048, 0.024],
-        [2.35, 0.605, 0.5, 0.048, 0.027],
-        [2.9, 0.605, 0.49, 0.048, 0.028],
-        [0.2, 0.605, 0.5, 0.034, 0.032],
-        [0.65, 0.605, 0.515, 0.036, 0.03],
-        [1.1, 0.605, 0.53, 0.036, 0.028],
-    ];
-    const plumes = places.flatMap(([around, from, to, width, off], index) =>
-        (around === 0 ? [1] : SIDES).map((side) => {
-            const root = THROAT.find(mirror([around, from], side), -0.005);
-            const tip = THROAT.find(mirror([around, to], side), off);
-            const out = root.out.clone().add(tip.out).normalize();
-            const middle = root.at.clone().lerp(tip.at, 0.38).addScaledVector(out, 0.004);
-            return createFeather({
-                spine: [root.at, middle, tip.at],
-                widths: [width * 0.4, width, 0],
-                out,
-                look: lookLike(
-                    around > 1.7 ? nape : pale,
-                    index * 2 + side,
-                    face.kind === 'streaked' && around > 0.4 ? face.streaks : undefined,
-                    0.86,
-                ),
-            });
-        }),
-    );
-    return { skin: paintShape(COLLAR.createShape(), paintNeck), feathers: plumes };
+    return paintShape(COLLAR.createShape(), paintNeck);
 }
 
 /** A thin band around the head that dips to a point on the brow, with a crescent in it. */

@@ -10,7 +10,9 @@ const SETTLE = 1.5;
 /** How much fits in from top to bottom, and how high the middle is, in metres. Deer have their heads higher up. */
 const PARTS = {
     whole: (isTall) => (isTall ? { tall: 3.8, middle: 1.6 } : { tall: 2.5, middle: 1.12 }),
+    outline: (isTall) => (isTall ? { tall: 4.2, middle: 1.75 } : { tall: 2.9, middle: 1.28 }),
     head: (isTall) => (isTall ? { tall: 1.1, middle: 2.6 } : { tall: 0.8, middle: 1.9 }),
+    chest: (isTall) => (isTall ? { tall: 1.2, middle: 2.1 } : { tall: 1, middle: 1.55 }),
     feet: () => ({ tall: 1, middle: 0.35 }),
 };
 /** From where: degrees from above, and around from straight ahead. */
@@ -25,8 +27,16 @@ const SHOTS = [
     { name: 'half turned', part: 'head', steep: 8, around: 48 },
     { name: 'profile', part: 'head', steep: 0, around: 90 },
     { name: 'nape', part: 'head', steep: 15, around: 150 },
+    { name: 'shoulders', part: 'chest', steep: 12, around: 25 },
+    { name: 'shoulders from behind', part: 'chest', steep: 25, around: 140 },
     { name: 'feet', part: 'feet', steep: 22, around: 50 },
+    { name: 'black front', part: 'outline', steep: 5, around: 10, isBlack: true },
+    { name: 'black side', part: 'outline', steep: 5, around: 90, isBlack: true },
+    { name: 'black from the game', part: 'outline', steep: 57, around: 40, isBlack: true },
 ];
+/** For shots in which only the outline can be seen. */
+const BLACK = new THREE.MeshBasicNodeMaterial({ color: 0x000000, side: THREE.DoubleSide });
+const LIGHT = new THREE.Color(0xe8e6df);
 
 const renderer = new THREE.WebGPURenderer({ antialias: true });
 renderer.setPixelRatio(1);
@@ -35,11 +45,24 @@ renderer.shadowMap.enabled = true;
 const { scene, look } = createMoveScene(3);
 const camera = new THREE.PerspectiveCamera(24, TILE.width / TILE.height, 0.1, 100);
 
+/** Draws the scene, or nothing but a body in it, solid black. */
+function draw(body, isBlack) {
+    const { background } = scene;
+    const others = scene.children.filter((one) => one !== body && one.visible);
+    if (isBlack) {
+        Object.assign(scene, { background: LIGHT, overrideMaterial: BLACK });
+        for (const one of others) one.visible = false;
+    }
+    renderer.render(scene, camera);
+    Object.assign(scene, { background, overrideMaterial: null });
+    for (const one of others) one.visible = true;
+}
+
 /** Returns a picture for each of the shots, with its name. */
 export async function drawBody({ body, weapon, wears = [] }) {
     await renderer.init();
     const pictures = [];
-    for (const { name, part, steep, around, isRunning } of SHOTS) {
+    for (const { name, part, steep, around, isRunning, isBlack } of SHOTS) {
         const { model, dispose } = createMovingBody(scene, body, weapon, undefined, wears);
         const position = { x: 0, y: 0 };
         for (let clock = 0; clock < SETTLE; clock += STEP) {
@@ -50,12 +73,13 @@ export async function drawBody({ body, weapon, wears = [] }) {
         const view = { steep, around: Math.PI / 2 - THREE.MathUtils.degToRad(around) };
         // Some hold their head ahead of them.
         const head = model.anchors?.head?.getWorldPosition(new THREE.Vector3());
-        const x = part === 'head' && head ? head.x : position.x;
+        const isHead = part === 'head' && head;
+        const at = isHead ? { x: head.x, z: head.z } : { x: position.x, z: position.y };
         const size = PARTS[part](isDeer(body));
         // Some hold it higher than others, and hats go above it.
-        if (part === 'head' && head) size.middle = head.y - 0.02;
-        look(camera, view, { x, z: position.y }, size);
-        renderer.render(scene, camera);
+        if (isHead) size.middle = head.y - 0.02;
+        look(camera, view, at, size);
+        draw(model.body, isBlack);
         pictures.push({ name, picture: renderer.domElement.toDataURL('image/jpeg', 0.93) });
         dispose();
     }

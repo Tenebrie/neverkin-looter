@@ -105,7 +105,7 @@ export function growTail(plumage: Plumage, pelvis: THREE.Object3D, material: THR
             long: TAIL.long,
             half: ROOT.wide + ((ROOT.end - ROOT.wide) * index) / (TAIL.parts - 1),
         })),
-        above: 0.03,
+        above: 0.036,
     });
     const wanted: ChainRest = HANGING.slice();
     /** Spots on each part near its edges, and where they are, for the wings to stay beside. */

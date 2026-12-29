@@ -116,7 +116,8 @@ function track(name: BodyName, way: string): FootSeen[][] {
 
 /** What legs allow, in metres and radians, and how far a foot is from its hip in a run. */
 const LIMITS: Record<BodyName, { askew: number; far: number; running: number }> = {
-    birdWarden: { askew: 0.82, far: 0.35, running: 0.56 },
+    // She stands with her weight on one leg, and the other one ahead.
+    birdWarden: { askew: 0.82, far: 0.42, running: 0.56 },
     witch: { askew: 0.98, far: 0.3, running: 0.68 },
     // Hooves look the same however they are turned, and go far ahead and back in a gallop.
     dryad: { askew: Infinity, far: 0.42, running: 1.02 },
@@ -132,7 +133,7 @@ const MOVES = { slid: 0.004, turned: 0.01 };
 describe.each(BODIES)('%s', (name) => {
     const start = track(name, 'turning a little now and then')[0] ?? [];
     /** How high an ankle is over the ground while its foot stands. */
-    const rest = Math.max(...start.map(({ low }) => low));
+    const rest = Math.min(...start.map(({ low }) => low));
     const limits = LIMITS[name];
     it.each(Object.keys(WAYS))('keeps legs as they can be while %s', (way) => {
         const frames = track(name, way);

@@ -3,7 +3,7 @@ import type { CreateShape } from './actorModels.ts';
 import { createArms, createSleeve } from './birdArms.ts';
 import { createFan, createPlumes, createQuills, createTucked, growCrest } from './birdCrest.ts';
 import { createGaze } from './birdGaze.ts';
-import { createBib, createCirclet, createHead, HAT_SEAT, HEAD_AT } from './birdHead.ts';
+import { createCirclet, createCollar, createHead, HAT_SEAT, HEAD_AT } from './birdHead.ts';
 import {
     BARE_FROM,
     createShank,
@@ -67,7 +67,7 @@ const HAWK: Plumage = {
 
 /** A head taller than a human, and narrower all over. */
 const HER_BUILD: PersonBuild = {
-    ...{ size: 1.24, shoulders: 0.72, waist: 0.72, hips: 0.72 },
+    ...{ size: 1.24, shoulders: 0.78, waist: 0.72, hips: 0.72 },
     ...{ belly: 0.95, depth: 0.76 },
 };
 /** A human's up to the shoulders. The neck has a way of its own, see `growNeck`. */
@@ -81,7 +81,6 @@ const createChest = (build: PersonBuild) =>
 function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
     const { pale, main, thighs, legs, hands, crest, jewel } = plumage;
     const paintScale = paintScales(legs);
-    const bib = createBib(plumage);
     return {
         build: HER_BUILD,
         skin: pale,
@@ -97,7 +96,6 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
                 upperArm: createSleeve(plumage, false),
                 lowerArm: createSleeve(plumage, true),
                 thigh: createThighFeathers(thighs),
-                chest: bib.feathers,
             },
             full: { thigh: createThigh(true) },
             posture: {
@@ -107,6 +105,12 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
                 lean: 0.3,
                 swing: 0.45,
                 handBehind: 0.24,
+                // The leg on the side of her weapon is ahead, as that of a fencer.
+                atEase: {
+                    ...{ carries: -1, over: 0.08, lower: 0.04 },
+                    ...{ hips: 0.12, shoulders: 0.18, proud: 0.12 },
+                    free: { ahead: 0.11, out: 0.11, heel: 0.08 },
+                },
                 foot: TALONS,
             },
             head: HEAD_AT,
@@ -119,7 +123,7 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
                 const bendNeck = growNeck(plumage, places, material);
                 const moveCrest = growCrest(crest, places.crest, material);
                 return (now) => {
-                    bendNeck();
+                    bendNeck(now.torso);
                     moveCrest(now);
                     tail.move(now);
                     moveWings(now);
@@ -136,7 +140,7 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
             lowerArm: (_corner, _normal, middle) => paint.copy(middle.y > 0.08 ? hands : main),
         },
         hair: {
-            chest: [bib.skin],
+            chest: [createCollar(plumage)],
             crest: jewel?.() ?? [],
             tuckedHair: createTucked(crest),
         },

@@ -133,6 +133,8 @@ export interface Growth {
     elbows: readonly [THREE.Vector3, THREE.Vector3];
     /** Points all over their clothes and their legs, from the pelvis, for a tail or wings to stay outside of. */
     clothes: readonly THREE.Vector3[];
+    /** All that is on the chest and on arms that hang down, in the space of the chest. Others once they dress. */
+    torso: readonly THREE.BufferGeometry[];
 }
 
 /** What someone does whose head is about to be held, see `Anatomy.createGaze`. */
@@ -180,6 +182,26 @@ export interface Posture {
     swing: number;
     /** How far above the hips a hand rests behind the back, where wings and a tail leave room for it. */
     handBehind: number;
+    atEase: AtEase;
+}
+
+/**
+ * How someone stands who has nothing to do: on one leg, with the other one bent and on its toes. Whatever they do next,
+ * they do from the posture that this adds to.
+ */
+export interface AtEase {
+    /** The leg that carries them: -1 for the left one, and 1 for the right one. */
+    carries: -1 | 1;
+    /** How far the hips are over towards that leg, and how much lower they are than otherwise. */
+    over: number;
+    lower: number;
+    /** How much higher the hip of that leg is than the other one, and the shoulder over it lower, both in radians. */
+    hips: number;
+    shoulders: number;
+    /** How much less the body leans ahead, in radians, which has the chest out. */
+    proud: number;
+    /** Where the foot of the other leg is, ahead of the middle and out from it, and how far its heel is up. */
+    free: { ahead: number; out: number; heel: number };
 }
 
 /** What sets another kind of person apart from a human, with whom they share hands, moves and clothes. */

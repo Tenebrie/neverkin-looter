@@ -1,4 +1,5 @@
-// Draws bodies close up, without the game: whole from all sides and from the game's camera, running, their head and their feet.
+// Draws bodies close up, without the game: whole from all sides and from the game's camera, running, their head and their
+// feet, and as black outlines.
 //   npm run bodies:sheet -- birdDancer,dancer --out logs/bodies.png [--weapon sword]
 //   npm run bodies:sheet -- birdWarden --wears longCoat+starSkirt,gown --only side,running
 // Bodies are names of models, such as witchMan, and weapons those in WEAPON_NAMES of src/sim/models.ts. `--wears` takes

@@ -64,8 +64,8 @@ export interface PlainActorModel extends ActorModelBase {
         | 'footsteps';
     /** Held out wide. */
     arms?: boolean;
-    /** Of a bird: those of a raptor, whose colour fills them, instead of those that look like a human's. */
-    eyes?: 'raptor';
+    /** Of a bird: those that look like a human's, instead of those of a raptor, whose colour fills them. */
+    eyes?: 'lifelike';
 }
 
 /**

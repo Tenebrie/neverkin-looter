@@ -33,7 +33,7 @@ export interface Plumage {
     /** The skin around the eyes, and the eyes themselves. */
     lids: THREE.Color;
     iris: THREE.Color;
-    /** What fills those of a raptor, for whoever has them instead, see `BirdEyes`. */
+    /** What fills those of a raptor, see `BirdEyes`. */
     raptorIris: THREE.Color;
     face: FaceMarkings;
     /** Of the crown, and of the feathers at the back of the head. */

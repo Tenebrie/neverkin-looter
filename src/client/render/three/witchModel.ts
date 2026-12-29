@@ -27,34 +27,34 @@ const HER_BUILD = { size: 1.06, shoulders: 1, waist: 1, hips: 1, belly: 1 };
 const HIS_BUILD = { size: 1.12, shoulders: 1.17, waist: 1.1, hips: 0.92, belly: 0.98 };
 const THEIR_BUILD = { size: 1.03, shoulders: 1.06, waist: 1.04, hips: 0.96, belly: 1 };
 
-/** Smaller than a deer's, with the outer corners up: a card player who has seen your hand. */
+/** Smaller than a deer's, level and wide open. */
 const HER_EYES: EyeCut = {
-    ...{ around: 0.42, y: 0.004, half: 0.033, top: 0.022, bottom: 0.016, tilt: 0.14 },
-    ...{ iris: 0.0165, rise: 0.001, pupil: 0.007, glint: 0.0055 },
-    lid: { inner: 0.62, outer: 0.76 },
-    line: 0.008,
+    ...{ around: 0.42, y: 0.004, half: 0.029, top: 0.025, bottom: 0.021, tilt: -0.03 },
+    ...{ iris: 0.021, rise: 0.001, glint: 0.007 },
+    lid: { inner: 1, outer: 0.84 },
+    line: 0.0045,
 };
 const HIS_EYES: EyeCut = {
     ...HER_EYES,
-    ...{ half: 0.031, top: 0.019, bottom: 0.014, tilt: 0.06, iris: 0.0155 },
-    lid: { inner: 0.5, outer: 0.66 },
+    ...{ half: 0.028, top: 0.022, bottom: 0.019, iris: 0.019 },
+    lid: { inner: 0.92, outer: 0.76 },
 };
 const THEIR_EYES: EyeCut = {
     ...HER_EYES,
-    ...{ half: 0.032, top: 0.024, bottom: 0.018, tilt: 0.08, iris: 0.0175 },
-    lid: { inner: 0.75, outer: 0.7 },
+    ...{ half: 0.03, top: 0.026, bottom: 0.022, iris: 0.022 },
+    lid: { inner: 1, outer: 0.8 },
 };
 const BROW: BrowCut = {
     points: [
-        [-0.03, 0.031],
-        [0.012, 0.044],
-        [0.044, 0.036],
+        [-0.024, 0.045],
+        [0.01, 0.05],
+        [0.04, 0.038],
     ],
-    thick: 0.011,
+    thick: 0.009,
 };
 const BROW_COLOR = color(0x4a2417);
 /** The Hexdealer's are green as felt, and the Warden's grey as a river. */
-export const HUMAN_IRIS = { hexdealer: color(0x6fae5c), warden: color(0x7fb0c4) };
+export const HUMAN_IRIS = { hexdealer: color(0x33241f), warden: color(0x2c2a33) };
 
 const createFace = (cut: EyeCut, iris: THREE.Color): THREE.BufferGeometry[] => [
     ...createEyes(getPersonFace(), cut, {

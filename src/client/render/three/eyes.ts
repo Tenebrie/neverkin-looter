@@ -3,7 +3,7 @@ import type { Spot, Surface } from './facetedSkin.ts';
 import { layOnSkin } from './facetedSkin.ts';
 
 // The eyes of everyone who has a face of few large planes: a dark almond, an iris in one colour that nearly fills it, one
-// small glint, and a heavy upper lid that says what they think of you. Every people gives its own measurements and colours.
+// small glint, and an upper lid that says what they think of you. Level ones that are wide open are friendly, and slanted ones creepy (the user). Every people gives its own measurements and colours.
 
 /** Where an eye is and how it is cut, all in metres except for angles. The left one mirrors the right one. */
 export interface EyeCut {
@@ -50,7 +50,7 @@ const LAYERS = {
 };
 /** Few corners, as on everything else. */
 const ACROSS = Array.from({ length: 5 }, (_, index) => index / 2 - 1);
-const CORNERS = { iris: 7, small: 5 };
+const CORNERS = { iris: 7, pupil: 5, glint: 4 };
 
 /** A spot around an eye: away from the nose, and up, on the slant that it has. */
 type Local = readonly [along: number, up: number];
@@ -84,7 +84,7 @@ export function createEyes(
         const part = Math.min(1, Math.max(-1, along / half));
         return [part * half, Math.min(getLid(part), Math.max(getBottom(part), up))];
     };
-    const createDisc = (radius: number, x: number, up: number, corners = CORNERS.small) =>
+    const createDisc = (radius: number, x: number, up: number, corners: number) =>
         Array.from({ length: corners }, (_, index) => {
             const angle = ((index + 0.5) / corners) * Math.PI * 2;
             return clampIn([x + Math.cos(angle) * radius, up + Math.sin(angle) * radius]);
@@ -128,9 +128,15 @@ export function createEyes(
         return [
             lay(almond, LAYERS.almond, colors.dark),
             lay(createDisc(iris, 0, rise, CORNERS.iris), LAYERS.iris, colors.iris),
-            ...(pupil ? [lay(createDisc(pupil, 0, rise), LAYERS.pupil, colors.dark)] : []),
+            ...(pupil
+                ? [lay(createDisc(pupil, 0, rise, CORNERS.pupil), LAYERS.pupil, colors.dark)]
+                : []),
             // The light comes from one side for both of them.
-            lay(createDisc(glint, side * iris * 0.36, rise + iris * 0.3), LAYERS.glint, GLINT),
+            lay(
+                createDisc(glint, side * iris * 0.36, rise + iris * 0.3, CORNERS.glint),
+                LAYERS.glint,
+                GLINT,
+            ),
             lay(cover, LAYERS.lid, colors.lid),
             lay(line, LAYERS.line, colors.dark),
         ];

@@ -30,7 +30,7 @@ const HIDE: Hide = {
 /** Plums in the dark. */
 export const DEER_WITCH_COLORS: EyeColors = {
     dark: color(0x140d16),
-    iris: color(0x5a3466),
+    iris: color(0x33203a),
     lid: color(0x8f6455),
 };
 

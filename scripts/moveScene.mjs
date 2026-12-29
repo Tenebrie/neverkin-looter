@@ -83,7 +83,7 @@ const listWorn = (name, index) =>
           )
         : [{ name, color: DYES[index % DYES.length] }];
 
-/** A body by the name of its model, such as `birdDancer`, or `birdDancer:raptor` for a bird with other eyes, with these weapons in hand, or none. `wears` are names of garments, hats and outfits. */
+/** A body by the name of its model, such as `birdDancer`, or `birdDancer:lifelike` for a bird with other eyes, with these weapons in hand, or none. `wears` are names of garments, hats and outfits. */
 export function createMovingBody(scene, body, weapon, offWeapon, wears = []) {
     const [name, eyes] = body.split(':');
     const source = { name, color: 0x6fca4f, height: isDeer(name) ? 3.1 : 2, ...(eyes && { eyes }) };

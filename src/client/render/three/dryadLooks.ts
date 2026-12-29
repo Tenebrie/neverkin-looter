@@ -220,21 +220,21 @@ function createLeaf(
 
 /** Those of a deer: large and dark, wide apart, and gentle. */
 export const DOE_EYES: EyeCut = {
-    ...{ around: 0.66, y: 0.008, half: 0.045, top: 0.036, bottom: 0.03, tilt: 0.12 },
-    ...{ iris: 0.032, rise: 0.001, glint: 0.011 },
-    lid: { inner: 0.86, outer: 0.72 },
-    line: 0.009,
+    ...{ around: 0.66, y: 0.008, half: 0.04, top: 0.038, bottom: 0.034, tilt: -0.05 },
+    ...{ iris: 0.036, rise: 0.001, glint: 0.012 },
+    lid: { inner: 1, outer: 0.84 },
+    line: 0.005,
 };
 /** Those of a stag are narrower. */
 export const STAG_EYES: EyeCut = {
     ...DOE_EYES,
-    ...{ half: 0.042, top: 0.03, bottom: 0.025, iris: 0.028, glint: 0.0095 },
-    lid: { inner: 0.6, outer: 0.72 },
-    line: 0.01,
+    ...{ half: 0.038, top: 0.033, bottom: 0.029, iris: 0.031, glint: 0.0105 },
+    lid: { inner: 0.9, outer: 0.76 },
+    line: 0.006,
 };
 export const FAWN_COLORS: EyeColors = {
     dark: new THREE.Color(0x17100e),
-    iris: new THREE.Color(0x6a3c20),
+    iris: new THREE.Color(0x35211a),
     lid: new THREE.Color(0x94694f),
 };
 

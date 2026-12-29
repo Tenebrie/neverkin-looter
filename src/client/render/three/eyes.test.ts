@@ -37,10 +37,7 @@ const FACES: readonly (readonly [model: ActorModel, iris: THREE.Color])[] = [
             ['birdHexdealer', GYRFALCON],
             ['birdWarden', HAWK],
         ] as const
-    ).map(
-        ([name, { raptorIris }]) =>
-            [{ name, color: 0xffffff, height: 2, eyes: 'raptor' }, raptorIris] as const,
-    ),
+    ).map(([name, { raptorIris }]) => [{ name, color: 0xffffff, height: 2 }, raptorIris] as const),
 ];
 
 function createFace(source: ActorModel, hat?: HatName) {
@@ -143,11 +140,16 @@ describe.each(FACES.map(([model, iris]) => ({ name: model.name, model, iris })))
 );
 
 it.each(['birdDancer', 'birdHexdealer', 'birdWarden'] as const)(
-    'leaves a %s the eyes that she has, unless her model says otherwise',
+    'gives a %s other eyes only if her model says so',
     (name) => {
         const [, iris] = FACES.find(([model]) => model.name === name) ?? [];
-        const body = createFace({ name, color: 0xffffff, height: 2 });
-        expect(findIrises(body, iris ?? new THREE.Color()).flat()).toHaveLength(0);
+        const count = (more: Partial<ActorModel>) =>
+            findIrises(
+                createFace({ name, color: 0xffffff, height: 2, ...more } as ActorModel),
+                iris ?? new THREE.Color(),
+            ).flat().length;
+        expect(count({})).toBeGreaterThan(0);
+        expect(count({ eyes: 'lifelike' })).toBe(0);
     },
 );
 

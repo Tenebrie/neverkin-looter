@@ -1104,6 +1104,4517 @@
                     "low_cut_hz": 40
                 }
             }
+        },
+        {
+            "id": "life_cast_c",
+            "category": "magic",
+            "notes": "A dove takes off: five quick, light wing beats that fade.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7417,
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1355,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3055,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5783,
+                        "cents": -1000
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "gain_db": -17,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1237,
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9493,
+                        "cents": -160
+                    },
+                    "start": 0.052,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1781,
+                        "cents": -460
+                    },
+                    "start": 0.052,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3651,
+                        "cents": -460
+                    },
+                    "start": 0.052,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4809,
+                        "cents": -1060
+                    },
+                    "start": 0.052,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1241,
+                        "cents": -160
+                    },
+                    "start": 0.066,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -12,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8791,
+                        "cents": -10
+                    },
+                    "start": 0.112,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.0633,
+                        "cents": -310
+                    },
+                    "start": 0.112,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2333,
+                        "cents": -310
+                    },
+                    "start": 0.112,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6496,
+                        "cents": -910
+                    },
+                    "start": 0.112,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -21,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1231,
+                        "cents": -10
+                    },
+                    "start": 0.126,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.018,
+                        "cents": -70
+                    },
+                    "start": 0.178,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.224,
+                        "cents": -370
+                    },
+                    "start": 0.178,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.414,
+                        "cents": -370
+                    },
+                    "start": 0.178,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7452,
+                        "cents": -970
+                    },
+                    "start": 0.178,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9464,
+                        "cents": 40
+                    },
+                    "start": 0.25,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2926,
+                        "cents": -260
+                    },
+                    "start": 0.25,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.1226,
+                        "cents": -260
+                    },
+                    "start": 0.25,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8142,
+                        "cents": -860
+                    },
+                    "start": 0.25,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -30,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 70,
+                    "high_cut_hz": 8000
+                }
+            }
+        },
+        {
+            "id": "life_cast_d",
+            "category": "magic",
+            "notes": "The dove takes off, with a soft, short coo that rises under its wings.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7413,
+                        "cents": -50
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1352,
+                        "cents": -350
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3052,
+                        "cents": -350
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5781,
+                        "cents": -950
+                    },
+                    "start": 0.0,
+                    "length": 0.067,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.067, 0]
+                    ],
+                    "gain_db": -17,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1233,
+                        "cents": -50
+                    },
+                    "start": 0.0,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9486,
+                        "cents": -110
+                    },
+                    "start": 0.048,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1775,
+                        "cents": -410
+                    },
+                    "start": 0.048,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3645,
+                        "cents": -410
+                    },
+                    "start": 0.048,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4805,
+                        "cents": -1010
+                    },
+                    "start": 0.048,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1237,
+                        "cents": -110
+                    },
+                    "start": 0.062,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -12,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8784,
+                        "cents": 40
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.0626,
+                        "cents": -260
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2326,
+                        "cents": -260
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6492,
+                        "cents": -860
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -21,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1227,
+                        "cents": 40
+                    },
+                    "start": 0.13,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.0173,
+                        "cents": -20
+                    },
+                    "start": 0.18,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2234,
+                        "cents": -320
+                    },
+                    "start": 0.18,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.4134,
+                        "cents": -320
+                    },
+                    "start": 0.18,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7447,
+                        "cents": -920
+                    },
+                    "start": 0.18,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9456,
+                        "cents": 90
+                    },
+                    "start": 0.254,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.292,
+                        "cents": -210
+                    },
+                    "start": 0.254,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.122,
+                        "cents": -210
+                    },
+                    "start": 0.254,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8137,
+                        "cents": -810
+                    },
+                    "start": 0.254,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -30,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "319512",
+                        "offset": 0.68,
+                        "cents": -400
+                    },
+                    "start": 0.04,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.108, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -17,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1100,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 70,
+                    "high_cut_hz": 8000
+                }
+            }
+        },
+        {
+            "id": "life_cast_heavy_b",
+            "category": "magic",
+            "notes": "A larger dove takes off with a smaller one behind it: more beats, and heavier.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7418,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.07,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1, "cos"],
+                        [0.07, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1356,
+                        "cents": -800
+                    },
+                    "start": 0.0,
+                    "length": 0.07,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1, "cos"],
+                        [0.07, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3056,
+                        "cents": -800
+                    },
+                    "start": 0.0,
+                    "length": 0.07,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1, "cos"],
+                        [0.07, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5783,
+                        "cents": -1400
+                    },
+                    "start": 0.0,
+                    "length": 0.07,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1, "cos"],
+                        [0.07, 0]
+                    ],
+                    "gain_db": -17,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.126,
+                        "cents": -500
+                    },
+                    "start": 0.003,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9542,
+                        "cents": -560
+                    },
+                    "start": 0.074,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1822,
+                        "cents": -860
+                    },
+                    "start": 0.074,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3692,
+                        "cents": -860
+                    },
+                    "start": 0.074,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4838,
+                        "cents": -1460
+                    },
+                    "start": 0.074,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -18,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1263,
+                        "cents": -560
+                    },
+                    "start": 0.088,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8845,
+                        "cents": -410
+                    },
+                    "start": 0.154,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.0677,
+                        "cents": -710
+                    },
+                    "start": 0.154,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2377,
+                        "cents": -710
+                    },
+                    "start": 0.154,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6528,
+                        "cents": -1310
+                    },
+                    "start": 0.154,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1255,
+                        "cents": -410
+                    },
+                    "start": 0.168,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.0232,
+                        "cents": -470
+                    },
+                    "start": 0.238,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2283,
+                        "cents": -770
+                    },
+                    "start": 0.238,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.4183,
+                        "cents": -770
+                    },
+                    "start": 0.238,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -11,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7482,
+                        "cents": -1370
+                    },
+                    "start": 0.238,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -22,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9519,
+                        "cents": -360
+                    },
+                    "start": 0.326,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2972,
+                        "cents": -660
+                    },
+                    "start": 0.326,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -11,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.1272,
+                        "cents": -660
+                    },
+                    "start": 0.326,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8174,
+                        "cents": -1260
+                    },
+                    "start": 0.326,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -26,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7328,
+                        "cents": -440
+                    },
+                    "start": 0.419,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.343,
+                        "cents": -740
+                    },
+                    "start": 0.419,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -16,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.368,
+                        "cents": -740
+                    },
+                    "start": 0.419,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -20,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.903,
+                        "cents": -1340
+                    },
+                    "start": 0.419,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -31,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7246,
+                        "cents": 150
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1212,
+                        "cents": -150
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2912,
+                        "cents": -150
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5681,
+                        "cents": -750
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1219,
+                        "cents": 150
+                    },
+                    "start": 0.044,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -68,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9456,
+                        "cents": 90
+                    },
+                    "start": 0.096,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.175,
+                        "cents": -210
+                    },
+                    "start": 0.096,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.362,
+                        "cents": -210
+                    },
+                    "start": 0.096,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4787,
+                        "cents": -810
+                    },
+                    "start": 0.096,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1224,
+                        "cents": 90
+                    },
+                    "start": 0.11,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -68,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8751,
+                        "cents": 240
+                    },
+                    "start": 0.17,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.0599,
+                        "cents": -60
+                    },
+                    "start": 0.17,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -11,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2299,
+                        "cents": -60
+                    },
+                    "start": 0.17,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6472,
+                        "cents": -660
+                    },
+                    "start": 0.17,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -26,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1212,
+                        "cents": 240
+                    },
+                    "start": 0.184,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -69,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.0142,
+                        "cents": 180
+                    },
+                    "start": 0.248,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2207,
+                        "cents": -120
+                    },
+                    "start": 0.248,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.4107,
+                        "cents": -120
+                    },
+                    "start": 0.248,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -18,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7428,
+                        "cents": -720
+                    },
+                    "start": 0.248,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -29,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9423,
+                        "cents": 290
+                    },
+                    "start": 0.324,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2891,
+                        "cents": -10
+                    },
+                    "start": 0.324,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -18,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.1191,
+                        "cents": -10
+                    },
+                    "start": 0.324,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -22,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8117,
+                        "cents": -610
+                    },
+                    "start": 0.324,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -33,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 70,
+                    "high_cut_hz": 8000
+                }
+            }
+        },
+        {
+            "id": "life_hit_c",
+            "category": "impact",
+            "notes": "Wings burst outwards from the blow, and flutter off.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.745
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1383,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3083,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5802,
+                        "cents": -900
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": -16,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.127
+                    },
+                    "start": 0.0,
+                    "length": 0.053,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.053, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9479,
+                        "cents": -60
+                    },
+                    "start": 0.032,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1769,
+                        "cents": -360
+                    },
+                    "start": 0.032,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3639,
+                        "cents": -360
+                    },
+                    "start": 0.032,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4801,
+                        "cents": -960
+                    },
+                    "start": 0.032,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -16,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1234,
+                        "cents": -60
+                    },
+                    "start": 0.046,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8776,
+                        "cents": 90
+                    },
+                    "start": 0.078,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.062,
+                        "cents": -210
+                    },
+                    "start": 0.078,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.232,
+                        "cents": -210
+                    },
+                    "start": 0.078,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6487,
+                        "cents": -810
+                    },
+                    "start": 0.078,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -18,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1224,
+                        "cents": 90
+                    },
+                    "start": 0.092,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.0165,
+                        "cents": 30
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2228,
+                        "cents": -270
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.4128,
+                        "cents": -270
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7443,
+                        "cents": -870
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -21,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9448,
+                        "cents": 140
+                    },
+                    "start": 0.192,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2913,
+                        "cents": -160
+                    },
+                    "start": 0.192,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.1213,
+                        "cents": -160
+                    },
+                    "start": 0.192,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8132,
+                        "cents": -760
+                    },
+                    "start": 0.192,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7261,
+                        "cents": 60
+                    },
+                    "start": 0.259,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -13,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.3374,
+                        "cents": -240
+                    },
+                    "start": 0.259,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3624,
+                        "cents": -240
+                    },
+                    "start": 0.259,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.899,
+                        "cents": -840
+                    },
+                    "start": 0.259,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -30,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 70,
+                    "high_cut_hz": 8000
+                }
+            }
+        },
+        {
+            "id": "life_hit_d",
+            "category": "impact",
+            "notes": "The same burst, with a soft coo that rises out of it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7448,
+                        "cents": 50
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1381,
+                        "cents": -250
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3081,
+                        "cents": -250
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5801,
+                        "cents": -850
+                    },
+                    "start": 0.0,
+                    "length": 0.063,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.063, 0]
+                    ],
+                    "gain_db": -16,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1268,
+                        "cents": 50
+                    },
+                    "start": 0.0,
+                    "length": 0.053,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1, "cos"],
+                        [0.053, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9471,
+                        "cents": -10
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1763,
+                        "cents": -310
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3633,
+                        "cents": -310
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4796,
+                        "cents": -910
+                    },
+                    "start": 0.03,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -16,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1231,
+                        "cents": -10
+                    },
+                    "start": 0.044,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8768,
+                        "cents": 140
+                    },
+                    "start": 0.082,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.0613,
+                        "cents": -160
+                    },
+                    "start": 0.082,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2313,
+                        "cents": -160
+                    },
+                    "start": 0.082,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6482,
+                        "cents": -760
+                    },
+                    "start": 0.082,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -18,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.122,
+                        "cents": 140
+                    },
+                    "start": 0.096,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.0158,
+                        "cents": 80
+                    },
+                    "start": 0.136,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2221,
+                        "cents": -220
+                    },
+                    "start": 0.136,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.4121,
+                        "cents": -220
+                    },
+                    "start": 0.136,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7438,
+                        "cents": -820
+                    },
+                    "start": 0.136,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -21,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.944,
+                        "cents": 190
+                    },
+                    "start": 0.198,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2906,
+                        "cents": -110
+                    },
+                    "start": 0.198,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.1206,
+                        "cents": -110
+                    },
+                    "start": 0.198,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8127,
+                        "cents": -710
+                    },
+                    "start": 0.198,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7253,
+                        "cents": 110
+                    },
+                    "start": 0.264,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -13,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.3367,
+                        "cents": -190
+                    },
+                    "start": 0.264,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3617,
+                        "cents": -190
+                    },
+                    "start": 0.264,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8985,
+                        "cents": -790
+                    },
+                    "start": 0.264,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -30,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "319512",
+                        "offset": 0.68,
+                        "cents": -300
+                    },
+                    "start": 0.04,
+                    "length": 0.22,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.099, 1, "cos"],
+                        [0.22, 0]
+                    ],
+                    "gain_db": -16,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1100,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 70,
+                    "high_cut_hz": 8000
+                }
+            }
+        },
+        {
+            "id": "life_hit_heavy_b",
+            "category": "impact",
+            "notes": "Two birds burst out at once: a wide, heavy flurry over a warm beat.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7451,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.065,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1, "cos"],
+                        [0.065, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1383,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.065,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1, "cos"],
+                        [0.065, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3083,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.065,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1, "cos"],
+                        [0.065, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5803,
+                        "cents": -1300
+                    },
+                    "start": 0.0,
+                    "length": 0.065,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1, "cos"],
+                        [0.065, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1271,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.055,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1, "cos"],
+                        [0.055, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9531,
+                        "cents": -460
+                    },
+                    "start": 0.05,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 10,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1812,
+                        "cents": -760
+                    },
+                    "start": 0.05,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3682,
+                        "cents": -760
+                    },
+                    "start": 0.05,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4831,
+                        "cents": -1360
+                    },
+                    "start": 0.05,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1258,
+                        "cents": -460
+                    },
+                    "start": 0.064,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8833,
+                        "cents": -310
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 10,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.0667,
+                        "cents": -610
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2367,
+                        "cents": -610
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6521,
+                        "cents": -1210
+                    },
+                    "start": 0.116,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -17,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.125,
+                        "cents": -310
+                    },
+                    "start": 0.13,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.022,
+                        "cents": -370
+                    },
+                    "start": 0.188,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2273,
+                        "cents": -670
+                    },
+                    "start": 0.188,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.4173,
+                        "cents": -670
+                    },
+                    "start": 0.188,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7475,
+                        "cents": -1270
+                    },
+                    "start": 0.188,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -21,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9506,
+                        "cents": -260
+                    },
+                    "start": 0.268,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2962,
+                        "cents": -560
+                    },
+                    "start": 0.268,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.1262,
+                        "cents": -560
+                    },
+                    "start": 0.268,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8167,
+                        "cents": -1160
+                    },
+                    "start": 0.268,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7316,
+                        "cents": -340
+                    },
+                    "start": 0.354,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -13,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.342,
+                        "cents": -640
+                    },
+                    "start": 0.354,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.367,
+                        "cents": -640
+                    },
+                    "start": 0.354,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -19,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.9023,
+                        "cents": -1240
+                    },
+                    "start": 0.354,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -30,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.7238,
+                        "cents": 200
+                    },
+                    "start": 0.014,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1205,
+                        "cents": -100
+                    },
+                    "start": 0.014,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2905,
+                        "cents": -100
+                    },
+                    "start": 0.014,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -12,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.5676,
+                        "cents": -700
+                    },
+                    "start": 0.014,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -23,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1215,
+                        "cents": 200
+                    },
+                    "start": 0.028,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -66,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9448,
+                        "cents": 140
+                    },
+                    "start": 0.07,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.1743,
+                        "cents": -160
+                    },
+                    "start": 0.07,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.3613,
+                        "cents": -160
+                    },
+                    "start": 0.07,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -12,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.4782,
+                        "cents": -760
+                    },
+                    "start": 0.07,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -23,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.122,
+                        "cents": 140
+                    },
+                    "start": 0.084,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -66,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.8743,
+                        "cents": 290
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.0591,
+                        "cents": -10
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.2291,
+                        "cents": -10
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.6467,
+                        "cents": -610
+                    },
+                    "start": 0.132,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -25,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "takeoff-24",
+                        "offset": 0.1208,
+                        "cents": 290
+                    },
+                    "start": 0.146,
+                    "length": 0.057,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "cos"],
+                        [0.056999999999999995, 0]
+                    ],
+                    "gain_db": -68,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 1.0133,
+                        "cents": 230
+                    },
+                    "start": 0.204,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.22,
+                        "cents": -70
+                    },
+                    "start": 0.204,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -13,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.41,
+                        "cents": -70
+                    },
+                    "start": 0.204,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -17,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.7423,
+                        "cents": -670
+                    },
+                    "start": 0.204,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -28,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "330963",
+                        "offset": 0.9414,
+                        "cents": 340
+                    },
+                    "start": 0.286,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "240476",
+                        "offset": 0.2884,
+                        "cents": 40
+                    },
+                    "start": 0.286,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -17,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "flurry-9",
+                        "offset": 0.1184,
+                        "cents": 40
+                    },
+                    "start": 0.286,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -21,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "94932",
+                        "offset": 0.8112,
+                        "cents": -560
+                    },
+                    "start": 0.286,
+                    "length": 0.081,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.026, 1, "cos"],
+                        [0.081, 0]
+                    ],
+                    "gain_db": -32,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 70,
+                    "high_cut_hz": 8000
+                }
+            }
         }
     ],
     "variants": 1

@@ -172,8 +172,8 @@ const OTHER_CUES = defineCues({
     ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
     coldCast: { ...CAST, candidates: ['coldCast-frostA'] },
     coldCastHeavy: { ...CAST, loudness: -1, candidates: ['coldCastHeavy-frostA'] },
-    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-sheetA'] },
-    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHitHeavy-sheetA'] },
+    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-splinterA'] },
+    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHitHeavy-splinterA'] },
     // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.
     natureCast: { ...CAST, candidates: ['natureCast-grownA'] },
     natureCastHeavy: {
@@ -193,10 +193,10 @@ const OTHER_CUES = defineCues({
     spiritCastHeavy: { ...CAST, loudness: -1, candidates: ['spiritCastHeavy-breathA'] },
     spiritHit: { ...ELEMENT_HIT, candidates: ['spiritHit-breathA'] },
     spiritHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['spiritHitHeavy-breathA'] },
-    lifeCast: { ...CAST, candidates: ['lifeCast-wingA'] },
-    lifeCastHeavy: { ...CAST, loudness: -1, candidates: ['lifeCastHeavy-wingA'] },
-    lifeHit: { ...ELEMENT_HIT, candidates: ['lifeHit-wingA'] },
-    lifeHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['lifeHitHeavy-wingA'] },
+    lifeCast: { ...CAST, candidates: ['lifeCast-doveA'] },
+    lifeCastHeavy: { ...CAST, loudness: -1, candidates: ['lifeCastHeavy-doveA'] },
+    lifeHit: { ...ELEMENT_HIT, candidates: ['lifeHit-doveA'] },
+    lifeHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['lifeHitHeavy-doveA'] },
     /** Something grows to protect someone. */
     bark: {
         candidates: ['bark-fence'],

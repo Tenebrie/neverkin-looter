@@ -83,7 +83,11 @@
     },
     "coldHit-sheetA": {
         "design": "cold",
-        "id": "cold_hit_a"
+        "id": "cold_hit_a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Was in use, but sounds like a wooden staff, as its ice falls into a box"
+        }
     },
     "coldHit-sheetB": {
         "design": "cold",
@@ -93,9 +97,29 @@
             "why": "A boot through thin ice into frozen snow, short and dull"
         }
     },
+    "coldHit-splinterA": {
+        "design": "cold",
+        "id": "cold_hit_c"
+    },
+    "coldHit-splinterB": {
+        "design": "cold",
+        "id": "cold_hit_d",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A crust of ice gives way in uneven pieces, with fine frost after it"
+        }
+    },
     "coldHitHeavy-sheetA": {
         "design": "cold",
-        "id": "cold_hit_heavy_a"
+        "id": "cold_hit_heavy_a",
+        "pile": {
+            "cue": "coldHitHeavy",
+            "why": "Was in use, but sounds like a wooden staff, as its ice falls into a box"
+        }
+    },
+    "coldHitHeavy-splinterA": {
+        "design": "cold",
+        "id": "cold_hit_heavy_b"
     },
     "fireHit-ownA": {
         "design": "hits",
@@ -138,9 +162,25 @@
         "design": "force",
         "id": "force_hit_heavy_a"
     },
+    "lifeCast-doveA": {
+        "design": "life",
+        "id": "life_cast_c"
+    },
+    "lifeCast-doveB": {
+        "design": "life",
+        "id": "life_cast_d",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "The same dove, with a soft, short coo that rises under its wings"
+        }
+    },
     "lifeCast-wingA": {
         "design": "life",
-        "id": "life_cast_a"
+        "id": "life_cast_a",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
     },
     "lifeCast-wingB": {
         "design": "life",
@@ -150,13 +190,37 @@
             "why": "Two quick wing beats, the second one higher, as of a bird that takes off"
         }
     },
+    "lifeCastHeavy-doveA": {
+        "design": "life",
+        "id": "life_cast_heavy_b"
+    },
     "lifeCastHeavy-wingA": {
         "design": "life",
-        "id": "life_cast_heavy_a"
+        "id": "life_cast_heavy_a",
+        "pile": {
+            "cue": "lifeCastHeavy",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
+    },
+    "lifeHit-doveA": {
+        "design": "life",
+        "id": "life_hit_c"
+    },
+    "lifeHit-doveB": {
+        "design": "life",
+        "id": "life_hit_d",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "The same burst, with a soft coo that rises out of it"
+        }
     },
     "lifeHit-wingA": {
         "design": "life",
-        "id": "life_hit_a"
+        "id": "life_hit_a",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
     },
     "lifeHit-wingB": {
         "design": "life",
@@ -166,9 +230,17 @@
             "why": "For life hits: two wings clap shut, and feathers flutter after"
         }
     },
+    "lifeHitHeavy-doveA": {
+        "design": "life",
+        "id": "life_hit_heavy_b"
+    },
     "lifeHitHeavy-wingA": {
         "design": "life",
-        "id": "life_hit_heavy_a"
+        "id": "life_hit_heavy_a",
+        "pile": {
+            "cue": "lifeHitHeavy",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
     },
     "natureCast-grownA": {
         "design": "nature",

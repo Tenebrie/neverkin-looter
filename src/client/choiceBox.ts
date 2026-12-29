@@ -41,7 +41,8 @@ export function pickByDigit(code: string): number | undefined {
  * has no numbers. The arrows mark another one, and the key that opened it, or Enter, picks what is marked, so
  * pressing that key twice takes the usual one. A thing has one button instead, which that key always presses,
  * and Enter does unless something to say is marked. The arrows to the left and right and the numbers choose
- * what the button does, and a key of its own goes on to the next difficulty. Escape or walking away closes it all. The player can still move meanwhile.
+ * what the button does, and a key of its own goes on to the next difficulty. Escape or
+ * setting off closes it all.
  */
 export function createChoiceBox(
     host: HTMLElement,
@@ -93,6 +94,11 @@ export function createChoiceBox(
     };
     const pick = (index: number) => take(shownEntries[index]?.act);
     const use = () => take(controls?.getAct());
+    /** What the key that opened it does, which goes to the button of controls whatever is marked. */
+    const pressAgain = () => {
+        if (controls) use();
+        else pick(marked);
+    };
     const mark = (index: number) => {
         marked = index;
         shownEntries.forEach(({ button }, at) => {
@@ -172,8 +178,8 @@ export function createChoiceBox(
             else if (code === DIFFICULTY.code && controls) controls.switchDifficulty();
             else if (number !== undefined && controls) controls.goToTier(number);
             else if (number !== undefined) pick(smallTalkCount + number);
-            else if (code === INTERACT.code && controls) use();
-            else if (code === INTERACT.code || code === 'Enter')
+            else if (code === INTERACT.code) pressAgain();
+            else if (code === 'Enter')
                 if (marked === BUTTON) use();
                 else pick(marked);
             else return;
@@ -187,6 +193,8 @@ export function createChoiceBox(
         get isOpen() {
             return !box.hidden;
         },
+        /** For a press of the key that opened it which came before it was there. Later ones it hears itself. */
+        pressAgain,
         /** What whoever asks is saying now, to be shown above them. */
         get says() {
             return controls ? undefined : says;
@@ -203,6 +211,7 @@ export function createChoiceBox(
             fill(now);
             box.hidden = false;
         },
+        close,
         /** What it asks by now, if it is still open. Cheap to call every frame. */
         update(now: EntityMenu | undefined, time: number): void {
             // A friend may have opened or closed the rift. The next press is still meant for what it was before.

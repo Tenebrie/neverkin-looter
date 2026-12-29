@@ -18,6 +18,7 @@ import type { InventoryPanel } from './inventoryPanel.ts';
 import type { PlayedWorld } from './playedWorld.ts';
 import type { Renderer } from './render/renderer.ts';
 import type { Session } from './session.ts';
+import { findStoppingPlace } from './stoppingPlace.ts';
 import { getClothesSold } from './view/clothesSold.ts';
 
 /** How far to the side someone still counts as straight ahead, in pixels. */
@@ -52,8 +53,17 @@ function getMenu(
 }
 
 export interface EntityTalk {
-    /** Opens what an entity asks, or what they mind if that is someone. Returns whether it asks anything. */
+    /** Whether something is being asked, which then hears of keys first. */
+    readonly isOpen: boolean;
+    /** For a press of the interaction key that came before the question was there. */
+    pressAgain(): void;
+    /**
+     * Opens what an entity asks, or what they mind if that is someone. Whoever would slide out of reach before they stand walks
+     * back first, and is asked on arrival. Returns whether it asks anything.
+     */
     open(id: number): boolean;
+    /** Ends it, if there is any. */
+    leave(): void;
     /** Shows what it asks by now, and closes it once it can't be asked. Call once per frame. */
     update(canAsk: boolean): void;
 }
@@ -73,13 +83,22 @@ export function createEntityTalk({
     getPlayed: () => PlayedWorld;
 }): EntityTalk {
     return {
+        get isOpen() {
+            return choiceBox.isOpen;
+        },
+        pressAgain: () => choiceBox.pressAgain(),
+        leave: () => choiceBox.close(),
         open(id) {
             const played = getPlayed();
             const { session } = played;
             const { player, world } = session;
             const clicked = world.plainEntities.find((other) => other.id === id);
             const entity = clicked && findMinded(content, world, clicked);
-            const asks = player && entity && getMenu(content, session, player, entity.id);
+            const now = player && entity && getMenu(content, session, player, entity.id);
+            const position = now && findStoppingPlace(content, player, session.ground);
+            const isStaying =
+                position && getMenu(content, session, { ...player, position }, entity.id);
+            const asks = isStaying && now;
             played.asking = asks && entity?.id;
             const isRight =
                 entity && renderer.toScreen(entity.position, 0).x > window.innerWidth / 2 + AHEAD;
@@ -87,7 +106,10 @@ export function createEntityTalk({
             if (asks?.type === 'controls' && inventory.isOpen) inventory.toggle();
             // Across from whoever asks, so that both can be seen. The bag is on the right.
             choiceBox.open(asks, isRight || inventory.isOpen ? 'left' : 'right');
-            if (!asks) return false;
+            if (!asks) {
+                if (now) played.walkToGoal.start({ type: 'entity', id: entity.id });
+                return now !== undefined;
+            }
             inventory.closeBeside();
             // One stays to talk, wherever one was going.
             played.walkToGoal.cancel();

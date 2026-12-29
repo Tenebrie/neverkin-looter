@@ -15,8 +15,12 @@ async function takePicture(page: Page): Promise<string> {
     return `data:image/png;base64,${picture.toString('base64')}`;
 }
 
-/** The most that any colour of any pixel differs by, of 255. */
-const compare = (page: Page, one: string, other: string): Promise<number> =>
+/** The most that any colour of any pixel differs by, of 255, and how many colours of pixels differ by more than 1. */
+const compare = (
+    page: Page,
+    one: string,
+    other: string,
+): Promise<{ most: number; clearly: number }> =>
     page.evaluate(
         async (urls) => {
             const [first, second] = await Promise.all(
@@ -32,10 +36,13 @@ const compare = (page: Page, one: string, other: string): Promise<number> =>
                 }),
             );
             let most = first?.length === second?.length ? 0 : Infinity;
+            let clearly = 0;
             first?.forEach((value, index) => {
-                most = Math.max(most, Math.abs(value - (second?.[index] ?? 0)));
+                const difference = Math.abs(value - (second?.[index] ?? 0));
+                most = Math.max(most, difference);
+                if (difference > 1) clearly++;
             });
-            return most;
+            return { most, clearly };
         },
         [one, other],
     );
@@ -57,22 +64,27 @@ test('the glow looks the same in one pass as in twelve, also in another size and
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => window.game?.paused);
 
-    const compareWays = async () => {
+    const compareWays = async (allowed = { most: 1, clearly: 0 }) => {
         await runCommand(page, 'tune bloom.inOnePass 1');
         const one = await takePicture(page);
         await runCommand(page, 'tune bloom.inOnePass 0');
-        expect(await compare(page, one, await takePicture(page))).toBeLessThanOrEqual(1);
+        const { most, clearly } = await compare(page, one, await takePicture(page));
+        expect(most).toBeLessThanOrEqual(allowed.most);
+        expect(clearly).toBeLessThanOrEqual(allowed.clearly);
         return one;
     };
     const usual = await compareWays();
     await page.setViewportSize({ width: 1111, height: 653 });
-    const other = await compareWays();
-    expect(await compare(page, usual, other)).toBeGreaterThan(1);
+    // In this size, one pixel is as bright as something has to be to glow, almost to the digit. How a graphics card rounds decides
+    // whether it does, and an AMD card rounds differently in each way. Its glow is a patch of about 12 by 10 pixels, of which 45
+    // colours differ by 2 or 3. With a threshold 3% higher or lower, or a pixel less in height, none does.
+    const other = await compareWays({ most: 3, clearly: 60 });
+    expect((await compare(page, usual, other)).most).toBeGreaterThan(1);
     // Bright enough to see that it is there at all, and follows what is tuned.
     for (const line of ['strength 2', 'radius 1', 'threshold 0.2'])
         await runCommand(page, `tune bloom.${line}`);
     const tuned = await compareWays();
-    expect(await compare(page, other, tuned)).toBeGreaterThan(20);
+    expect((await compare(page, other, tuned)).most).toBeGreaterThan(20);
     expect(errors).toEqual([]);
 });
 

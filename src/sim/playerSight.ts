@@ -10,6 +10,12 @@ const USUAL_TICKS = toTicks(1);
 const UNITS_PER_TICK = 5 / TICK_RATE;
 /** Nobody moves this far in a tick, so it must have been a teleport. */
 const TELEPORT_DISTANCE = 10;
+/** Whoever is taken along goes by a place that they were told, which snapshots round. */
+const TOLD_WITHIN = 0.01;
+
+/** Whether they go where someone else does, and are a moment behind on their own screen. */
+export const isTakenAlong = ({ carriedBy, ridesOn }: Actor): boolean =>
+    carriedBy !== undefined || ridesOn !== undefined;
 
 /**
  * Remembers where everyone was. Players see the world slightly late, so what they hit depends on
@@ -17,7 +23,7 @@ const TELEPORT_DISTANCE = 10;
  */
 export function createSight(world: World, trust: Trust) {
     /** One per tick without gaps, the oldest first. */
-    const moments: { tick: number; positions: Map<number, Vec2> }[] = [];
+    const moments: { tick: number; positions: Map<number, Vec2>; taken: Set<number> }[] = [];
     /** Which tick each player is seeing, and how much later than usual that is. */
     const views = new Map<number, { tick: number; extra: number }>();
 
@@ -27,7 +33,8 @@ export function createSight(world: World, trust: Trust) {
             const positions = new Map(
                 world.actors.map(({ id, position }) => [id, { ...position }]),
             );
-            moments.push({ tick: world.tick, positions });
+            const taken = new Set(world.actors.filter(isTakenAlong).map(({ id }) => id));
+            moments.push({ tick: world.tick, positions, taken });
             if (moments.length > MEMORY_TICKS) moments.shift();
         },
 
@@ -54,6 +61,19 @@ export function createSight(world: World, trust: Trust) {
             if (Math.hypot(x, y) > TELEPORT_DISTANCE) return to;
             const amount = index % 1;
             return { x: from.x + x * amount, y: from.y + y * amount };
+        },
+
+        /**
+         * Whether someone took a player to this place, at some moment since the one on that player's screen. Nobody who is taken
+         * along can know sooner that they were let go or set down elsewhere.
+         */
+        wasTakenTo(player: number, { x, y }: Vec2): boolean {
+            const seen = Math.floor(views.get(player)?.tick ?? world.tick);
+            return moments.some(({ tick, positions, taken }) => {
+                const at = positions.get(player);
+                if (tick < seen || !at || !taken.has(player)) return false;
+                return Math.hypot(at.x - x, at.y - y) <= TOLD_WITHIN;
+            });
         },
 
         forget: (player: number) => views.delete(player),

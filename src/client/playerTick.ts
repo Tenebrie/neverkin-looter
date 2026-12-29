@@ -46,7 +46,7 @@ export function createPlayerTick({
     input: Input;
     camera: CameraFocus;
     panels: Pick<OpenPanels, 'blocks'>;
-    talk: Pick<EntityTalk, 'open'>;
+    talk: Pick<EntityTalk, 'isOpen' | 'open' | 'pressAgain' | 'leave'>;
     items: Pick<ItemHandling, 'pickUp' | 'sayIfNoRoom'>;
     inventory: Pick<InventoryPanel, 'isBesideOpen' | 'leaveBeside'>;
     skillMenu: Pick<ReturnType<typeof createSkillMenu>, 'takeChoice'>;
@@ -105,6 +105,11 @@ export function createPlayerTick({
     /** Does what the key to interact is for, if it was pressed. Returns whether the world has to hear of it. */
     const interact = (played: PlayedWorld, player: Actor): boolean => {
         if (!input.interact()) return false;
+        // Pressed twice before we heard of the first. The second one is the answer.
+        if (talk.isOpen) {
+            talk.pressAgain();
+            return false;
+        }
         // Whoever is at a shop or the locker is done there, before anything else.
         if (inventory.isBesideOpen) {
             inventory.leaveBeside();
@@ -156,9 +161,12 @@ export function createPlayerTick({
         const walked = walk(played, player);
         const { clicked } = walked;
         const move = walked.move ?? wanted;
-        // Whoever sets off is done at the shop or the locker. One who still walked as it opened isn't.
+        // Whoever sets off is done talking, and at the shop or the locker. One who still walked as it opened isn't.
         const isWalking = move.x !== 0 || move.y !== 0;
-        if (isWalking && !played.wasWalking && inventory.isBesideOpen) inventory.leaveBeside();
+        if (isWalking && !played.wasWalking) {
+            talk.leave();
+            if (inventory.isBesideOpen) inventory.leaveBeside();
+        }
         played.wasWalking = isWalking;
 
         // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's

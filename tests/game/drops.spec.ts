@@ -1,10 +1,21 @@
 import { content } from '../../src/content/gameContent.ts';
 import { dropTable } from '../../src/content/dropTable.ts';
+import { DROP_SECONDS } from '../../src/client/render/renderer.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
+import { TICK_RATE } from '../../src/sim/config.ts';
 import { getActorDef } from '../../src/sim/content.ts';
 import { addToBag } from '../../src/sim/inventory.ts';
 import { isOpen } from '../../src/sim/dungeon.ts';
-import { expect, killInRift, layOut, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
+import {
+    expect,
+    killInRift,
+    layOut,
+    listCarried,
+    sendTo,
+    test,
+    untilFree,
+    untilUsed,
+} from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
 const always = { sure: 1 };
@@ -64,7 +75,7 @@ test('a chest in a side room opens once, with three items and a memento for the 
     game.world.actors = [player];
     game.world.drops = [];
     const { x, y } = chest.position;
-    player.position = { x, y: y + 1.6 };
+    await sendTo(page, { x, y: y + 1.6 });
     await expect(page.getByText('Open the chest')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('shut.png') });
     await page.keyboard.press('KeyF');
@@ -95,7 +106,7 @@ test('a click on a chest walks there and opens it', async ({ page, game }) => {
         y: y + Math.sin((turn / 12) * Math.PI) * 4,
     })).find(isFree);
     if (!spot) throw new Error('No room to stand');
-    player.position = spot;
+    await sendTo(page, spot);
     await expect(page.getByText('Open the chest')).toBeHidden();
     // At 32 pixels per metre from the player, who is in the middle. Until the fight is over, a click there is an attack.
     await expect(async () => {
@@ -354,14 +365,30 @@ test('without room for it, an item hops where it lies, and can be clicked again 
     await page.keyboard.press('KeyF');
     await expect(page.getByText('Inventory is full')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('noRoom.png') });
-    // Each click has it hop anew, before it has landed.
-    for (let click = 0; click < 4; click++) {
-        const last = game.world.drops[0]?.droppedAt ?? Infinity;
-        await label.click({ timeout: 300 });
-        await expect.poll(() => game.world.drops[0]?.droppedAt).toBeGreaterThan(last);
-        const { droppedAt = 0 } = game.world.drops[0] ?? {};
-        expect(game.world.tick - droppedAt).toBeLessThan(30);
-    }
+    // Each click has it hop anew, before it has landed. The page clicks itself, as soon as it hears of the last hop.
+    const hops = await page.evaluate(async () => {
+        const getHop = () => window.game?.world.drops[0]?.droppedAt ?? Infinity;
+        const seen = [getHop()];
+        for (let click = 0; click < 4; click++) {
+            const last = getHop();
+            const { left, top, width, height } = document
+                .querySelector('.drop-label')!
+                .getBoundingClientRect();
+            const [clientX, clientY] = [left + width / 2, top + height / 2];
+            const under = document.elementFromPoint(clientX, clientY);
+            const press = { button: 0, bubbles: true, cancelable: true, clientX, clientY };
+            if (under?.closest('.drop-label'))
+                under.dispatchEvent(new PointerEvent('pointerdown', press));
+            for (let left = 600; left > 0 && getHop() === last; left--)
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+            seen.push(getHop());
+        }
+        return seen;
+    });
+    const waits = hops.slice(1).map((hop, index) => hop - (hops[index] ?? hop));
+    expect(Math.min(...waits)).toBeGreaterThan(0);
+    // The first one came after the picture was taken.
+    expect(Math.max(...waits.slice(1))).toBeLessThan(DROP_SECONDS * TICK_RATE);
     const [after] = game.world.drops;
     expect(after).toMatchObject({ id: before?.id, position: before?.position, owner: player.id });
     expect(after?.droppedAt).toBeGreaterThan(before?.droppedAt ?? Infinity);

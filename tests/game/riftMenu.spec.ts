@@ -5,7 +5,7 @@ import type { Game } from '../../src/server/game.ts';
 import { getExperienceAt } from '../../src/sim/levels.ts';
 import { nameRiftPlace } from '../../src/sim/mood.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
-import { expect, openRift, test } from './fixtures.ts';
+import { expect, openRift, sendTo, test } from './fixtures.ts';
 
 // The conduit and the technician, who are one thing to use. Its levels are in `levels.spec.ts`.
 
@@ -77,6 +77,21 @@ test('the key opens it next to the technician too, where only she is in reach', 
     await expect.poll(() => game.world.rift?.level).toBe(1);
 });
 
+test('the key pressed twice before the next picture opens a rift too', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    getPlayer(game).position = getSpotBesideRiftstone();
+    await expect(page.locator('#prompt:visible')).toContainText('Open a rift');
+    // As a picture that takes long keeps both waiting.
+    await page.evaluate(() => {
+        for (const type of ['keydown', 'keyup', 'keydown', 'keyup'])
+            document.body.dispatchEvent(
+                new KeyboardEvent(type, { code: 'KeyF', key: 'f', bubbles: true }),
+            );
+    });
+    await expect.poll(() => game.world.rift?.level).toBe(1);
+    await expect(getBox(page)).toBeHidden();
+});
+
 test('a rift can be opened on Hard, which is still chosen the next time', async ({
     page,
     game,
@@ -130,11 +145,14 @@ test('a rift can be opened on Hard, which is still chosen the next time', async 
     player.position = { ...rift!.dungeon.entrance };
     await expect(page.locator('#rift-level')).toHaveText('Rift level 10, Hard');
     await expect(page.locator('#arrival')).toHaveText(nameRiftPlace(content, rift!)!);
-    player.position = getSpotBesideRiftstone();
+    // The prompt says once the page knows of either, where the key means something else. It keeps its text while it is hidden.
+    const prompt = page.locator('#prompt:visible');
+    await sendTo(page, getSpotBesideRiftstone());
+    await expect(prompt).toContainText('Abandon the rift');
     await page.keyboard.press('KeyF');
     await page.keyboard.press('KeyF');
     await expect.poll(() => game.world.rift).toBeNull();
-    await expect(page.locator('#prompt')).toContainText('Open a rift');
+    await expect(prompt).toContainText('Open a rift');
     await page.keyboard.press('KeyF');
     await expect(chosen).toHaveText('Hard');
 });

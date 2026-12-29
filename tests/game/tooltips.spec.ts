@@ -130,6 +130,14 @@ test('base stats explain themselves under the pointer, and edit mode finds their
     await expect(explanation).not.toHaveAttribute('data-peeking');
     await page.keyboard.press('Escape');
     await expect(explanation).toHaveCount(0);
+    // It stays closed under the pointer that rests there, until that comes back.
+    await page.waitForTimeout(500);
+    await expect(explanation).toHaveCount(0);
+    await tooltip.locator('.name').hover();
+    await resistance.hover();
+    await expect(explanation).toHaveAttribute('data-explains', 'Static Resistance');
+    await tooltip.locator('.name').hover();
+    await expect(explanation).toHaveCount(0);
 
     // The sheet's bar says that what bare hands deal is weak.
     await page.locator('#character .alignment-bar .part').hover();

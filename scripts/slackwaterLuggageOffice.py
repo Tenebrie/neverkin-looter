@@ -9,11 +9,13 @@ and nobody has asked the clerk to mend what is not in the book.
 import math
 
 import bmesh
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from slackwaterInnsmouth import lathe, stroke
 from slackwaterKit import ball, box, cover, cut, disc, line, mix, ramp, ring, value_noise
-from wornBuildings import GRIME, OAK, RUST, block, drop_unseen, pin, quad, start_building
+from slackwaterTrades import loft
+from wornBuildings import GRIME, OAK, RUST, block, drop_unseen, get_strength, move_since, pin, quad, start_building, warped
+from wornShapes import crooked
 
 BRASS = (0.70, 0.55, 0.30)
 LEATHER = (0.57, 0.44, 0.31)
@@ -55,8 +57,8 @@ def add_number(piece, number, x, y, z, height, color=WHITE):
 def paint_office(piece, part, at, normal, color, _middle):
     info = piece.infos[part]
     if info.get("enamel"):
-        # Chipped to rust along the bottom, and here and there.
-        chipped = max(0.6 * ramp(0.5, 0.0, at.y), 0.6 * ramp(0.3, 0.6, value_noise(at, 2.2, 6)))
+        # Chipped to rust along the bottom, where they stood in the sea.
+        chipped = 0.6 * ramp(0.5, 0.0, at.y)
         return tuple(c * (1 + 0.08 * value_noise(at, 1.5, 3)) for c in mix(color, RUST, chipped))
     if info.get("counter"):
         # Dull where bags are dragged over it, and shining where the clerk leans.
@@ -69,7 +71,7 @@ def paint_office(piece, part, at, normal, color, _middle):
 
 
 def weathering(piece, part, at, _normal):
-    return piece.infos[part].get("strength", 0.8), 0.4 * ramp(0.25, 0.0, at.y)
+    return get_strength(piece, part, 0.8), 0.4 * ramp(0.25, 0.0, at.y)
 
 
 def add_door(piece, x, y, width, height, number, color, dent=0.0):
@@ -120,7 +122,7 @@ def add_open_locker(piece, x):
         piece.add(block(0.05, 1.0, 0.44), DEEP, at=(side, 1.52, -0.76), info={"enamel": True}, surface="metal")
     piece.add(block(0.72, 0.05, 0.45), DEEP, at=(x, 2.03, -0.76), info={"enamel": True}, surface="metal")
     piece.add(block(0.62, 0.95, 0.03), 0xE8A050, at=(x, 1.53, -0.93), glow=0.9)
-    piece.add(block(0.62, 0.03, 0.39), 0xC88848, at=(x, 1.07, -0.74), glow=0.5)
+    piece.add(block(0.61, 0.03, 0.39), 0xC88848, at=(x, 1.07, -0.74), glow=0.5)
     leaf = block(0.05, 0.92, 0.5)
     piece.add(leaf, ENAMEL, at=(x - 0.42, 1.53, -0.3), turn=(-0.4, 0, -0.02), info={"enamel": True}, surface="metal")
     add_suitcase(piece, (x, 1.085, -0.72), (0.46, 0.16, 0.3), (0.62, 0.36, 0.29), 0.08)
@@ -133,29 +135,45 @@ def add_open_locker(piece, x):
     piece.add(line([(x + 0.19, 1.25, -0.66), (x + 0.16, 1.9, -0.86)], 0.022), BRASS)
 
 
+def lean_on(piece, count, x, roll, yaw=0.0, out=0.0, lift=0.0):
+    """Lets the bank of lockers around `x`, added since the piece had `count` corners, lean on its neighbour like a book."""
+    foot = Matrix.Translation((x, 0, -0.76))
+    move_since(piece, count, Matrix.Translation((0, lift, out)) @ foot @ Matrix.Rotation(yaw, 4, "Y") @ Matrix.Rotation(roll, 4, "Z") @ foot.inverted())
+
+
 def add_lockers(piece):
     # From the west: a tall pair, and a bank of small ones under the sign.
+    count = len(piece.bm.verts)
     add_cabinet(piece, -1.48, 0.64, 1.95, DEEP)
     add_door(piece, -1.48, 1.0, 0.64, 0.92, 12, ENAMEL)
     add_door(piece, -1.48, 0.08, 0.64, 0.92, 13, ENAMEL, dent=0.07)
+    add_sock(piece, -1.21, 0.72)
+    lean_on(piece, count, -1.48, 0.045, 0.07, 0.03)
 
+    count = len(piece.bm.verts)
     add_cabinet(piece, -0.72, 0.86, 1.72, DEEP)
     for row in range(4):
         for column in range(2):
             number = 20 + row * 2 + column
             color = PALE if number == 23 else ENAMEL
             add_door(piece, -0.935 + column * 0.43, 0.06 + (3 - row) * 0.41, 0.43, 0.41, number, color)
+    lean_on(piece, count, -0.72, 0.018, 0, -0.02)
 
     # An old green bank, behind the clerk.
+    count = len(piece.bm.verts)
     add_cabinet(piece, 0.09, 0.72, 1.86, (0.42, 0.50, 0.47))
     for row, number in enumerate((31, 32, 33)):
         add_door(piece, 0.09, 0.06 + (2 - row) * 0.59, 0.72, 0.59, number, (0.53, 0.63, 0.59) if row != 1 else ENAMEL)
+    lean_on(piece, count, 0.09, -0.03, -0.05, 0.02)
 
     add_open_locker(piece, 0.83)
 
+    count = len(piece.bm.verts)
     add_cabinet(piece, 1.5, 0.6, 2.05, DEEP)
     add_door(piece, 1.5, 1.05, 0.6, 0.95, 48, ENAMEL)
     add_door(piece, 1.5, 0.08, 0.6, 0.95, 49, PALE)
+    add_growth(piece)
+    lean_on(piece, count, 1.5, -0.04, -0.08, 0.05)
 
 
 def add_sock(piece, x, y):
@@ -210,20 +228,30 @@ def add_luggage_sign(piece):
 
 
 def add_office_counter(piece):
-    piece.add(block(3.3, 0.95, 0.36), DEEP, at=(0, 0.475, COUNTER), info={"enamel": True}, surface="metal")
-    for i in range(5):
+    # Its east end was left under water. Suitcases do as well.
+    base = 2.74
+    west = -1.65
+    piece.add(block(base, 0.95, 0.36), DEEP, at=(west + base / 2, 0.475, COUNTER), info={"enamel": True}, surface="metal")
+    for i in range(4):
         # The one in the middle was kicked by somebody who had lost their ticket.
-        plate = block(0.58, 0.6, 0.03)
+        plate = block(0.6, 0.6, 0.035)
         cut(plate, 1, [-0.12], lambda face: face.normal.z > 0.9)
         for vert in plate.verts:
             if i == 2 and vert.co.z > 0 and vert.co.x > 0:
                 vert.co.z -= 0.005 + 0.009 * (abs(vert.co.y) < 0.2)
         shade = (0.44, 0.63, 0.85) if i != 3 else PALE
-        piece.add(plate, shade, at=(-1.28 + i * 0.64, 0.5, COUNTER + 0.185), turn=(0, 0, piece.jitter(0.014)), info={"enamel": True, "strength": 0.5}, surface="metal")
-    piece.add(block(3.29, 0.06, 0.02), WHITE, at=(0, 0.87, COUNTER + 0.185), glow=0.3)
-    lid = box(3.46, 0.07, 0.46, chamfer=0.014)
-    cut(lid, 0, [-0.8, 0, 0.8], lambda face: face.normal.y > 0.9)
-    piece.add(lid, (0.60, 0.44, 0.29), at=(0, 0.985, COUNTER), info={"counter": True, "strength": 0.7}, surface="wood")
+        piece.add(plate, shade, at=(west + 0.35 + i * 0.68, 0.5 - 0.012 * (i % 2), COUNTER + 0.19), turn=(0, 0, (0.012, -0.02, 0.03, -0.05)[i]), info={"enamel": True, "strength": 0.5}, surface="metal")
+    piece.add(block(base - 0.02, 0.06, 0.02), WHITE, at=(west + base / 2, 0.87, COUNTER + 0.185), glow=0.3)
+    red, green, tan, blue = (0.74, 0.40, 0.34), (0.50, 0.64, 0.56), (0.74, 0.56, 0.38), (0.42, 0.56, 0.72)
+    y = 0.0
+    for i, (size, color, yaw) in enumerate((((0.6, 0.3, 0.42), tan, 0.05), ((0.52, 0.22, 0.38), red, -0.12), ((0.58, 0.2, 0.4), green, 0.08), ((0.46, 0.15, 0.34), blue, -0.05))):
+        add_suitcase(piece, (1.42 + (0, 0.03, -0.02, 0.02)[i], y, COUNTER), size, color, yaw)
+        y += size[1] + 0.003
+    piece.add(block(0.3, 0.05, 0.24), (0.60, 0.34, 0.36), at=(1.44, y + 0.026, COUNTER), turn=(0.2, 0, 0), surface="canvas")
+    # Three boards that were one, before the sea.
+    for i, (x, wide, z) in enumerate(((0.02, 0.155, -0.155), (-0.03, 0.15, 0.0), (0.03, 0.16, 0.16))):
+        plank = warped(wide, 0.07, 3.46, piece.random, 0.0, 0.0, 0.02, 1, 5)
+        piece.add(plank, ((0.66, 0.49, 0.32), (0.70, 0.53, 0.35), (0.64, 0.47, 0.31))[i], at=(x, 0.985 + (0, 0.003, -0.004)[i], COUNTER + z), turn=(math.pi / 2, 0, 0), info={"counter": True, "strength": 0.7}, vary=0.05, surface="wood")
     top = 1.02
     # The bell.
     piece.add(pin(0.12, 0.03, 8), 0x4A3A34, at=(0.35, top + 0.015, COUNTER + 0.05))
@@ -244,6 +272,83 @@ def add_office_counter(piece):
         piece.add(pin(0.04, 0.012, 6), BRASS, at=(0.87 + (i % 3) * 0.13, top + 0.05, COUNTER - 0.06 + (i // 3) * 0.12), vary=0.15)
 
 
+def add_leftovers(piece):
+    """What didn't fit into the lockers, piled on them for as long as nobody asks."""
+    red, green, tan, blue = (0.72, 0.38, 0.32), (0.48, 0.62, 0.55), (0.72, 0.54, 0.36), (0.40, 0.54, 0.70)
+    label, cream = (0.86, 0.70, 0.36), (0.90, 0.87, 0.78)
+    # In the west a tower, each piece turned its own way, and the bird that nobody came back for.
+    for i, (size, color, yaw, dx) in enumerate(((((0.62, 0.2, 0.42)), tan, 0.12, 0.0), ((0.5, 0.16, 0.34), green, -0.22, 0.04), ((0.56, 0.18, 0.36), red, 0.2, -0.05), ((0.36, 0.13, 0.26), blue, -0.35, 0.03))):
+        y = (1.97, 2.18, 2.35, 2.54)[i]
+        add_suitcase(piece, (-1.56 + dx, y, -0.76), size, color, yaw, stickers=((0.05, 0.03, 0.4 + i, label), (-0.06, -0.05, -0.3, cream)))
+    # In the middle a trunk with a hat on it, and a rug.
+    chest = Vector((0.06, 1.88, -0.78))
+    piece.add(box(0.74, 0.36, 0.44, chamfer=0.02), (0.52, 0.40, 0.30), at=chest + Vector((0, 0.18, 0)), turn=(-0.08, 0, -0.03), surface="wood")
+    for dx in (-0.3, 0, 0.3):
+        piece.add(block(0.06, 0.39, 0.47), BRASS, at=chest + Vector((dx, 0.185, -0.024 * dx)), turn=(-0.08, 0, -0.03), surface="metal", info={"strength": 0.4})
+    piece.add(pin(0.17, 0.19, 11), (0.84, 0.74, 0.60), at=chest + Vector((-0.1, 0.47, 0.02)), surface="canvas", smooth=True)
+    piece.add(pin(0.185, 0.05, 11), (0.72, 0.40, 0.48), at=chest + Vector((-0.1, 0.57, 0.02)), turn=(0, 0, 0.05), surface="canvas")
+    # Rolled up and tied, further out than is wise.
+    rug = [(-0.52, 0, 0.12, 0.12), (0.52, 0, 0.12, 0.12)]
+    piece.add(loft(rug, 9), red, at=(0.93, 2.17, -0.78), turn=(0.16, 0, 0.05), surface="canvas", smooth=True)
+    for dx in (-0.3, 0.28):
+        piece.add(ring(0.124, 0.014, 9, 3), (0.86, 0.78, 0.58), at=(0.93 + dx, 2.17 + dx * 0.05, -0.78 - dx * 0.16), turn=(0.16, 0, math.pi / 2 + 0.05))
+    piece.add(pin(0.045, 0.012, 7), cream, at=(0.93 + 0.52, 2.196, -0.86), turn=(0.16, 0, math.pi / 2))
+    add_suitcase(piece, (1.52, 2.1, -0.8), (0.54, 0.2, 0.36), green, -0.3, stickers=((0.08, 0.04, 0.2, label),))
+    add_suitcase(piece, (1.56, 2.31, -0.8), (0.4, 0.15, 0.3), tan, 0.24)
+    # A gramophone, its horn towards the clerk.
+    base = Vector((-0.28, 1.76, -0.88))
+    horn = lathe(((0.03, 0.0), (0.045, 0.16), (0.1, 0.3), (0.2, 0.39), (0.24, 0.4)), 9)
+    piece.add(box(0.3, 0.14, 0.28, chamfer=0.012), OAK[1], at=base + Vector((0, 0.07, 0)), turn=(0.2, 0, 0), surface="wood")
+    piece.add(horn, BRASS, at=base + Vector((0, 0.16, -0.08)), turn=(0.35, 0.7, 0), surface="metal", smooth=True, info={"strength": 0.4})
+    # Skis, an oar and an umbrella behind it all, tied together once.
+    for x, top, color, lean in ((-1.02, 2.75, (0.84, 0.46, 0.36), 0.1), (-0.9, 2.82, (0.84, 0.46, 0.36), 0.06), (0.36, 2.9, OAK[2], -0.1)):
+        back = -1.0 - (0.06 if color == OAK[2] or lean > 0.08 else 0.012)
+        ski = [(x, 0.05, back), (x + lean, top - 0.2, back - 0.05), (x + lean * 1.1, top, back + 0.03)]
+        for wide, start, end in ((0.09, *ski[:2]), (0.07, *ski[1:])):
+            start, end = Vector(start), Vector(end)
+            way = end - start
+            shape = block(wide, way.length + 0.02, 0.026)
+            piece.add(shape, color, at=(start + end) / 2, turn=(0, math.atan2(way.z, way.y), -math.atan2(way.x, way.y)), surface="wood")
+    # Umbrellas, sticks and a net for butterflies, in a pot from the platform.
+    pot = Vector((-1.66, 0, 0.14))
+    piece.add(pin(0.15, 0.46, 10, 0.18), (0.46, 0.62, 0.66), at=pot + Vector((0, 0.24, 0)), turn=(0, 0, 0.03), surface="metal", smooth=True)
+    for i, (color, tall) in enumerate(((red, 1.0), (label, 0.92), (blue, 1.08), (OAK[0], 1.3))):
+        a = i * 1.7 + 0.4
+        foot, top = pot + Vector((math.cos(a) * 0.04, 0.1, math.sin(a) * 0.04)), pot + Vector((math.cos(a) * 0.2, tall, math.sin(a) * 0.14))
+        piece.add(line([foot, foot.lerp(top, 0.82)], 0.036 if i < 3 else 0.014, 6), color, surface="canvas")
+        piece.add(line([foot.lerp(top, 0.8), top, top + Vector((0.05, 0.05, 0)), top + Vector((0.09, 0.0, 0))], 0.014, 4), OAK[1])
+
+
+def add_station_clock(piece, foot):
+    """From the platform, still on its post. It is right twice a day, which the clerk writes into the book."""
+    x, _, z = foot
+    green = (0.34, 0.52, 0.48)
+    iron = {"surface": "metal", "info": {"strength": 0.5}}
+    top = Vector((x - 0.1, 2.95, z))
+    piece.add(pin(0.13, 0.16, 8, 0.09), green, at=(x, 0.08, z), **iron)
+    piece.add(crooked(piece, (x, 0, z), top, 0.05, 0.03, 8), green, smooth=True, **iron)
+    for height in (0.9, 2.1):
+        piece.add(ring(0.058, 0.02, 8, 4), BRASS, at=Vector((x, 0, z)).lerp(top, height / 2.95))
+    arm = top + Vector((0.5, -0.02, 0.12))
+    piece.add(line([top - Vector((0, 0.1, 0)), top + Vector((0.12, 0.05, 0.03)), arm], 0.03, 6), green, **iron)
+    curl = [top - Vector((0, 0.45, 0)), top + Vector((0.12, -0.34, 0.03)), top + Vector((0.24, -0.12, 0.06)), top + Vector((0.16, -0.06, 0.04))]
+    piece.add(line(curl, 0.02, 5), green, **iron)
+    piece.add(ball(0.06), BRASS, at=top + Vector((0, 0.06, 0)))
+    hang = arm - Vector((0.02, 0.32, 0))
+    piece.add(line([arm, hang + Vector((0, 0.2, 0))], 0.018, 4), green)
+    count = len(piece.bm.verts)
+    for shape, color, dz, glow in ((pin(0.27, 0.13, 14), green, 0, 0), (pin(0.23, 0.02, 14), 0xFFF0CC, 0.07, 0.9)):
+        look = {"glow": glow} if glow else iron
+        piece.add(shape, color, at=(0, 0, dz), turn=(0, math.pi / 2, 0), vary=0, **look)
+    piece.add(ring(0.25, 0.025, 14, 4), BRASS, at=(0, 0, 0.075), turn=(0, math.pi / 2, 0))
+    for a, long, wide in ((0.9, 0.17, 0.022), (-1.9, 0.12, 0.028)):
+        piece.add(block(wide, long, 0.012), 0x2A3034, at=(math.sin(a) * long / 2, math.cos(a) * long / 2, 0.088 + wide / 10), turn=(0, 0, -a), vary=0)
+    for i in range(12):
+        a = math.tau * i / 12
+        piece.add(block(0.014, 0.035, 0.008), 0x2A3034, at=(math.sin(a) * 0.195, math.cos(a) * 0.195, 0.084), turn=(0, 0, -a), vary=0)
+    move_since(piece, count, Matrix.Translation(hang) @ Matrix.Rotation(0.05, 4, "Z") @ Matrix.Rotation(-0.45, 4, "X") @ Matrix.Rotation(0.06, 4, "Y"))
+
+
 def build_luggage_office():
     """The storage: lockers along the north, a clerk's place, and the counter along the south."""
     piece = start_building("luggageOffice", paint_office, weathering)
@@ -259,16 +364,10 @@ def build_luggage_office():
             at = (-1.6 + column * 0.4, 0.012 + loose * 0.05, -0.8 + row * 0.4)
             piece.add(tile, color, at=at, turn=(loose, 0, 0), info={"tile": True, "strength": 0.35}, vary=0.07, surface="canvas")
     add_lockers(piece)
-    add_sock(piece, -1.21, 0.72)
-    add_growth(piece)
     add_luggage_sign(piece)
     add_office_counter(piece)
-    # What didn't fit into the lockers.
-    add_suitcase(piece, (-1.5, 1.95, -0.74), (0.56, 0.18, 0.38), (0.58, 0.41, 0.29), 0.15, stickers=((0.03, 0.02, 0.4, (0.72, 0.60, 0.32)),))
-    add_suitcase(piece, (-1.45, 2.13, -0.76), (0.42, 0.14, 0.3), (0.47, 0.58, 0.52), -0.2, stickers=((-0.02, 0.05, -0.5, (0.72, 0.37, 0.30)), (0.03, -0.06, 0.2, (0.80, 0.77, 0.68))))
-    add_suitcase(piece, (0.09, 1.86, -0.74), (0.6, 0.22, 0.38), (0.63, 0.35, 0.30), -0.1)
-    piece.add(pin(0.17, 0.18, 11), (0.76, 0.67, 0.54), at=(0.05, 2.17, -0.76), surface="canvas", smooth=True)
-    piece.add(pin(0.185, 0.05, 11), (0.63, 0.36, 0.43), at=(0.05, 2.26, -0.76), turn=(0, 0, 0.05), surface="canvas")
+    add_leftovers(piece)
+    add_station_clock(piece, (-1.92, 0, -0.7))
     piece.mark("light", (-1.35, 1.6, COUNTER))
     piece.mark("person", (0, 0, 0.06))
     drop_unseen(piece, (3,))

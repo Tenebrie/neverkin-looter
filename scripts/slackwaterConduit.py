@@ -1,9 +1,7 @@
-"""The conduit in the middle of Slackwater Row, and the small things around the cabins of `slackwaterHomes.py`.
-For `npm run models:slackwater`, with the shapes of `slackwaterKit.py`.
+"""The conduit in the middle of Slackwater Row, for `npm run models:slackwater`, with the shapes of `slackwaterKit.py`.
 
-The strangest thing in the world stands in the middle of town, and next to it somebody waters their
-flowers. Besides the kit's marks, `column` is where the renderer lets light rise from the sea, and
-`person` where somebody can stand later.
+The strangest thing in the world stands in the middle of town. Besides the kit's marks, `column` is where the renderer lets
+light rise from the sea, and `person` where somebody can stand later.
 """
 
 import math
@@ -13,13 +11,11 @@ from mathutils import Matrix, Vector
 
 from slackwaterKit import (
     IRON,
-    Piece,
     Sway,
     ball,
     bevel,
     box,
     cover,
-    cylinder,
     line,
     mix,
     ramp,
@@ -28,7 +24,8 @@ from slackwaterKit import (
     sag,
     value_noise,
 )
-from wornBuildings import OAK, RUST, block, drop_unseen, pin, start_building
+from wornBuildings import OAK, RUST, add_ribbons, add_sandbags, bend_since, block, drop_unseen, get_strength, pin, start_building, warped
+from wornShapes import add_lashing, crooked
 
 # Shapes beyond those of the kit.
 
@@ -67,27 +64,6 @@ def sector(inner, outer, start, end, height):
     corners = ((inner, start), (inner, end), (outer, end), (outer, start))
     made = [bm.verts.new((math.cos(a) * r, height, math.sin(a) * r)) for r, a in corners if r > 0 or a == start]
     bm.faces.new(made)
-    return bm
-
-
-def lathe(profile, segments):
-    """(radius, y) points turned around the up axis, closed from the last point to the first. Points
-    on the axis become one corner."""
-    bm = bmesh.new()
-    rings = []
-    for radius, y in profile:
-        if radius < 1e-5:
-            rings.append([bm.verts.new((0, y, 0))] * segments)
-        else:
-            angles = (math.tau * (i + 0.5) / segments for i in range(segments))
-            rings.append([bm.verts.new((math.cos(a) * radius, y, math.sin(a) * radius)) for a in angles])
-    for here, there in zip(rings, rings[1:] + rings[:1]):
-        for i in range(segments):
-            j = (i + 1) % segments
-            corners = list(dict.fromkeys((here[i], here[j], there[j], there[i])))
-            if len(corners) > 2:
-                bm.faces.new(corners)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
 
@@ -181,6 +157,7 @@ STEEL = (0.46, 0.50, 0.49)
 COPPER = (0.75, 0.46, 0.29)
 VERDIGRIS = (0.38, 0.62, 0.53)
 HOLE = 0.8
+RIBBONS = ((0.86, 0.46, 0.38), (0.92, 0.88, 0.76), (0.40, 0.62, 0.70), (0.90, 0.72, 0.36), (0.72, 0.48, 0.66))
 PLAIN = {"plain": True}
 # What was wound by hand from what the sea gave back.
 WOUND = {"wound": True, "strength": 0.4}
@@ -194,12 +171,12 @@ def paint_conduit(piece, part, at, _normal, color, middle):
     if info.get("wound"):
         return mix(color, VERDIGRIS, 0.7 * ramp(0.05, 0.4, value_noise(middle, 2.4, 31)))
     chipped = ramp(0.25, 0.5, value_noise(middle, 5.0, 3))
-    rust = 0.4 * chipped + 0.35 * ramp(0.5, 0.0, at.y)
+    rust = 0.16 * chipped + 0.28 * ramp(0.5, 0.0, at.y)
     return mix(color, RUST, rust)
 
 
 def weather_conduit(piece, part, at, _normal):
-    return piece.infos[part].get("strength", 0.8), 0.6 * ramp(0.3, 0.0, at.y)
+    return get_strength(piece, part, 0.8), 0.6 * ramp(0.3, 0.0, at.y)
 
 
 def add_coil(piece, x, z, height):
@@ -259,12 +236,13 @@ def add_hole(piece):
             piece.add(
                 sector(inner, outer, a, b, 0.05 - n * 0.012), color, glow=0.8 * bright * rng.uniform(0.7, 1.15)
             )
-    # Stripes painted around it by someone careful, worn off by everyone else.
+    # Stripes painted around it by someone careful, worn off by everyone else. Clear of what has leaked on the deck below, which
+    # is another model.
     for i in range(28):
         a, b = math.tau * i / 28, math.tau * (i + 1) / 28
         worn = i in (6, 7, 15, 22)
         color = 0x5A5650 if worn or i % 2 else 0xC79C40
-        piece.add(sector(0.96, 1.5, a, b, 0.012), color, vary=0.12)
+        piece.add(sector(0.96, 1.5, a, b, 0.018), color, vary=0.12)
 
 
 def add_dish(piece, at, turn):
@@ -395,13 +373,27 @@ def build_conduit():
     mast = Vector((-1.12, 0, -0.78))
     reach = Vector((1.12, 0, 0.78)).normalized()
     piece.add(block(0.62, 0.08, 0.62), STEEL, at=(mast.x, 0.04, mast.z), turn=(0.6, 0, 0), surface="metal")
+    count = len(piece.bm.verts)
     add_truss(piece, mast, mast + Vector((0, 4.05, 0)), 0.36, 9, CRANE)
+    # It has bent under the machine, and a log holds it since.
+    bend_since(piece, count, 0, 4.05, (-0.09, 0, 0.05))
+    splint = (mast + Vector((-0.27, 0.02, 0.16)), mast + Vector((-0.36, 2.7, 0.2)))
+    piece.add(crooked(piece, *splint, 0.075, 0.06, 7), OAK[1], surface="wood", smooth=True)
+    for share in (0.3, 0.62, 0.9):
+        add_lashing(piece, splint[0].lerp(splint[1], share) + Vector((0.1, 0, -0.05)), 0.21, 3)
     arm = mast + Vector((0, 4.18, 0))
     add_truss(piece, arm - reach * 0.95, arm + reach * 1.6, 0.27, 7, CRANE)
     piece.add(block(0.46, 0.12, 0.46), CRANE_WORN, at=(mast.x, 4.05, mast.z), turn=(0.6, 0, 0), surface="metal")
     yaw = math.atan2(reach.x, reach.z)
     back = arm - reach * 0.78
     add_washing_machine(piece, (back.x, 3.72, back.z), (yaw - 0.9, 0, 0))
+    # It wasn't heavy enough.
+    low = Vector((back.x + 0.03, 3.08, back.z + 0.02))
+    for side in (-0.12, 0.12):
+        piece.add(line([(back.x + side, 3.42, back.z), low + Vector((side * 0.3, 0.12, 0))], 0.012, 3), (0.72, 0.62, 0.46), info=PLAIN)
+    piece.add(pin(0.16, 0.26, 9, 0.2), (0.50, 0.62, 0.64), at=low, turn=(0, 0.06, 0.08), info=PLAIN, surface="metal", smooth=True)
+    for dx, dz in ((-0.06, 0.03), (0.07, 0.05), (0.0, -0.07)):
+        piece.add(ball(0.09), (0.60, 0.60, 0.57), at=low + Vector((dx, 0.14, dz)), info=PLAIN)
     # The hook, and three chains to the upper ring.
     hook = Vector((0, 4.0, 0))
     piece.add(pin(0.1, 0.07, 8), 0x9A5A3A, at=(0, 4.03, 0), turn=(yaw, 0, math.pi / 2))
@@ -415,10 +407,12 @@ def build_conduit():
     poles = [(1.18, -0.92, 3.05), (1.5, 0.1, 2.9), (-1.12, 0.92, 2.55)]
     for x, z, height in poles:
         piece.add(pin(0.13, 0.04, 6), STEEL, at=(x, 0.02, z), surface="metal")
-        piece.add(pin(0.05, height, 6), CRANE, at=(x, height / 2, z), turn=(0, piece.jitter(0.012), piece.jitter(0.012)), vary=0.08)
+        shape = crooked(piece, (x, 0, z), (x + piece.jitter(0.03), height, z + piece.jitter(0.03)), 0.052, 0.045, 7)
+        piece.add(shape, CRANE, vary=0.08, smooth=True, surface="metal")
         out = Vector((x, 0, z)).normalized() * 0.98
         bar(piece, (x, ring_height - 0.02, z), (out.x, ring_height, out.z), 0.04, CRANE_WORN)
         piece.add(block(0.15, 0.12, 0.15), STEEL, at=(x, ring_height, z), turn=(math.atan2(x, z), 0, 0), surface="metal")
+        add_lashing(piece, (x, ring_height + 0.12, z), 0.075, 3)
     inner = mast + reach * 0.42
     bar(piece, (mast.x, ring_height, mast.z), (inner.x, ring_height, inner.z), 0.05, CRANE_WORN)
     (ax, az, _), (bx, bz, _), _ = poles
@@ -426,6 +420,10 @@ def build_conduit():
         bar(piece, (ax, low, az), (bx, high, bz), thick, CRANE_WORN)
     for y in (0.4, 2.7):
         bar(piece, (ax - 0.08, y, az - 0.25), (bx + 0.08, y, bz + 0.25), 0.04, CRANE)
+    # What somebody stands on to turn the dish, and forgot up there.
+    for i, dx in enumerate((-0.17, 0.0, 0.17)):
+        board = warped(0.155, 0.035, 1.4 + 0.12 * (i % 2), piece.random, 0.03, 0.03, 0.02, 1, 3)
+        piece.add(board, OAK[i], at=(1.36 + dx, 2.78, -0.42 + 0.03 * i), turn=(0.29 + piece.jitter(0.03), 0, 0), info=PLAIN, surface="wood")
     add_dish(piece, (1.36, 3.05, -0.42), (-0.5, 0.62, 0.42))
     for x, z, height in ((-1.24, 0.1, 0.85), (-0.12, -1.24, 0.95), (0.62, -1.12, 0.8), (1.2, -0.34, 0.7), (-0.35, 1.18, 0.55)):
         add_coil(piece, x, z, height)
@@ -453,13 +451,19 @@ def build_conduit():
         ((-1.12, 2.5, 0.92), (-0.98, 3.95, -0.65), 0.3, 0x3E4246),
     ):
         piece.add(line(sag(start, end, depth, 6), 0.018, 3), color, info=PLAIN)
+    # Weights on whatever has moved before.
+    add_sandbags(piece, (mast.x, 0.08, mast.z), ((-0.2, 0, 0.3, 1.2), (-0.2, 0, -0.1, 1.7), (0.16, 0, -0.26, 0.1), (-0.18, 0.12, 0.1, 1.4)))
+    add_sandbags(piece, (1.5, 0, 0.1), ((0.0, 0, -0.26, 0.3), (0.05, 0, 0.12, 1.5), (0.02, 0.12, -0.12, 0.9)))
+    # Tied to the crane by those who stay.
+    knots = [((mast.x + 0.2, 1.75 + 0.27 * i, mast.z + 0.22), (0.4 + 0.3 * (i % 2), 0, 1)) for i in range(5)]
+    add_ribbons(piece, knots, RIBBONS)
     # The Bloom comes up over the rim at the back, where nobody has scraped lately, and up the crane.
     rng = piece.random
     growth = []
     for i in range(12):
         a = math.radians(128 + i * 16)
         growth.append((math.cos(a) * 0.93, 0.31, math.sin(a) * 0.93, rng.uniform(0.11, 0.2)))
-    for degrees, far, size in ((166, 1.62, 0.2), (184, 1.85, 0.13), (196, 1.6, 0.22), (243, 1.5, 0.22), (281, 1.5, 0.2), (326, 1.6, 0.17)):
+    for degrees, far, size in ((166, 1.62, 0.2), (184, 1.76, 0.13), (196, 1.6, 0.22), (243, 1.5, 0.22), (281, 1.5, 0.2), (326, 1.6, 0.17)):
         a = math.radians(degrees)
         growth.append((math.cos(a) * far, 0, math.sin(a) * far, size))
     for i in range(9):
@@ -474,148 +478,4 @@ def build_conduit():
     return piece
 
 
-# Small things around the cabins.
-
-CREAM = 0xCFC4A4
-WOOD = 0x8E6E4C
-LEAVES = (0x5E8A4A, 0x6E9A52, 0x4E7A48)
-
-
-def add_plant(piece, at, size, blossom=None, count=3):
-    """Leaves in a clump, and blossoms where the camera sees them."""
-    rng = piece.random
-    x, y, z = at
-    piece.add(scaled(ball(size), 1.1, 0.85, 1), rng.choice(LEAVES), at=(x, y + size * 0.6, z), turn=(rng.uniform(0, 6), 0, 0), vary=0.15)
-    for i in range(count if blossom else 0):
-        a = 0.5 + math.tau * i / count + rng.uniform(-0.3, 0.3)
-        spot = (x + math.cos(a) * size * 0.7, y + size * rng.uniform(1.05, 1.4), z + math.sin(a) * size * 0.65)
-        piece.add(ball(size * 0.36), blossom, at=spot, vary=0.08)
-
-
-def build_bench():
-    """A plank on two beer crates, with a cushion, a folded blanket and somebody's cup of tea."""
-    piece = Piece("bench")
-    for x, color in ((-0.6, 0xB8543E), (0.6, 0x4E8088)):
-        piece.add(box(0.36, 0.38, 0.32), color, at=(x, 0.19, 0), turn=(x * 0.12, 0, 0))
-        for y in (0.13, 0.27):
-            piece.add(box(0.3, 0.06, 0.34, chamfer=0), tuple(c * 0.55 for c in rgb(color)), at=(x, y, 0), turn=(x * 0.12, 0, 0))
-    piece.add(box(1.75, 0.07, 0.42), 0xA88660, at=(0, 0.415, 0), turn=(0.02, 0, 0))
-    piece.add(box(1.7, 0.2, 0.05), 0x967450, at=(0, 0.78, -0.2), turn=(0, -0.12, 0))
-    for x in (-0.65, 0.65):
-        piece.add(box(0.07, 0.5, 0.05), 0x7E6244, at=(x, 0.63, -0.21), turn=(0, -0.12, 0))
-    piece.add(scaled(box(0.42, 0.42, 0.36, chamfer=0.02), 1, 0.28, 1), 0xCC9A48, at=(-0.52, 0.505, 0.0), turn=(0.12, 0, 0))
-    for i, color in enumerate((0xA8606A, 0xD8C8A8, 0x5E8A8E)):
-        piece.add(box(0.36 - i * 0.02, 0.045, 0.32), color, at=(0.55, 0.475 + i * 0.045, -0.02), turn=(-0.1, 0, 0))
-    piece.add(cylinder(0.045, 0.05, 0.1, 7, chamfer=0), 0xE0D8C4, at=(0.12, 0.5, 0.06))
-    piece.add(cylinder(0.038, 0.038, 0.01, 7, chamfer=0), 0x7A4A28, at=(0.12, 0.548, 0.06))
-    return piece
-
-
-def build_bucket_plants():
-    """A sunflower that has outgrown its bucket, tomatoes on canes, and herbs in a cooking pot, with the
-    watering can that keeps them all going."""
-    piece = Piece("bucketPlants")
-    for x, z, low, high, tall, color in ((-0.42, -0.05, 0.15, 0.19, 0.34, 0x5E8E9A), (0.2, -0.12, 0.17, 0.21, 0.32, 0xC87848)):
-        piece.add(cylinder(low, high, tall, 9), color, at=(x, tall / 2, z))
-        piece.add(cylinder(high - 0.03, high - 0.03, 0.02, 9, chamfer=0), 0x5A4436, at=(x, tall, z))
-    piece.add(cylinder(0.17, 0.17, 0.18, 9), 0xB8BCB4, at=(-0.08, 0.09, 0.32))
-    add_plant(piece, (-0.08, 0.16, 0.32), 0.15, 0xC8B8E0, 4)
-    # The sunflower faces the camera, or the light.
-    stem = [Vector(p) for p in ((-0.42, 0.34, -0.05), (-0.45, 0.8, -0.07), (-0.4, 1.2, -0.03), (-0.38, 1.3, 0.02))]
-    sway = Sway((-0.42, 0.34, -0.05), 0.03, 0.6)
-    piece.add(line(stem, 0.024, 4), 0x5E8A4A, sway=sway)
-    head = Nest(piece, stem[-1], (0, 0.75, 0))
-    for i in range(10):
-        a = math.tau * i / 10
-        head.add(
-            box(0.17, 0.015, 0.09, chamfer=0), 0xE8B838, at=(math.cos(a) * 0.17, 0.01 * (i % 2), math.sin(a) * 0.17), turn=(-a, 0, 0), sway=sway
-        )
-    head.add(cylinder(0.12, 0.1, 0.05, 9, chamfer=0.01), 0x6A4426, at=(0, 0.02, 0), sway=sway)
-    for y, side in ((0.65, 1), (0.88, -1)):
-        leaf = Nest(piece, (-0.44 + side * 0.13, y, 0.02), (0, 0.3, side * 0.35))
-        leaf.add(scaled(ball(0.13), 1.1, 0.14, 0.7), LEAVES[1], sway=sway)
-    for x, z in ((0.1, -0.2), (0.3, -0.18), (0.2, 0.0)):
-        bar(piece, (x, 0.3, z), (0.2, 1.15, -0.12), 0.012, 0xA88660, sides=3)
-    for y, size in ((0.42, 0.2), (0.64, 0.17), (0.84, 0.13)):
-        piece.add(scaled(ball(size), 1, 0.8, 1), piece.random.choice(LEAVES), at=(0.2, y, -0.12), turn=(y * 7, 0, 0), vary=0.1)
-        for i in range(2):
-            a = 0.6 + i * 1.5 + y
-            piece.add(ball(0.05), 0xD04A32, at=(0.2 + math.cos(a) * size * 0.9, y + 0.04, -0.12 + math.sin(a) * size * 0.9))
-    can = Nest(piece, (0.52, 0, 0.28), (-0.5, 0, 0))
-    can.add(cylinder(0.13, 0.11, 0.22, 8), 0xD0A848, at=(0, 0.11, 0))
-    can.add(line([(0.1, 0.07, 0), (0.27, 0.26, 0)], 0.02), 0xD0A848)
-    can.add(cylinder(0.02, 0.05, 0.05, 6, chamfer=0), 0xB88C3E, at=(0.285, 0.275, 0), turn=(0, 0, -0.75))
-    can.add(line([(-0.1, 0.06, 0), (-0.21, 0.16, 0), (-0.12, 0.3, 0), (0.06, 0.25, 0)], 0.014), 0xB88C3E)
-    return piece
-
-
-def build_toy_boat():
-    """A child's harbour: a zinc tub of the glowing sea, and a boat with a paper sail in it."""
-    piece = Piece("toyBoat")
-    wall = [(0.4, 0), (0.5, 0.3), (0.54, 0.31), (0.53, 0.33), (0.47, 0.32), (0.38, 0.04)]
-    piece.add(lathe([(0, 0), *wall, (0, 0.04)], 12), 0xA4B0B0)
-    for i in range(12):
-        a, b = math.tau * i / 12, math.tau * (i + 1) / 12
-        for n, (inner, outer) in enumerate(((0, 0.24), (0.24, 0.462))):
-            bright = piece.random.uniform(0.3, 0.6) + (0.15 if n == 0 else 0)
-            piece.add(sector(inner, outer, a, b, 0.235), mix(rgb(0x1E8A5C), rgb(0x52D08A), piece.random.random()), glow=bright)
-    for x in (-0.55, 0.55):
-        piece.add(ring(0.07, 0.014, 6, 3), 0x7E8A8A, at=(x, 0.24, 0), turn=(math.pi / 2, math.pi / 2, 0))
-    boat = Nest(piece, (0.04, 0.24, 0.03), (0.5, 0, 0.06))
-    sway = Sway(boat.spot((0, -0.1, 0)), 0.09, 0.8)
-    hull = prism([(-0.22, -0.085), (0.1, -0.085), (0.27, 0), (0.1, 0.085), (-0.22, 0.085)], 0.1, 0.01)
-    boat.add(hull, 0xC2503C, sway=sway)
-    boat.add(prism([(-0.19, -0.06), (0.09, -0.06), (0.2, 0), (0.09, 0.06), (-0.19, 0.06)], 0.012, 0), 0xD8C498, at=(0, 0.1, 0), sway=sway)
-    boat.add(line([(0.02, 0.1, 0), (0.02, 0.55, 0)], 0.012, 4), WOOD, sway=sway)
-    sail = bmesh.new()
-    corners = [(0.0, 0.17), (-0.21, 0.19), (0.0, 0.53)]
-    faces = [[sail.verts.new((x, y, z)) for x, y in corners] for z in (0.006, -0.006)]
-    sail.faces.new(faces[0])
-    sail.faces.new(faces[1])
-    bmesh.ops.recalc_face_normals(sail, faces=sail.faces)
-    sail.faces.ensure_lookup_table()
-    for face, z in zip(sail.faces, (1, -1)):
-        face.normal_update()
-        if face.normal.z * z < 0:
-            face.normal_flip()
-    boat.add(sail, 0xF0E0C0, glow=0.3, sway=sway)
-    boat.add(box(0.09, 0.05, 0.012, chamfer=0), 0xE0B040, at=(0.07, 0.54, 0), sway=sway)
-    # The next one of the fleet, folded from paper, waits on the deck.
-    paper = Nest(piece, (0.62, 0, 0.42), (-0.6, 0, 0))
-    paper.add(prism([(-0.17, 0), (0, -0.06), (0.17, 0), (0, 0.06)], 0.07, 0), 0xE8E0CC)
-    paper.add(cylinder(0.075, 0, 0.15, 4, chamfer=0), 0xDCD4C0, at=(0, 0.13, 0))
-    return piece
-
-
-def build_rain_barrel():
-    """A blue barrel under a downpipe, which comes from the eaves of the cabin behind it: a gutter's end
-    at 2.4 m. Bricks under it, a ladle on it."""
-    piece = Piece("rainBarrel")
-    for x in (-0.14, 0.14):
-        piece.add(box(0.2, 0.12, 0.4), 0xA8685A, at=(x, 0.06, 0), turn=(x * 0.5, 0, 0))
-    body = [(0, 0), (0.25, 0), (0.31, 0.22), (0.325, 0.42), (0.31, 0.64), (0.27, 0.84), (0.225, 0.84), (0.225, 0.76), (0, 0.76)]
-    piece.add(lathe(body, 12), 0x4E7E9C, at=(0, 0.12, 0), vary=0.02)
-    for y, radius in ((0.24, 0.315), (0.6, 0.317)):
-        piece.add(ring(radius, 0.018, 12, 3), 0xB0B4AC, at=(0, 0.12 + y, 0))
-    piece.add(cylinder(0.225, 0.225, 0.01, 12, chamfer=0), 0x6EA0B0, at=(0, 0.91, 0))
-    pipe = [(0.02, 1.06, -0.02), (0.03, 1.28, -0.16), (0.03, 1.36, -0.24), (0.03, 2.3, -0.24)]
-    piece.add(line(pipe, 0.055, 6), 0xB4B8AC)
-    for y in (1.5, 2.05):
-        piece.add(cylinder(0.075, 0.075, 0.05, 6, chamfer=0), 0x9A6A48, at=(0.03, y, -0.24))
-    piece.add(cylinder(0.055, 0.12, 0.16, 6, chamfer=0), 0xB4B8AC, at=(0.03, 2.36, -0.24))
-    piece.add(line([(0.1, 0.92, 0.1), (0.26, 1.02, 0.2), (0.36, 1.04, 0.26)], 0.012, 3), 0x7E8284)
-    piece.add(cylinder(0.03, 0.02, 0.09, 6, chamfer=0), 0xC0A060, at=(0, 0.36, 0.34), turn=(0, math.pi / 2, 0))
-    # A frog has moved in.
-    piece.add(scaled(ball(0.06), 1.1, 0.8, 1.2), 0x7AA848, at=(-0.2, 1.0, 0.13))
-    for x in (-0.23, -0.17):
-        piece.add(ball(0.02), 0xE0D890, at=(x, 1.05, 0.17))
-    return piece
-
-
-PIECES = [
-    build_conduit,
-    build_bench,
-    build_bucket_plants,
-    build_toy_boat,
-    build_rain_barrel,
-]
+PIECES = [build_conduit]

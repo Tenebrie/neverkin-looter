@@ -17,6 +17,7 @@ from slackwaterConduit import (
     CRANE,
     CRANE_WORN,
     PLAIN,
+    RIBBONS,
     STEEL,
     WOUND,
     Nest,
@@ -29,7 +30,8 @@ from slackwaterConduit import (
     weather_conduit,
 )
 from slackwaterKit import IRON, Piece, ball, cylinder, line, ring, sag
-from wornBuildings import block, drop_unseen, pin, start_building
+from wornBuildings import OAK, add_ribbons, add_sandbags, bend_since, block, drop_unseen, pin, start_building, warped
+from wornShapes import add_lashing, crooked
 
 # Around the opening, from the foot on the left over the top, before it leans back.
 OPENING = ((-1.3, 0.0), (-1.3, 2.6), (-0.75, 3.2), (0.75, 3.2), (1.3, 2.6), (1.3, 0.0))
@@ -85,6 +87,35 @@ def add_threshold(piece):
         piece.add(block(1.0, 0.008, 0.035), 0xB84A38, at=(0.08, 0.075, z), turn=(0.07, 0, 0), info=PLAIN)
 
 
+def add_mends(piece, frame):
+    """What keeps it up, and what those who stay have tied to it. All of it is outside the opening, which stays clear."""
+    # A log where the east mast has bent, and a plank across the corner.
+    splint = (Vector((1.86, 0.02, 0.0)), frame.spot((1.84, 2.5, 0.0)))
+    piece.add(crooked(piece, *splint, 0.075, 0.05, 7), (0.72, 0.60, 0.45), surface="wood", smooth=True, info=PLAIN)
+    for share in (0.35, 0.86):
+        add_lashing(piece, splint[0].lerp(splint[1], share) - Vector((0.08, 0, 0)), 0.2, 4, (0, -LEAN, 0))
+    frame.add(warped(0.16, 0.04, 1.05, piece.random, 0.02), OAK[2], at=(1.62, 3.32, 0.19), turn=(math.pi / 2, 0, 0.75), surface="wood", info=PLAIN)
+    for side in (-1, 1):
+        add_sandbags(piece, (side * 1.6, 0.06, -1.75), ((0.02, 0, 0.2, 0.2), (-0.2, 0, -0.04, 1.5), (0.22, 0, -0.06, 1.7), (0.0, 0.1, 0.0, 0.5))[: 4 if side < 0 else 3])
+    # Wires from the corners down to the struts' feet, one with a turnbuckle.
+    for side in (-1, 1):
+        start, end = frame.spot((side * 1.95, 3.7, 0.1)), Vector((side * 2.0, 0.05, -1.7))
+        piece.add(line([start, end], 0.011, 3), IRON, info=PLAIN)
+    # More cables than it needs, along the header and off its end.
+    for points, color in (
+        (((-1.9, 3.82, 0.08), (-1.2, 3.83, 0.09), (-0.5, 3.82, 0.1), (0.3, 3.77, 0.17), (1.2, 3.8, 0.1), (1.9, 3.76, 0.14)), 0x6A93A0),
+        (((1.9, 3.76, 0.14), (2.06, 3.4, 0.16), (1.95, 2.9, 0.18), (1.78, 2.5, 0.18)), 0x6A93A0),
+        (((1.5, 3.78, 0.16), (1.9, 3.35, 0.2), (1.86, 2.95, 0.2), (1.7, 3.3, 0.2)), 0xB05A34),
+    ):
+        frame.add(line(points, 0.022, 4), color, info=PLAIN)
+    knots = []
+    for i in range(5):
+        knots.append((frame.spot((-1.76, 1.95 + 0.27 * i, 0.16)), (-0.5 + 0.2 * (i % 3), 0, 1)))
+    for i in range(6):
+        knots.append((frame.spot((1.74, 0.95 + 0.25 * i, 0.16)), (0.5 - 0.2 * (i % 3), 0, 1)))
+    add_ribbons(piece, knots, RIBBONS)
+
+
 def build_rift_gate():
     """The frame that rifts open in: two crane masts that lean back on struts, with a wound pipe
     around an opening of 2.6 x 3.2 m, and cables off its west side to the conduit. Origin in the
@@ -94,7 +125,10 @@ def build_rift_gate():
     add_threshold(piece)
     for side in (-1, 1):
         piece.add(block(0.5, 0.09, 0.56), STEEL, at=(side * 1.6, 0.045, -0.02), surface="metal")
+        count = len(piece.bm.verts)
         add_truss(frame, (side * 1.6, 0.05, -0.02), (side * 1.6, 3.62, -0.02), 0.3, 7, CRANE)
+        # Bent outwards, as if something had been too wide for it.
+        bend_since(piece, count, 0.05, 3.4, (side * (0.05 if side < 0 else 0.1), 0, 0))
         # The struts that hold it up, with their feet welded down.
         foot = Vector((side * 1.6, 0.05, -1.75))
         bar(piece, foot, frame.spot((side * 1.6, 2.75, -0.1)), 0.045, CRANE_WORN)
@@ -105,6 +139,7 @@ def build_rift_gate():
             frame.add(block(0.16, 0.1, 0.16), IRON, at=(side * 1.45, y, 0))
         bar(frame, (side * 1.5, 3.4, 0), (side * 1.1, 2.98, 0), 0.04, CRANE_WORN)
     add_truss(frame, (-1.95, 3.6, -0.02), (1.95, 3.6, -0.02), 0.31, 8, CRANE)
+    add_mends(piece, frame)
     add_windings(piece, frame)
     add_warning_light(frame, (0, 3.76, -0.02))
     piece.mark("light", tuple(frame.spot((0, 4.0, 0.3))))
@@ -124,7 +159,7 @@ def build_rift_gate():
         add_floor_cable(piece, [*down, (-2.4, 0.045, bend * 1.3), (-2.62 - abs(bend) * 0.4, 0.045, bend * 1.6 + 0.02)], color, 0.04)
     # Two that hang from the header to the box, never tidied away.
     for x, depth, color in ((-0.35, -0.3, 0x3A3A3C), (0.55, -0.42, 0xB05A34)):
-        frame.add(line(sag((-1.8 - depth * 0.25, 3.42, 0.2 - (depth + 0.3) * 0.2), (x, 3.46, 0.18), depth, 7), 0.022, 3), color, info=PLAIN)
+        frame.add(line(sag((-1.8 - depth * 0.25, 3.42, 0.2 - (depth + 0.3) * 0.2), (x, 3.46, 0.225), depth, 7), 0.022, 3), color, info=PLAIN)
     # The Bloom has found it already.
     add_growth(piece, ((1.72, 0.05, 0.3, 0.17), (1.9, 0.02, 0.05, 0.13), (1.36, 0.04, -0.3, 0.12), (-1.42, 0.05, -0.35, 0.13), (1.6, 0.05, -1.6, 0.14)), 0.8)
     for y, x in ((1.0, 1.72), (2.1, 1.55)):

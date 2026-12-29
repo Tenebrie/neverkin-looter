@@ -1,7 +1,7 @@
 """What the buildings of Slackwater Row share besides `wornShapes.py`: flat boards, how walls and roofs age, and leaving out
 what nobody ever sees. Its name doesn't begin with that of a kit, as it has no pieces of its own.
 
-A wall, a roof or a floor is a few large, flat faces, and what is on it is in its surface. Triangles are for outlines, for
+A wall or a floor is a few large, flat faces, and what is on it is in its surface. Triangles are for outlines, for roofs, for
 what is crooked and for what casts a shadow.
 """
 
@@ -12,7 +12,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 import slackwaterKit as kit
-from slackwaterKit import TO_BLENDER, Piece, mix, ramp, value_noise
+from slackwaterKit import CLOTH_SWAY, TO_BLENDER, Piece, Sway, mix, ramp, value_noise
+from slackwaterTrades import loft
 
 RUST = (0.46, 0.27, 0.17)
 GRIME = (0.20, 0.18, 0.15)
@@ -203,6 +204,17 @@ def split_bent_edges(bm):
     bmesh.ops.triangulate(bm, faces=bent, quad_method="BEAUTY", ngon_method="BEAUTY")
 
 
+# As much as metal shows of its surface at most. More of it covers what is large in blotches, like camouflage.
+QUIET = 0.2
+
+
+def get_strength(piece, part, usual=1.0):
+    """How strongly a part shows its surface: what its `info` says, or else as `usual`. Metal is one quiet colour, and its rust is
+    painted where there is a reason for it, such as along seams and where water runs."""
+    strength = piece.infos[part].get("strength", usual)
+    return min(strength, QUIET) if piece.surfaces[part] == "metal" else strength
+
+
 def start_building(name, paint, weathering=None, ground=0.0):
     piece = Piece(name, ground=ground)
     piece.paint = paint
@@ -302,3 +314,70 @@ def gutter(points, radius=0.06, sides=5):
                 face.normal_flip()
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
+
+
+def settle(piece, lean=(0, 0), sink=(0, 0)):
+    """Lets a finished building give way with the deck below it: `lean` is how far it goes east and south per metre of height, and
+    `sink` how much taller it is per metre east and south, so that its eaves slope. All that is on its walls goes with them."""
+
+    def move(at):
+        return Vector((at.x + lean[0] * at.y, at.y * (1 + sink[0] * at.x + sink[1] * at.z), at.z + lean[1] * at.y))
+
+    back = TO_BLENDER.inverted()
+    for vert in piece.bm.verts:
+        vert.co = TO_BLENDER @ move(back @ vert.co)
+    for sway in {id(sway): sway for sway in piece.sways if sway}.values():
+        sway.pivot = move(sway.pivot)
+    for name, at in piece.markers.items():
+        piece.markers[name] = move(Vector(at))
+
+
+def move_since(piece, count, matrix):
+    """Moves everything added since the piece had `count` corners, in the game's axes, for what is built upright and then leans."""
+    move = TO_BLENDER @ matrix @ TO_BLENDER.inverted()
+    piece.bm.verts.ensure_lookup_table()
+    for vert in piece.bm.verts[count:]:
+        vert.co = move @ vert.co
+
+
+def bend_since(piece, count, low, high, by):
+    """Bends everything added since the piece had `count` corners, between two heights, by at most the vector `by` in the middle,
+    as masts do that have carried too much."""
+    back = TO_BLENDER.inverted()
+    piece.bm.verts.ensure_lookup_table()
+    for vert in piece.bm.verts[count:]:
+        at = back @ vert.co
+        share = min(1.0, max(0.0, (at.y - low) / (high - low)))
+        vert.co = TO_BLENDER @ (at + Vector(by) * math.sin(math.pi * share))
+
+
+SACKING = ((0.72, 0.62, 0.44), (0.66, 0.57, 0.41), (0.76, 0.67, 0.50))
+
+
+def add_sandbags(piece, at, spots, turn=0.0):
+    """Each of `spots` is one, by how far east, up and south it lies, and its turn. They sag into whatever is below."""
+    place = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Y")
+    for x, y, z, yaw in spots:
+        bag = loft([(-0.21, 0.02, 0.03, 0.07), (-0.15, 0, 0.075, 0.12), (0.13, 0, 0.08, 0.125), (0.19, 0.01, 0.04, 0.08), (0.25, 0.05, 0.035, 0.05)], 7)
+        for vert in bag.verts:
+            vert.co.y = max(vert.co.y, -0.05) - 0.12 * vert.co.x**2
+        bag.transform(place @ Matrix.Translation((x, y + 0.05, z)) @ Matrix.Rotation(yaw, 4, "Y"))
+        piece.add(bag, piece.random.choice(SACKING), vary=0.08, surface="canvas", smooth=True)
+
+
+def add_ribbons(piece, spots, colors, long=0.34):
+    """Tied on by those who stay, one for each who goes: every spot is where a knot is, and the way that it hangs out."""
+    rng = piece.random
+    for i, (at, out) in enumerate(spots):
+        knot, out = Vector(at), Vector(out).normalized()
+        across = Vector((out.z, 0, -out.x))
+        tall = long * rng.uniform(0.7, 1.35)
+        sway = Sway(knot, CLOTH_SWAY, rng.uniform(0.8, 1.2))
+        rows = [knot + out * o - Vector((0, tall * d, 0)) + across * a for o, d, a in ((0.02, 0, 0), (0.08, 0.35, 0.02), (0.07, 0.7, -0.02), (0.12, 1.0, 0.02))]
+        wide = [0.012, 0.03, 0.032, 0.028]
+        for way in (1, -1):
+            strip = bmesh.new()
+            made = [[strip.verts.new(row + across * s * w + out * 0.003 * way) for s in (-1, 1)] for row, w in zip(rows, wide)]
+            for here, there in zip(made, made[1:]):
+                strip.faces.new((here[0], here[1], there[1], there[0])[::way])
+            piece.add(strip, colors[i % len(colors)], vary=0.05, sway=sway, surface="canvas")

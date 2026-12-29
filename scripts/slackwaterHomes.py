@@ -12,25 +12,44 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
-from slackwaterConduit import CREAM, LEAVES, Nest, add_plant, bar, prism, scaled
-from slackwaterKit import IRON, ball, box, cut, cylinder, facing_up, line, mix, ramp, ring, steps, value_noise
-from slackwaterLuggageOffice import add_number
+from slackwaterConduit import Nest, bar, prism, scaled
+from slackwaterKit import IRON, Sway, ball, box, cut, cylinder, facing_up, line, mix, ramp, ring, sag, steps, value_noise
+from slackwaterTrades import loft, sheet
 from wornBuildings import (
     GRIME,
     OAK,
     RUST,
+    add_bush,
     add_flat_boards,
     add_foot,
+    add_moss,
     add_runs,
     age_paint,
     block,
     drop_unseen,
+    get_strength,
     pin,
     quad,
+    settle,
     start_building,
+    warped,
 )
+from wornRoofs import (
+    add_brick,
+    add_crate_of_plants,
+    add_ladder,
+    add_parasol,
+    add_sail,
+    add_ship_wheel,
+    add_sunflower,
+    add_trailer,
+    add_tub,
+    add_upturned_boat,
+)
+from wornShapes import add_lashing, crooked
 
 WARM = 0xFFAA4E
+CREAM = 0xCFC4A4
 FLAT = (0, math.pi / 2, 0)
 BRASS = (0.66, 0.52, 0.30)
 STEEL = (0.52, 0.55, 0.56)
@@ -65,7 +84,7 @@ def corrugated(width, height, wave=0.2, depth=0.045, ends=True):
 
 def weathering(piece, part, at, _normal):
     """Damp at the foot, where rain splashes up from the deck."""
-    return piece.infos[part].get("strength", 1.0), 0.5 * ramp(0.3, 0.0, at.y)
+    return get_strength(piece, part), 0.5 * ramp(0.3, 0.0, at.y)
 
 
 # What all three have.
@@ -83,7 +102,7 @@ def add_window(piece, at, width, height, frame=CREAM, curtain=0xC06A50, turn=(0,
             nest.add(block(strip * 0.94, height - 0.01, 0.02), curtain, at=(x, 0, 0.022 + 0.012 * (i % 2)), glow=0.62 - 0.17 * i)
     look = {"surface": "wood", "info": {"strength": 0.7}}
     for x in (-width / 2, width / 2):
-        nest.add(block(0.07, height + 0.07, 0.08), frame, at=(x, 0, 0.03), **look)
+        nest.add(block(0.07, height + 0.05, 0.08), frame, at=(x, 0, 0.03), **look)
     nest.add(block(width + 0.1, 0.07, 0.084), frame, at=(0, height / 2, 0.034), turn=(0, 0, piece.jitter(0.012)), **look)
     nest.add(box(width + 0.2, 0.06, 0.15, chamfer=0.012), frame, at=(0, -height / 2 - 0.02, 0.06), turn=(0, 0, piece.jitter(0.015)), **look)
     across, up = bars
@@ -103,7 +122,7 @@ def add_tins(piece, at, width, blossoms, turn=0.0):
         x = width * ((i + 0.5) / len(blossoms) - 0.5)
         radius = piece.random.uniform(0.08, 0.1)
         nest.add(pin(radius, 0.18, 8), tins[i % len(tins)], at=(x, 0.11, 0.12), surface="metal", smooth=True)
-        add_plant(piece, nest.spot((x, 0.2, 0.12)), 0.13, blossom)
+        add_bush(piece, nest.spot((x, 0.19, 0.13)), 0.14, blossom, 7, 3)
 
 
 def add_boots(piece, at, turn, color):
@@ -123,18 +142,25 @@ def add_doormat(piece, at, color, stripe, turn=0.0):
         nest.add(block(0.8, 0.004, 0.05), stripe, at=(0, 0.032, z), info={"lies": True}, surface="canvas")
 
 
-def add_stovepipe(piece, at, top, elbow=0.03):
-    """From the roof up to `top`, with a collar, a band of rust and a hat that a storm has bent."""
+def add_stovepipe(piece, at, top, ties=()):
+    """From the roof up to `top`, in three lengths that never quite met, with a hat that a storm has bent, and wires to wherever
+    `ties` are."""
     x, y, z = at
-    steel = (0.42, 0.41, 0.40)
-    lean = (0, 0, elbow)
-    piece.add(pin(0.17, 0.1, 8, 0.12), (0.49, 0.46, 0.41), at=(x, y + 0.04, z), surface="metal")
-    piece.add(pin(0.09, top - y - 0.12, 8), steel, at=(x, (top + y - 0.12) / 2, z), turn=lean, surface="metal", smooth=True)
-    piece.add(pin(0.1, 0.1, 8), RUST, at=(x, y + (top - y) * 0.55, z), turn=lean, surface="metal")
-    for a in (0, 2.1, 4.2):
-        away = (math.cos(a) * 0.08, math.sin(a) * 0.08)
-        bar(piece, (x + away[0], top - 0.14, z + away[1]), (x + away[0], top - 0.02, z + away[1]), 0.01, IRON, sides=3)
-    piece.add(pin(0.17, 0.11, 8, 0.03), steel, at=(x, top - 0.055, z), turn=(0, 0.08, -0.16), surface="metal")
+    steel = (0.52, 0.52, 0.52)
+    piece.add(pin(0.18, 0.11, 9, 0.12), (0.56, 0.53, 0.48), at=(x, y + 0.03, z), surface="metal")
+    tall = top - 0.12 - y
+    knees = [Vector((x, y, z)), Vector((x + 0.035, y + tall * 0.38, z)), Vector((x - 0.03, y + tall * 0.7, z + 0.02)), Vector((x + 0.015, top - 0.12, z))]
+    for i, (low, high) in enumerate(zip(knees, knees[1:])):
+        shape = line([low, high + (high - low).normalized() * 0.04], 0.1 - 0.008 * i, 9)
+        piece.add(shape, (steel, RUST, (0.60, 0.61, 0.61))[i], surface="metal", smooth=True)
+        piece.add(ring(0.103 - 0.008 * i, 0.018, 9, 4), IRON, at=high, turn=(0, 0.08, piece.jitter(0.2)))
+    for a in (0.3, 2.4, 4.5):
+        out = Vector((math.cos(a) * 0.08, 0, math.sin(a) * 0.08))
+        bar(piece, knees[-1] + out, knees[-1] + out + Vector((0, 0.13, 0)), 0.01, IRON, sides=3)
+    piece.add(pin(0.2, 0.11, 9, 0.03), steel, at=(x + 0.03, top + 0.04, z), turn=(0, 0.1, -0.22), surface="metal")
+    for end in ties:
+        piece.add(line([knees[-1] - Vector((0, 0.05, 0)), end], 0.007, 3), IRON)
+        piece.add(ring(0.03, 0.01, 6, 3), IRON, at=end)
 
 
 def add_lamp(piece, at):
@@ -190,10 +216,9 @@ def paint_container(piece, part, at, normal, color, middle):
             color = add_runs(age_paint(FADED, at, 2.5, 0.25), at, ((-1.3, 2.5, 0.8, 0.16), (-0.2, 2.5, 0.6, 0.2), (0.5, 2.5, 0.75, 0.13)))
         return add_foot(color, at, 0.45, 0.4)
     if kind == "roof":
-        # Rain stands where it sags, and has eaten through the paint.
-        away = math.hypot((at.x + 0.15) * 0.8, at.z + 0.1)
-        rusty = 0.5 * ramp(0.6, 0.2, away + 0.35 * value_noise(at, 1.7, 8)) + 0.25 * ramp(0.75, 1.15, at.z)
-        return mix(tuple(min(1, c * (1.08 + 0.1 * value_noise(at, 1.0, 4))) for c in FADED), RUST, rusty)
+        # Rain runs off its lower end, and has eaten through the paint there.
+        rusty = 0.55 * ramp(1.0, 1.3, at.z + 0.15 * value_noise(at, 1.7, 8))
+        return mix(tuple(min(1, c * (1.12 + 0.08 * value_noise(at, 1.0, 4))) for c in color), RUST, 0.7 * rusty)
     if kind == "door":
         # Rubbed down to the wood around the knob, and by whoever opens it with a foot.
         worn = max(ramp(0.4, 0.1, math.hypot(at.x + 0.28, at.y - 1.02)), 0.7 * ramp(0.3, 0.1, at.y))
@@ -217,8 +242,8 @@ def brush_edge(sheet, rng, base):
 def add_deck_chair(piece, at):
     chair = Nest(piece, at, (0.35, 0, 0))
     for side in (-0.27, 0.27):
-        for low, high in (((0.02, 0.42), (0.5, -0.42)), ((0.02, -0.3), (0.36, 0.2))):
-            chair.add(line([(side, *low), (side, *high)], 0.024, 4), OAK[0], surface="wood")
+        for low, high, x in (((0.02, 0.42), (0.5, -0.42), side), ((0.02, -0.3), (0.36, 0.2), side * 1.13)):
+            chair.add(line([(x, *low), (x, *high)], 0.024, 4), OAK[0], surface="wood")
     # One cloth in stripes, which sags where somebody sits most evenings.
     seat = [(0.32, 0.32), (0.16, 0.14), (-0.08, 0.13), (-0.26, 0.31), (-0.4, 0.5)]
     for j in range(5):
@@ -243,7 +268,7 @@ def add_bean_wheel(piece, foot):
     stem = [(x + 0.03, y + 0.05, z), (x - 0.04, y + 0.4, z + 0.03), (x + 0.12, y + 0.62, z + 0.05), (x + 0.28, y + 0.9, z + 0.02)]
     piece.add(line(stem, 0.012, 3), (0.36, 0.46, 0.26))
     for at in (*stem[1:], (x - 0.24, y + 0.6, z + 0.06), (x - 0.12, y + 1.06, z)):
-        piece.add(scaled(ball(0.1), 1.2, 0.7, 0.8), piece.random.choice(LEAVES), at=at, turn=(piece.random.uniform(0, 6), 0.4, 0), vary=0.15)
+        add_bush(piece, at, 0.14, None, 5)
 
 
 def build_container_home():
@@ -297,19 +322,36 @@ def build_container_home():
         plank = block(wide - 0.014, tall, 0.06)
         cut(plank, 1, [0.6 - tall / 2], lambda face: face.normal.z > 0.9)
         piece.add(plank, OAK[i], at=(seam + wide * (i + 0.5), tall / 2, front - 0.01 + 0.008 * (i % 2)), turn=(0, 0, piece.jitter(0.012)), vary=0.06, **timber)
-    # The roof's ribs run from front to back, over a dent that many evenings have made.
-    roof = corrugated(seam - left, front - back, wave=0.24, depth=0.05)
-    roof.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
-    cut(roof, 2, steps(front - middle, back - middle, 0.45), lambda face: face.normal.y > 0.1)
-    for vert in roof.verts:
-        vert.co.y -= 0.05 * ramp(1.1, 0.1, math.hypot(vert.co.x * 0.9, vert.co.z))
-    piece.add(roof, FADED, at=((left + seam) / 2, height, middle), info={"kind": "roof"}, vary=0, surface="metal")
-    tar = (0.36, 0.37, 0.40)
-    piece.add(block(right - seam + 0.14, 0.06, front - back + 0.2), tar, at=((right + seam) / 2 + 0.03, height + 0.06, middle), turn=(0, 0.03, 0), surface="canvas")
-    for i in range(3):
-        at = ((right + seam) / 2 + 0.03, height + 0.1 - (i - 1) * 0.02, middle + (i - 1) * 0.8)
-        piece.add(block(right - seam + 0.16 + piece.jitter(0.05), 0.02, 0.06), OAK[2], at=at, turn=(piece.jitter(0.04), 0, 0), surface="wood")
-    top = height + 0.05
+    # Four sheets with ribs from front to back, lapped, over a dent that many evenings have made. None is as long as the next.
+    lengths = ((0.16, 0.0), (0.34, 0.09), (0.05, -0.03), (0.24, 0.05))
+    for i, (past, aside) in enumerate(lengths):
+        wide, long = 0.7, front - back + past
+        roof = corrugated(wide, long, wave=0.23, depth=0.06)
+        roof.transform(Matrix.Rotation(-math.pi / 2, 4, "X"))
+        cut(roof, 2, steps(long / 2, -long / 2, 0.4), lambda face: face.normal.y > 0.1)
+        x = left + 0.04 + 0.605 * i + wide / 2
+        for vert in roof.verts:
+            u, v = vert.co.x / wide * 2, vert.co.z / long * 2
+            vert.co.y -= 0.06 * ramp(1.1, 0.1, math.hypot((x + vert.co.x + 0.4) * 0.9, vert.co.z))
+            # The storm has had hold of one corner of each.
+            vert.co.y += (0.05, 0.2, 0.03, 0.12)[i] * max(0, (u * (1, -1, 1, 1)[i] + 1) / 2 * (v - 0.35) / 0.65) ** 1.6
+        color = ((0.44, 0.71, 0.92), (0.52, 0.78, 0.97), (0.40, 0.67, 0.89), (0.48, 0.74, 0.95))[i]
+        piece.add(roof, color, at=(x, height + 0.03 + 0.03 * (i % 2), middle + aside), turn=(piece.jitter(0.025), 0, 0.012 * (-1) ** i), info={"kind": "roof"}, vary=0, surface="metal")
+    # What was over the hole once it had rusted through, and what was over that.
+    for size, color, at, yaw in (((0.8, 0.66), (0.80, 0.62, 0.38), (0.12, height + 0.15, 0.38), 0.16), ((0.46, 0.5), (0.42, 0.62, 0.52), (0.34, height + 0.19, 0.55), -0.3)):
+        piece.add(warped(size[0], 0.02, size[1], rng, 0.07, 0.0, 0.02), color, at=at, turn=(yaw, 0.02, 0.01), info={"strength": 0.7}, surface="metal")
+    add_brick(piece, (-0.16, height + 0.22, 0.2), (0.4, 0, 0))
+    add_brick(piece, (0.42, height + 0.27, 0.62), (-0.5, 0, 0))
+    # Over the planks, tarred felt in laps, held down by what was at hand.
+    tar = (0.58, 0.60, 0.66)
+    for i, z in enumerate((-0.86, -0.42, 0.04, 0.5, 0.92)):
+        felt = warped(right - seam + 0.24, 0.022, 0.62, rng, 0.05, 0.0, 0.04, 3, 2)
+        color = (tar, (0.66, 0.64, 0.68), (0.56, 0.70, 0.68), tar, (0.67, 0.64, 0.64))[i]
+        piece.add(felt, color, at=((right + seam) / 2 + 0.05, height + 0.195 - 0.012 * i, z), turn=(piece.jitter(0.03), 0.05, piece.jitter(0.02)), surface="canvas")
+    for z, x in ((-0.62, 0.0), (0.25, -0.03), (0.72, 0.04)):
+        lath = warped(0.08, 0.035, right - seam + 0.36, rng, 0.03, 0.0, 0.0, 1, 2)
+        piece.add(lath, OAK[2], at=((right + seam) / 2 + x, height + 0.24, z), turn=(math.pi / 2 + piece.jitter(0.09), 0, 0), surface="wood")
+    top = height + 0.09
     # A wooden door from some other house, and the sheet that was cut out for it above.
     orange = (0.76, 0.52, 0.30)
     piece.add(block(1.0, 2.06, 0.08), (0.33, 0.28, 0.23), at=(door, 1.09, front - 0.08), surface="wood")
@@ -323,14 +365,19 @@ def build_container_home():
         piece.add(block(w, h, 0.03), orange, at=(door, y, front + z), surface="wood")
     piece.add(block(0.56, 0.5, 0.02), tuple(c * 0.86 for c in orange), at=(door, 0.62, front + 0.01), surface="wood")
     piece.add(ball(0.04), BRASS, at=(door + 0.34, 1.02, front + 0.05))
-    awning = corrugated(1.15, 0.62)
+    awning = corrugated(1.15, 0.72)
     awning.transform(Matrix.Rotation(-1.15, 4, "X"))
     piece.add(awning, (0.66, 0.77, 0.81), at=(door, 2.32, front + 0.3), turn=(0.03, 0, -0.045), vary=0, surface="metal")
     for x in (-0.5, 0.5):
         bar(piece, (door + x, 2.44, front), (door + x, 2.2 - x * 0.045, front + 0.52), 0.014, IRON, sides=3)
     add_doormat(piece, (door, 0, front + 0.34), (0.38, 0.48, 0.36), (0.74, 0.71, 0.60), -0.05)
     add_window(piece, (0.32, 1.5, front + 0.02), 0.5, 0.62, (0.80, 0.77, 0.68), 0x4E7E9A, bars=(0, 1))
-    add_window(piece, ((seam + right) / 2 - 0.006, 1.55, front + 0.03), 0.52, 0.8, (0.80, 0.77, 0.68), 0xC8A048, open_part=0.35)
+    add_window(piece, ((seam + right) / 2 - 0.006, 1.55, front + 0.03), 0.52, 0.8, (0.88, 0.84, 0.72), 0xC8A048, open_part=0.35)
+    # One shutter is left, and hangs by one hinge.
+    shutter = Nest(piece, (right - 0.12, 1.5, front + 0.07), (-0.55, 0, -0.14))
+    shutter.add(block(0.28, 0.85, 0.03), (0.42, 0.62, 0.64), at=(0.14, 0, 0), surface="wood")
+    for n in range(6):
+        shutter.add(block(0.22, 0.02, 0.07), (0.42, 0.62, 0.64), at=(0.14, -0.34 + n * 0.135, 0.02), turn=(0, 0.6, 0), vary=0.12, surface="wood")
     add_tins(piece, ((seam + right) / 2, 1.0, front + 0.03), 0.7, (0xE8E0D0, 0xB070A0))
     # Drawn with chalk as high as a child reaches: the sun, a boat on the waves, and a fish.
     chalk, z = 0xF0ECDC, front + 0.012
@@ -343,15 +390,28 @@ def build_container_home():
     for i, points in enumerate(drawing):
         piece.add(line([(x + a, y + b, z + i * 0.004) for a, b in points], 0.014, 3), chalk, vary=0)
     piece.add(pin(0.07, 0.015, 8), 0xE8C050, at=(x + 0.24, y + 0.32, z), turn=FLAT, vary=0)
-    # The roof: a deck chair, a garden in crates, and beans on what they found to climb.
-    add_deck_chair(piece, (-0.95, top - 0.02, 0.25))
-    for i, x in enumerate((-0.25, 0.1, 0.45)):
-        piece.add(block(0.3, 0.2, 0.3), (OAK[1], (0.62, 0.35, 0.28), (0.34, 0.49, 0.51))[i], at=(x, top + 0.09, -0.75), turn=(piece.jitter(0.2), 0, 0), surface="wood")
-        add_plant(piece, (x, top + 0.2, -0.75), 0.17, (0xC8402E, None, 0xE0C050)[i], 4)
-    add_bean_wheel(piece, (0.1, top + 0.15, -0.85))
-    add_stovepipe(piece, (1.25, height + 0.05, -0.55), 3.2)
-    piece.mark("steam", (1.25, 3.2, -0.55))
+    # The roof: a deck chair in the shade, and a garden that has begun to look for a way down.
+    add_deck_chair(piece, (-0.92, top + 0.02, 0.3))
+    add_parasol(piece, (-1.44, top, -0.3), (-1.36, top + 1.3, -0.24), 0.66, ((0.95, 0.80, 0.46), (0.93, 0.89, 0.78)), patch=(0.44, 0.68, 0.62))
+    add_tub(piece, (-0.42, top + 0.02, -0.72), (0.07, 0, 0.03), (0xF0E8DC, 0xE0563E, 0xF0C850, 0xE0563E))
+    add_crate_of_plants(piece, (0.5, top + 0.02, -0.8), 0.16, (0.46, 0.3, 0.36), (0.74, 0.42, 0.33), (None, 0xF0C850))
+    add_crate_of_plants(piece, (0.62, top + 0.02, 0.05), -0.24, (0.36, 0.24, 0.62), (0.40, 0.58, 0.60), (0xB878C8, None), 0.04)
+    add_bean_wheel(piece, (0.42, top + 0.2, -0.85))
+    for x, z, tall, turn in ((-0.9, -0.78, 0.95, 0.25), (-0.06, -0.86, 1.2, -0.2), (0.68, -0.7, 0.8, 0.5)):
+        add_sunflower(piece, (x, top + 0.25, z), tall, turn)
+    # Down over the edge, along the seam, to the shelf.
+    add_trailer(piece, [(0.62, top + 0.22, 0.3), (0.7, top + 0.1, 0.75), (0.72, top + 0.02, 1.2), (0.7, 2.2, 1.27), (0.78, 1.85, 1.24), (0.72, 1.5, 1.22), (0.8, 1.2, 1.22)], 0.15, 0xF0A0B0)
+    add_trailer(piece, [(0.66, top + 0.2, 0.2), (0.9, top + 0.18, 0.62), (1.2, top + 0.14, 0.9), (1.35, top + 0.08, 1.26), (1.38, 2.25, 1.3), (1.3, 2.02, 1.26)], 0.14)
+    # The can, and the ladder that it goes up by.
+    can = Nest(piece, (-0.38, top + 0.06, 0.62), (0.6, 0, 0))
+    can.add(pin(0.11, 0.2, 9, 0.09), (0.50, 0.66, 0.60), at=(0, 0.1, 0), surface="metal", smooth=True)
+    can.add(line([(0.08, 0.07, 0), (0.24, 0.23, 0)], 0.018, 4), (0.50, 0.66, 0.60))
+    can.add(line([(-0.09, 0.16, 0), (-0.17, 0.2, 0), (-0.1, 0.03, 0)], 0.012, 4), (0.50, 0.66, 0.60))
+    add_ladder(piece, (-1.46, 0.02, front + 0.36), (-1.42, height + 0.62, front + 0.04))
+    add_stovepipe(piece, (1.25, height + 0.14, -0.45), 3.34, ((1.6, height + 0.18, 0.3), (0.85, height + 0.16, 0.4)))
+    piece.mark("steam", (1.27, 3.4, -0.45))
     piece.mark("light", (door, 1.9, front + 0.5))
+    settle(piece, (-0.025, 0.012), (0.024, 0))
     drop_unseen(piece)
     return piece
 
@@ -363,8 +423,6 @@ TRIM = (0.80, 0.75, 0.62)
 OXBLOOD = (0.54, 0.33, 0.27)
 SCRUBBED = (0.72, 0.78, 0.73)
 ROOF_TOP = 2.45
-# Along the rail of the roof: where its feet stand, and rust runs down from.
-POSTS = [(-1.62, 1.0), (-1.62, -1.1), (1.62, -1.1), (1.62, 1.0)]
 
 
 def paint_deckhouse(piece, part, at, normal, color, _middle):
@@ -380,7 +438,7 @@ def paint_deckhouse(piece, part, at, normal, color, _middle):
         path = min(abs(at.z - 0.55) + 0.4 * max(0, abs(at.x) - 1.2), math.hypot(at.x - 0.6, at.z + 0.1))
         color = mix(color, (0.84, 0.79, 0.68), 0.6 * ramp(0.7, 0.1, path + 0.2 * value_noise(at, 1.6, 3)))
         edge = min(1.79 - abs(at.x), 1.24 + at.z, 1.14 - at.z)
-        return mix(tuple(c * (1 + 0.07 * value_noise(at, 1.1, 9)) for c in color), GRIME, 0.22 * ramp(0.4, 0.0, edge))
+        return mix(tuple(min(1, c * (1.07 + 0.07 * value_noise(at, 1.1, 9))) for c in color), GRIME, 0.1 * ramp(0.4, 0.0, edge))
     if kind == "door":
         return mix(color, STEEL, 0.6 * ramp(0.3, 0.06, math.hypot(at.x - 0.38, at.y - 1.08)))
     return color
@@ -425,6 +483,98 @@ def add_porthole(piece, at, size, turn, glow=1.3):
     nest.add(block(size * 2, 0.02, 0.02), BRASS, at=(0, 0, 0.035))
 
 
+def add_deck_cloths(piece):
+    """Sailcloth over the steel, a strip at a time, each lapped over the last, and patched where the hatch was dragged across."""
+    rng = piece.random
+    y = ROOF_TOP + 0.012
+    for i, (z, long, x) in enumerate(((-0.95, 3.46, 0.02), (-0.42, 3.56, 0.0), (0.12, 3.44, 0.05), (0.66, 3.2, 0.08))):
+        strip = warped(0.62, 0.02, long, rng, 0.05, 0.0, 0.035, 2, 6)
+        for vert in strip.verts:
+            vert.co.y += 0.014 * math.sin(vert.co.z * 4.3 + i * 1.7) + 0.014
+        color = ((0.76, 0.84, 0.82), (0.84, 0.87, 0.82), (0.74, 0.86, 0.86), (0.82, 0.86, 0.83))[i]
+        piece.add(strip, color, at=(x, y + 0.012 * (i % 2), z), turn=(math.pi / 2 + piece.jitter(0.014), 0, 0), info={"kind": "roof"}, surface="canvas")
+    for x, z, size, color, yaw in ((0.95, 0.66, 0.42, (0.42, 0.62, 0.62), 0.2), (-1.42, -0.32, 0.36, (0.86, 0.66, 0.36), -0.25), (-0.62, 0.86, 0.32, (0.80, 0.46, 0.36), 0.1)):
+        piece.add(warped(size, 0.014, size * 0.8, rng, 0.02), color, at=(x, y + 0.06, z), turn=(yaw, 0, 0), info={"lies": True}, surface="canvas")
+
+
+def add_bridge_deck(piece, top):
+    """The roof, which is the bridge as far as its owner is concerned."""
+    rng = piece.random
+    rail = {"surface": "metal", "info": {"strength": 0.5}}
+    tall = 0.42
+    # The rail: bent where somebody came aboard too fast, and gone where they did it again. A rope does as well.
+    feet = {"south-east": (-1.62, 0.98), "south": (-1.62, 0.1), "south-west": (-1.62, -1.1), "west": (0.0, -1.12), "north-west": (1.62, -1.1), "north": (1.62, 0), "north-east": (1.62, 0.98)}
+    tops = {}
+    for name, (x, z) in feet.items():
+        out = {"south": (-0.14, 0.03), "north": (0.05, 0), "south-east": (0.03, 0.05)}.get(name, (0, 0))
+        tops[name] = Vector((x + out[0], top + tall - (0.07 if name == "south" else 0), z + out[1]))
+        piece.add(crooked(piece, (x, top, z), tops[name] + Vector((0, 0.03, 0)), 0.026, 0.02, 5), TRIM, **rail)
+    order = list(feet)
+    for a, b in zip(order, order[1:]):
+        if a != "south-west":
+            piece.add(line([tops[a], tops[b]], 0.026, 5), TRIM, **rail)
+    piece.add(line(sag(tops["south-west"], tops["west"], 0.13, 6), 0.02, 4), (0.72, 0.62, 0.46), surface="canvas")
+    # Cloth laced to it against the wind, on the side where it comes from.
+    a, b = tops["south"], tops["south-west"]
+
+    def screen(u, v):
+        pinch = 0.035 * abs(math.sin(math.pi * 3 * u))
+        low = Vector((-1.63, top + 0.06, a.z + (b.z - a.z) * u))
+        return a.lerp(b, u).lerp(low, v) + Vector((-0.02 - 0.05 * math.sin(math.pi * v), -0.03 - pinch * (1 - v), 0))
+
+    for i in range(6):
+        piece.add(sheet(screen, 6, 3, 0.012, i, i + 1, rim=False), (0.84, 0.46, 0.36) if i % 2 else (0.92, 0.87, 0.74), surface="canvas", smooth=True)
+    # The skylight, one wing open on a stick.
+    piece.add(box(1.0, 0.16, 0.76, chamfer=0.015), OAK[1], at=(-0.6, top + 0.08, 0.1), turn=(0.04, 0, 0), surface="wood")
+    for side in (-1, 1):
+        lift = 0.5 if side > 0 else 0.0
+        wing = Nest(piece, (-0.6, top + 0.35, 0.1), (0.04, side * (0.45 - lift), 0))
+        for z in (0.03, 0.44):
+            wing.add(block(1.06, 0.055, 0.07), OAK[0], at=(0, 0, side * z), surface="wood")
+        for i in range(4):
+            wing.add(block(0.06, 0.05, 0.4), OAK[0], at=(-0.49 + i * 0.327, 0, side * 0.235), surface="wood")
+        for i in range(3):
+            wing.add(block(0.28, 0.012, 0.36), WARM, at=(-0.327 + i * 0.327, 0.0, side * 0.235), glow=0.7 - 0.1 * (i % 2))
+    piece.add(block(0.94, 0.03, 0.66), 0xE08838, at=(-0.6, top + 0.17, 0.1), glow=0.7)
+    piece.add(line([(-0.3, top + 0.14, 0.44), (-0.28, top + 0.37, 0.52)], 0.014, 4), OAK[2])
+    # Her last boat, keel up on two blocks.
+    for x in (-1.15, 0.25):
+        piece.add(block(0.12, 0.1, 0.7), OAK[3], at=(x, top + 0.06, -0.74), turn=(0.05, 0, 0), surface="wood")
+    add_upturned_boat(piece, (-0.48, top + 0.09, -0.76), (0.06, 0, 0), 2.15, 0.82, 0.44, ((0.44, 0.68, 0.76), (0.96, 0.95, 0.90), (0.95, 0.93, 0.87), (0.86, 0.48, 0.40)))
+    # A wheel to steer by, and a mast, with a light for whoever is still out.
+    add_ship_wheel(piece, (-1.24, top + 0.03, 0.62), -math.pi / 2 + 0.25)
+    mast = Vector((0.02, top, 0.74))
+    head = mast + Vector((0.1, 1.95, 0.04))
+    piece.add(crooked(piece, mast, head, 0.05, 0.05, 7), OAK[2], surface="wood", smooth=True)
+    yard = head - Vector((0.02, 0.38, 0))
+    piece.add(crooked(piece, yard + Vector((-0.45, -0.05, -0.12)), yard + Vector((0.5, 0.07, 0.12)), 0.026, 0.03, 5), OAK[0], surface="wood")
+    add_lashing(piece, yard, 0.055, 4)
+    hook = yard + Vector((-0.4, -0.05, -0.1))
+    swing = Sway(hook, 0.12, 1)
+    piece.add(line([hook, hook - Vector((0, 0.16, 0))], 0.008, 3), IRON, sway=swing)
+    piece.add(pin(0.075, 0.05, 6, 0.03), BRASS, at=hook - Vector((0, 0.17, 0)), sway=swing)
+    piece.add(ball(0.06), 0xFFD28A, at=hook - Vector((0, 0.24, 0)), glow=1.8, sway=swing)
+    for end in ((-1.55, top + 0.1, 1.0), (1.6, top + 0.1, 0.9), (0.0, top + 0.1, -1.1)):
+        piece.add(line([head - Vector((0, 0.12, 0)), end], 0.009, 3), (0.72, 0.62, 0.46))
+    piece.add(ball(0.05), BRASS, at=head + Vector((0, 0.03, 0)))
+    pennant = Sway(head, 0.12, 1.2)
+    for way in (1, -1):
+        flag = bmesh.new()
+        corners = [(0, 0.0, 0), (0, -0.24, 0), (0.3, -0.19, 0.05), (0.62, -0.17, -0.02), (0.3, -0.06, 0.05)]
+        flag.faces.new([flag.verts.new(Vector(corner) + Vector((0, 0, 0.004 * way))) for corner in corners[::way]])
+        bmesh.ops.triangulate(flag, faces=flag.faces)
+        piece.add(flag, (0.86, 0.42, 0.34), vary=0, at=head - Vector((0, 0.02, 0)), turn=(1.2, 0, 0), sway=pennant, surface="canvas")
+    add_stovepipe(piece, (0.98, top, -0.62), 3.3, ((1.5, top + 0.02, -0.1),))
+    add_cat(piece, (0.98, top + 0.03, 0.05), 0.35)
+    life = (1.32, top + 0.09, 0.62)
+    add_life_ring(piece, life, (0.4, 0.1, 0), 0.24)
+    # A line, coiled as they teach it.
+    for i in range(3):
+        piece.add(ring(0.2 - i * 0.055, 0.026, 10, 4), (0.72, 0.65, 0.50), at=(-0.42, top + 0.05 + 0.02 * i, 0.84), surface="canvas", smooth=True)
+    for x, z in ((1.68, -0.6), (-1.7, 0.5), (0.7, 1.08), (1.66, 0.3), (-0.4, -1.18)):
+        add_moss(piece, (x, top + 0.03, z), rng.uniform(0.04, 0.07))
+
+
 def build_deckhouse():
     """The deckhouse of a ship that needed it no longer, in ochre: portholes, a round-cornered door, a
     lit skylight and a rail on its roof, and a cat beside the warm stovepipe. It stands with its west side to the camera."""
@@ -449,6 +599,7 @@ def build_deckhouse():
     cut(roof, 0, steps(-1.8, 1.8, 0.7), facing_up)
     cut(roof, 2, [-0.55, 0.1, 0.6], facing_up)
     piece.add(roof, SCRUBBED, at=(0, 2.4, 0), info={"kind": "roof", "strength": 0.8}, vary=0, surface="canvas")
+    add_deck_cloths(piece)
     top = ROOF_TOP
     # The door, with a sill to step over, and a porthole of its own.
     door = 0.62
@@ -475,29 +626,23 @@ def build_deckhouse():
     add_porthole(piece, (-1.7, 1.42, -0.2), 0.2, (-math.pi / 2, 0, 0), 1.1)
     add_draught_marks(piece, -1.704, -0.98)
     add_life_ring(piece, (-1.76, 1.3, 0.4), (0, 0, math.pi / 2), 0.22)
-    # On the roof: a rail, a skylight with its two wings, the stovepipe, and who sleeps beside it.
-    rail = {"surface": "metal", "info": {"strength": 0.5}}
-    for x, z in [*POSTS, (-1.62, 0), (1.62, 0), (0, -1.1)]:
-        # Somebody came aboard too fast.
-        out = 0.1 if (x, z) == (-1.62, 0) else 0.0
-        bar(piece, (x, top, z), (x - out, top + 0.36, z), 0.022, TRIM, **rail)
-    tops = [Vector((x, top + 0.36, z)) for x, z in (POSTS[0], (-1.72, 0.0), *POSTS[1:])]
-    piece.add(line(tops, 0.026, 4), TRIM, **rail)
-    piece.add(box(1.0, 0.16, 0.8, chamfer=0.015), OAK[1], at=(-0.55, top + 0.08, -0.1), surface="wood")
-    for side in (-1, 1):
-        wing = Nest(piece, (-0.55, top + 0.26, -0.1 + side * 0.2), (0, side * 0.45, 0))
-        wing.add(block(0.98, 0.04, 0.46), OAK[0], surface="wood")
-        for i in range(3):
-            wing.add(block(0.25, 0.012, 0.32), WARM, at=(-0.31 + i * 0.31, 0.024, 0), glow=0.6)
-    add_stovepipe(piece, (0.95, top, -0.6), 3.2, 0.0)
-    add_cat(piece, (0.86, top, 0.1), 0.35)
-    add_life_ring(piece, (0.35, top + 0.05, -0.62), (0.4, 0, 0), 0.24)
-    # A line, coiled as they teach it.
-    for i in range(3):
-        piece.add(ring(0.2 - i * 0.055, 0.026, 10, 4), (0.62, 0.56, 0.44), at=(-1.3, top + 0.024, 0.72), surface="canvas", smooth=True)
+    add_bridge_deck(piece, top)
+    # Fenders, in case somebody comes alongside after all.
+    for z, y in ((-0.62, 1.2), (0.72, 1.42)):
+        x = -1.86 if z < 0 else -1.78
+        piece.add(line([(x + 0.1, 2.36, z), (x, y + 0.3, z)], 0.014, 4), (0.72, 0.62, 0.46))
+        fender = loft([(-0.3, 0, 0.04, 0.04), (-0.22, 0, 0.1, 0.1), (0.22, 0, 0.1, 0.1), (0.3, 0, 0.04, 0.04)], 9)
+        fender.transform(Matrix.Rotation(math.pi / 2, 4, "Z"))
+        piece.add(fender, (0.90, 0.86, 0.74) if z < 0 else (0.84, 0.46, 0.34), at=(x, y, z), turn=(0, 0, 0.05), surface="canvas", smooth=True)
+    # An old foresail keeps the rain off whoever looks for the key.
+    beam = [(0.02, 2.4, front + 0.12), (1.28, 2.42, front + 0.08), (1.2, 2.28, front + 0.44), (0.08, 2.2, front + 0.46)]
+    add_sail(piece, beam, ((0.92, 0.86, 0.72), (0.84, 0.46, 0.36)), 0.07, 5, (0.44, 0.64, 0.66))
+    for x, y in ((0.08, 2.2), (1.2, 2.28)):
+        piece.add(crooked(piece, (x, y - 0.42, front + 0.06), (x, y + 0.03, front + 0.49), 0.022, 0.02, 5), OAK[0], surface="wood")
     piece.mark("light", (0.2, 1.9, front + 0.5))
     # In front of the wall between the window and the door, for whoever waters the flowers.
     piece.mark("person", (-0.86, 0, front + 0.85))
+    settle(piece, (0.012, 0.022), (0.02, -0.022))
     drop_unseen(piece, (90,))
     return piece
 

@@ -38,7 +38,7 @@ def add_plates(add, rng, west, east, low, high, z, count, turn=(0, 0, 0), colors
         for side in (-1, 1):
             for y in (low + 0.07, high - 0.07):
                 rivet = Matrix.Rotation(turn[0], 4, "Y") @ Vector((west + (i + 0.5) * wide + side * wide * 0.44, y, 0.0))
-                add(pin(0.018, 0.02, 5), (0.52, 0.42, 0.36), at=rivet + out * 1.9 + Vector(z), turn=(turn[0], math.pi / 2, 0), info={"lies": True})
+                add(pin(0.02, 0.036, 4), (0.52, 0.42, 0.36), at=rivet + out * 1.9 + Vector(z), turn=(turn[0], math.pi / 2, 0), info={"lies": True})
 
 
 def add_lid(add, x, y, z, radius, open_by):
@@ -145,17 +145,21 @@ def add_lifeboat(piece, add, top):
         for i in range(stations):
             for inset, way in ((0.0, 1), (0.05, -1)):
                 corners = [skin(i, j, inset), skin(i + 1, j, inset), skin(i + 1, j + 1, inset), skin(i, j + 1, inset)]
-                face = strake.faces.new([strake.verts.new(corner) for corner in corners])
-                face.normal_update()
-                outside = face.calc_center_median() - Vector((0, 0.05, face.calc_center_median().z * 0.6))
-                if face.normal.dot(outside) * way < 0:
-                    face.normal_flip()
+                # In two, as they are far from flat at her ends.
+                for three in (corners[:3], (corners[0], corners[2], corners[3])):
+                    if (three[1] - three[0]).cross(three[2] - three[0]).length < 1e-5:
+                        continue
+                    face = strake.faces.new([strake.verts.new(corner) for corner in three])
+                    face.normal_update()
+                    outside = face.calc_center_median() - Vector((0, 0.05, face.calc_center_median().z * 0.6))
+                    if face.normal.dot(outside) * way < 0:
+                        face.normal_flip()
         strake.transform(middle)
         add(strake, ORANGE if j in (0, arc - 1) else WHITE, vary=0.05, info={"look": "plate", "strength": 0.6}, surface="wood")
     for j in (0, arc):
         rail = line([skin(i, j) + Vector((0, 0.015, 0)) for i in range(stations + 1)], 0.032, 5)
         rail.transform(middle)
-        add(rail, OAK[1], surface="wood", smooth=True)
+        add(rail, OAK[1], surface="wood")
     for z in (-0.55, 0.05, 0.62):
         bench = block(beam * 0.88, 0.035, 0.17)
         bench.transform(middle @ Matrix.Translation((0, -0.07, z)))
@@ -352,7 +356,7 @@ def add_kitchen_pipe(add, top, x, z):
         add(line([knees[-1] + out, knees[-1] + out + Vector((0, 0.15, 0))], 0.009, 3), IRON)
 
 
-def add_ladder(add, foot, top, wide=0.32, rungs=8):
+def add_ladder(add, foot, top, wide=0.32, rungs=7):
     foot, top = Vector(foot), Vector(top)
     side = Vector((wide / 2, 0, 0))
     for way in (-1, 1):

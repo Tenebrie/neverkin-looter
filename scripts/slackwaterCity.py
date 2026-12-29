@@ -33,7 +33,11 @@ from slackwaterKit import (
     steps,
     value_noise,
 )
-from wornBuildings import block, drop_unseen, pin, start_building
+from slackwaterTrades import loft
+from wornBuildings import add_bush, add_moss, add_ribbons, block, drop_unseen, get_strength, pin, quad, start_building, warped
+from wornFerry import add_plates
+from wornRoofs import add_crate_of_plants, add_parasol, add_upturned_boat
+from wornShapes import add_lashing, crooked
 
 KEEL = -1.0
 
@@ -52,17 +56,21 @@ RUSTED = 0x916E5F
 BOARDS = (0x847A70, 0x8C8074, 0x7C7874)
 TRIM = 0x9D9886
 LEAF = (0x5A8658, 0x6A9260, 0x4E7A58)
+# Greener than what grows in the shade, as it is next to a lit window.
+BRIGHT_LEAF = ((0.38, 0.56, 0.32), (0.45, 0.61, 0.35), (0.33, 0.50, 0.32))
+BLOSSOMS = (0xD8705C, 0xE0B850, 0xD8D0C0, 0xB080B8, None)
 LIGHTS = (0xFFAA4E, 0xFFB868, 0xF09448)
 
 
-def paint_city(piece, part, at, normal, color, middle):
+def paint_city(piece, part, at, normal, color, _middle):
     """Large patches of old paint, bleached towards the eaves, with damp that rises from below."""
     info = piece.infos[part]
-    if "sheets" in info:
-        # Each has rusted in its own time, and most where it was cut.
-        if normal.y < 0.7:
-            return tuple(c * 0.7 for c in color)
-        return tuple(min(1, c * (1.3 + 0.5 * value_noise(middle, 1.7, 8))) for c in color)
+    if "eaves" in info:
+        # Water stays along the lower edge of every sheet.
+        low, high = info["eaves"]
+        share = (at - low).dot(high - low) / (high - low).length_squared
+        color = tuple(min(1, c * (1 + 0.08 * value_noise(at, 0.5, 8))) for c in color)
+        return mix(color, rgb(RUSTED), 0.55 * ramp(0.45, 0.0, share) * info["worn"])
     if "wall" not in info:
         return color
     foot = info["wall"]
@@ -74,8 +82,7 @@ def paint_city(piece, part, at, normal, color, middle):
 
 def weather_city(piece, part, at, _normal):
     foot = piece.infos[part].get("wall", -9)
-    # Rust is for what is close: over there, it would be spots, and on what is red already, the veins of marble.
-    return piece.infos[part].get("strength", 0.6), 0.5 * ramp(foot + 0.8, foot, at.y) if foot > -5 else 0.0
+    return get_strength(piece, part, 0.6), 0.5 * ramp(foot + 0.8, foot, at.y) if foot > -5 else 0.0
 
 
 # What each colour is on: sheets of steel, or boards. Roofs are of steel, or of cloth that was tarred.
@@ -91,8 +98,24 @@ def get_cover(color):
     return "canvas" if color in CLOTH_ROOFS else "metal"
 
 
+HULLS = ((0.46, 0.56, 0.60), (0.72, 0.68, 0.60), (0.68, 0.63, 0.55), (0.62, 0.42, 0.36))
+PARASOL = ((0.74, 0.62, 0.40), (0.72, 0.68, 0.60))
+CREAM_BOARD = (0.62, 0.55, 0.44)
+
+
 def start(name):
     return start_building(name, paint_city, weather_city, ground=None)
+
+
+def brighten(color, by):
+    return tuple(min(1, c * by) for c in rgb(color))
+
+
+def open_below(shape):
+    """A sheet without its underside, for what lies on a roof that draws its shadow."""
+    shape.normal_update()
+    bmesh.ops.delete(shape, geom=[face for face in shape.faces if face.normal.y < -0.7], context="FACES")
+    return shape
 
 
 def give_way(width, across, deep=0.09):
@@ -113,7 +136,7 @@ def add_hull_deck(piece, left, right, back, front, top, hull, deck, along_x=True
     piece.add(side, hull, at=(x, (top + KEEL) / 2, z), info={"wall": -0.75}, vary=0.04, surface="metal")
     # A rubbing strake along the canal, on both sides, for those that get turned around.
     for edge in (front + 0.03, back - 0.03):
-        piece.add(block(width - 0.02, 0.12, 0.08), TRIM if hull != SAND else CLAY, at=(x, top - 0.14, edge), vary=0.1, surface="wood")
+        piece.add(block(width - 0.05, 0.12, 0.08), TRIM if hull != SAND else CLAY, at=(x, top - 0.14, edge), vary=0.1, surface="wood")
     # In a few wide strips, each of its own boards.
     count = 3
     for i in range(count):
@@ -122,26 +145,92 @@ def add_hull_deck(piece, left, right, back, front, top, hull, deck, along_x=True
         at = (x, top + 0.015, z + share * (depth - 0.02)) if along_x else (x + share * width, top + 0.015, z)
         piece.add(strip, deck, at=at, vary=0.06, info={"wall": -9}, surface="wood")
     for tyre in tyres:
-        piece.add(ring(0.27, 0.09, 8, 4), 0x35363C, at=(tyre, top - 0.42, front + 0.1), turn=(0, math.pi / 2, 0.1))
+        piece.add(ring(0.27, 0.095, 7, 3), 0x35363C, at=(tyre, top - 0.42, front + 0.1), turn=(0, math.pi / 2, 0.1))
         bar(piece, (tyre, top - 0.18, front + 0.1), (tyre, top + 0.04, front - 0.02), 0.016, ROPE, sides=3)
 
 
 # Homes.
 
 
+def pane(width, height):
+    """What lies on something else, and is only ever seen from the front."""
+    return quad([(-width / 2, -height / 2, 0), (width / 2, -height / 2, 0), (width / 2, height / 2, 0), (-width / 2, height / 2, 0)])
+
+
+def plank(width, height, depth):
+    """On a wall: a box without its back."""
+    shape = block(width, height, depth)
+    bmesh.ops.delete(shape, geom=[face for face in shape.faces if face.normal.z < -0.9], context="FACES")
+    return shape
+
+
 def add_window(nest, x, y, z, width=0.55, height=0.6, lit=True):
     """A window on a wall that faces south at `z`: a frame, a pane, and a bar or a curtain."""
     rng = nest.piece.random
-    nest.add(block(width + 0.13, height + 0.13, 0.05), TRIM, at=(x, y, z + 0.02))
+    nest.add(plank(width + 0.13, height + 0.13, 0.05), TRIM, at=(x, y, z + 0.02))
     color = rng.choice(LIGHTS) if lit else 0x2C3844
-    nest.add(block(width, height, 0.03), color, at=(x, y, z + 0.045), glow=rng.uniform(0.6, 1.0) if lit else 0)
+    nest.add(pane(width, height), color, at=(x, y, z + 0.06), glow=rng.uniform(0.6, 1.0) if lit else 0)
     if lit and rng.random() < 0.5:
         side = rng.choice((-1, 1))
         cloth = rng.choice((0xA8644C, 0xA88A5C, 0x7C6A84))
-        nest.add(block(width * 0.36, height - 0.01, 0.02), cloth, at=(x + side * width * 0.31, y, z + 0.062), glow=0.4)
+        nest.add(pane(width * 0.36, height - 0.01), cloth, at=(x + side * width * 0.31, y, z + 0.072), glow=0.4)
     else:
-        nest.add(block(0.04, height - 0.01, 0.03), TRIM, at=(x, y, z + 0.055))
-    nest.add(block(width + 0.2, 0.05, 0.13), TRIM, at=(x, y - height / 2 - 0.05, z + 0.068), turn=(0, 0, rng.uniform(-0.02, 0.02)))
+        nest.add(pane(0.045, height - 0.01), TRIM, at=(x, y, z + 0.07))
+    nest.add(plank(width + 0.2, 0.05, 0.13), TRIM, at=(x, y - height / 2 - 0.05, z + 0.068), turn=(0, 0, rng.uniform(-0.02, 0.02)))
+    if width > 0.45:
+        add_to_window(nest, x, y, z, width, height)
+
+
+SHUTTERS = (0x5F8E92, 0x9A6A58, 0x8A9A6C, 0xA8905C, 0x7F8FA6)
+
+
+def add_to_window(nest, x, y, z, width, height):
+    """What people have around it: shutters, of which one has come loose, a box of flowers, or a scrap of steel against the rain."""
+    rng = nest.piece.random
+    color, kind = rng.choice(SHUTTERS), rng.random()
+    if kind < 0.36:
+        for side in (-1, 1) if kind < 0.2 else (rng.choice((-1, 1)),):
+            loose = rng.uniform(0.05, 0.16) if side > 0 else rng.uniform(-0.03, 0.03)
+            hinge = Nest(nest.piece)
+            hinge.matrix = nest.matrix @ Nest(None, (x + side * (width / 2 + 0.07), y, z + 0.05), (side * -rng.uniform(0.15, 0.7), 0, -loose)).matrix
+            hinge.add(plank(width * 0.46, height + 0.1, 0.035), color, at=(side * width * 0.23, 0, 0), vary=0.08, surface="wood")
+            for h in (-0.28, 0.24):
+                hinge.add(pane(width * 0.42, 0.06), TRIM, at=(side * width * 0.23, h * height, 0.022), vary=0.1)
+    if 0.36 < kind < 0.58:
+        nest.add(plank(width + 0.1, 0.13, 0.18), BOARDS[1], at=(x, y - height / 2 - 0.02, z + 0.17), turn=(0, 0, rng.uniform(-0.05, 0.05)), surface="wood")
+        for dx in (-0.25, 0.25):
+            add_bush(nest.piece, nest.spot((x + dx * width, y - height / 2 + 0.04, z + 0.18)), 0.18, rng.choice(BLOSSOMS), 3, 1, BRIGHT_LEAF)
+    if kind > 0.72:
+        nest.add(warped(width + 0.35, 0.025, 0.42, rng, 0.06, 0.0, 0.03, 2, 1), rng.choice((*SHUTTERS, TIN)), at=(x, y + height / 2 + 0.16, z + 0.2), turn=(0, 0.45, rng.uniform(-0.07, 0.07)), surface="metal")
+
+
+def add_balcony(nest, x, y, z, width):
+    """Boards on two beams that nobody has asked about, a rail that ends early, and whatever has no room inside."""
+    rng = nest.piece.random
+    deep = 0.62
+    for side in (-1, 1):
+        nest.add(block(0.08, 0.1, deep + 0.12), BOARDS[0], at=(x + side * (width / 2 - 0.15), y - 0.07, z + deep / 2), surface="wood")
+        nest.add(line([(x + side * (width / 2 - 0.15), y - 0.08, z + deep), (x + side * (width / 2 - 0.15), y - 0.55, z + 0.02)], 0.03, 3), BOARDS[2])
+    for i in range(2):
+        nest.add(warped(deep / 2 - 0.012, 0.045, width + rng.uniform(-0.05, 0.22), rng, 0.03, 0.02, 0.02, 1, 2), rng.choice(BOARDS), at=(x + rng.uniform(-0.05, 0.05), y, z + deep * (i + 0.5) / 2), turn=(math.pi / 2, 0, 0), vary=0.12, surface="wood")
+    posts = [x - width / 2 + 0.05, x + rng.uniform(-0.1, 0.1), x + width / 2 - 0.05]
+    tops = []
+    for post in posts:
+        tops.append(Vector((post + rng.uniform(-0.05, 0.05), y + rng.uniform(0.62, 0.78), z + deep + rng.uniform(-0.03, 0.05))))
+        nest.add(line([(post, y, z + deep - 0.05), tops[-1]], 0.03, 3), BOARDS[0])
+    nest.add(line([tops[0] - Vector((0.1, 0, 0)), tops[1], tops[2] + Vector((0.12, 0.02, 0))], 0.032, 3), TRIM)
+    kind = rng.random()
+    if kind < 0.55:
+        cloth = rng.choice((0xB8664E, 0x5F8E92, 0xC09A58, 0x8E7AA0))
+        a, b = tops[0].lerp(tops[1], 0.15), tops[0].lerp(tops[1], 0.9)
+        for way in (1, -1):
+            rug = bmesh.new()
+            corners = [a, b, b + Vector((0.02, -0.52, 0.08)), a + Vector((-0.02, -0.44, 0.08))]
+            rug.faces.new([rug.verts.new(corner + Vector((0, 0.03, 0.035 + 0.004 * way))) for corner in corners[:: -way]])
+            nest.add(rug, cloth, surface="canvas")
+    if kind > 0.3:
+        nest.add(pin(0.13, 0.24, 7, 0.16), CLAY, at=(x + width * 0.3, y + 0.14, z + deep * 0.5), surface="canvas")
+        add_bush(nest.piece, nest.spot((x + width * 0.3, y + 0.26, z + deep * 0.5)), 0.24, rng.choice(BLOSSOMS), 5, 2, BRIGHT_LEAF)
 
 
 def add_door(nest, x, y, z, color, lit=False):
@@ -149,7 +238,7 @@ def add_door(nest, x, y, z, color, lit=False):
     nest.add(block(0.8, 1.9, 0.05), color, at=(x, y + 0.95, z + 0.04), surface="wood")
     if lit:
         nest.add(block(0.42, 0.42, 0.02), LIGHTS[0], at=(x, y + 1.45, z + 0.07), glow=0.9)
-    nest.add(ball(0.04), 0xA8986C, at=(x + 0.29, y + 0.92, z + 0.09))
+    nest.add(block(0.06, 0.06, 0.05), 0xC0AC74, at=(x + 0.29, y + 0.92, z + 0.09))
 
 
 def add_wall_windows(nest, width, y, height, z, count, lit, door=None, faces=1):
@@ -173,7 +262,7 @@ def add_house(piece, x, z, width, depth, y, storeys, color, roof, turn=0.0, both
     for level, (height, count, lit, door) in enumerate(storeys):
         # Every storey was added by somebody else, and leans its own way, on what was there.
         nest = Nest(piece)
-        nest.matrix = top.matrix @ Nest.rotate((0, 0, rng.uniform(0.008, 0.022) * rng.choice((-1, 1))))
+        nest.matrix = top.matrix @ Nest.rotate((0, 0, rng.uniform(0.014, 0.034) * rng.choice((-1, 1))))
         w, d = width - 0.12 * level, depth - 0.12 * level
         shade = color if level == 0 else rng.choice(WALLS)
         # A little into the one below, so that no gap opens where they lean apart.
@@ -182,13 +271,23 @@ def add_house(piece, x, z, width, depth, y, storeys, color, roof, turn=0.0, both
         cut(wall, 1, [-height * 0.2], lambda face: abs(face.normal.y) < 0.1)
         nest.add(wall, shade, at=(0, height / 2 - 0.03, 0), info={"wall": y + up}, vary=0.05, surface=get_wall(shade))
         for corner in (-1, 1):
-            nest.add(block(0.09, height - 0.012, 0.11), TRIM, at=(corner * w / 2, height / 2 - 0.006, d / 2), surface="wood")
+            nest.add(plank(0.09, height - 0.012, 0.11), TRIM, at=(corner * w / 2, height / 2 - 0.006, d / 2), surface="wood")
         add_wall_windows(nest, w, 0, height, d / 2, count, lit, door)
         if both:
             add_wall_windows(nest, w, 0, height, d / 2, max(1, count - 2), lit[:1], None, faces=-1)
         up += height
         if level < len(storeys) - 1:
             nest.add(block(w + 0.12, 0.1, d + 0.12), TRIM, at=(0, height, 0), vary=0.12, surface="wood")
+        elif level and w > 2.6:
+            wide = rng.uniform(1.2, 1.7)
+            add_balcony(nest, rng.choice((-1, 1)) * (w - wide) * rng.uniform(0.2, 0.45), 0.2, d / 2, wide)
+        # Boards over what the winter broke.
+        for i in range(1):
+            board = warped(0.16, 0.03, rng.uniform(0.6, 1.1), rng, 0.03, 0.0, 0.03, 1, 1)
+            board.transform(Matrix.Rotation(math.pi / 2, 4, "X"))
+            board.transform(Matrix.Rotation(math.pi / 2 + rng.uniform(-0.2, 0.2), 4, "Z"))
+            side = rng.choice((-1, 1))
+            nest.add(board, rng.choice(BOARDS), at=(side * w * 0.3, height * (0.26 if i else 0.9) + rng.uniform(-0.04, 0.04), d / 2 + 0.035 + 0.02 * i), vary=0.12, surface="wood")
         top.matrix = nest.matrix @ Matrix.Translation((0, height, 0))
     kind, cover = roof
     ROOFS[kind](top, width - 0.12 * (len(storeys) - 1), depth - 0.12 * (len(storeys) - 1), cover)
@@ -201,18 +300,30 @@ def add_flat_roof(top, width, depth, color):
     cut(slab, 0, steps(-width / 2, width / 2, 1.7), facing_up)
     cut(slab, 2, [0], facing_up)
     top.add(slab, color, at=(0, 0.04, 0), info={"wall": -9}, vary=0.04, surface=get_cover(color))
+    rng = top.piece.random
+    count = max(2, round(width / 1.15))
+    for i in range(count):
+        strip = open_below(warped(width / count + 0.1, 0.022, depth + rng.uniform(-0.12, 0.02), rng, 0.09, 0.0, 0.03, 1, 3))
+        shade = brighten(color, rng.uniform(1.05, 1.3)) if rng.random() < 0.75 else rng.choice((TEAL, MOSS, SAND))
+        top.add(strip, shade, at=(width * ((i + 0.5) / count - 0.5), 0.1 + 0.052 * (i % 2), 0), turn=(rng.uniform(-0.02, 0.02), 0, 0), info={"wall": -9}, surface=get_cover(color))
     for side in (-1, 1):
-        top.add(block(width + 0.24, 0.2, 0.09), TRIM, at=(0, 0.1, side * (depth / 2 + 0.06)), turn=(0, 0, top.piece.jitter(0.008)), vary=0.1, surface="wood")
+        # A low edge of whatever boards there were.
+        share = rng.uniform(0.35, 0.65)
+        for part, (start, end) in enumerate(((0, share), (share, 1))):
+            long = (end - start) * (width + 0.24)
+            top.add(warped(0.09, 0.2 + rng.uniform(-0.04, 0.09), long + 0.05, rng, 0.05, 0.0, 0.0, 1, 2), TRIM, at=((start + end - 1) / 2 * (width + 0.24), 0.11, side * (depth / 2 + 0.06 + 0.012 * part)), turn=(math.pi / 2, 0, rng.uniform(-0.02, 0.02)), vary=0.12, surface="wood")
         top.add(block(0.09, 0.19, depth + 0.02), TRIM, at=(side * (width / 2 + 0.06), 0.1, 0), vary=0.1, surface="wood")
+    for _ in range(2):
+        add_moss(top.piece, top.spot((rng.uniform(-0.45, 0.45) * width, 0.12, rng.choice((-0.44, 0.42)) * depth)), rng.uniform(0.05, 0.09))
 
 
-def add_slope(top, width, near, far, color, aside=0.0):
+def add_slope(top, width, near, far, color):
     """A sheet of roof between two edges, as (y, z), with ribs, and a patch of another colour."""
     (ay, az), (by, bz) = near, far
     long = math.hypot(ay - by, az - bz) + 0.12
     slope = math.atan2(by - ay, az - bz)
     sheet = Nest(top.piece)
-    sheet.matrix = top.matrix @ Nest(None, (aside, (ay + by) / 2, (az + bz) / 2), (0, slope, 0)).matrix
+    sheet.matrix = top.matrix @ Nest(None, (0, (ay + by) / 2, (az + bz) / 2), (0, slope, 0)).matrix
 
     def lay(shape, shade, at=(0, 0, 0), yaw=0.0, **look):
         """On the slope, sunk with it: most at the ridge, and not at all along the eaves, where walls carry it."""
@@ -225,19 +336,30 @@ def add_slope(top, width, near, far, color, aside=0.0):
             vert.co.y -= give_way(width, vert.co.x) * up
         sheet.add(shape, shade, **look)
 
-    count = max(2, round(width / 0.75))
-    slab = block(width, 0.07, long)
-    if color == RUSTED:
-        cut(slab, 0, [width * ((i + 0.5) / count - 0.5) for i in range(count)], lambda _face: True)
-        lay(slab, color, info={"sheets": True, "strength": 0.15}, vary=0.04, surface="metal")
-    else:
-        cut(slab, 0, [-width / 4, 0, width / 4], lambda _face: True)
-        lay(slab, color, info={"wall": -9}, vary=0.04, surface=get_cover(color))
-    for i in range(count):
-        lay(block(0.045, 0.056, long + 0.004), color, (width * ((i + 0.5) / count - 0.5), 0.05, 0), vary=0.12)
     rng = top.piece.random
-    spot = (rng.uniform(-0.3, 0.3) * width, 0.076, rng.uniform(-0.2, 0.2) * long)
-    lay(block(0.7, 0.03, long * 0.45), rng.choice((RUSTED, FOG, TEAL)), spot, top.piece.jitter(0.06), surface="metal")
+    slab = block(width - 0.06, 0.05, long - 0.06)
+    cut(slab, 0, [-width / 4, 0, width / 4], lambda _face: True)
+    lay(slab, BOARDS[0], surface="wood")
+    # Sheets in two courses, the upper one over the lower one, each with its corners up, and none of them ends at the same place.
+    down = 1 if ay < by else -1
+    count = max(2, round(width / 1.0))
+    for row in (0, 1):
+        for i in range(count):
+            wide, tall = width / count + 0.07, long / 2 + 0.12
+            shape = open_below(warped(wide, 0.024, tall, rng, 0.08, 0.0, 0.03, 1, 2))
+            shape.transform(Matrix.Rotation(down * -0.035, 4, "X"))
+            past = rng.uniform(-0.02, 0.13) if row == 0 else rng.uniform(-0.03, 0.06)
+            at = (width * ((i + 0.5) / count - 0.5), 0.055 + 0.052 * (i % 2) + 0.05 * row, down * (long / 4 * (1 if row == 0 else -1) + past))
+            odd = rng.random() < 0.12
+            shade = rng.choice((RUSTED, FOG, TEAL)) if odd else color
+            shade = brighten(shade, rng.uniform(1.05, 1.3) if shade != RUSTED else rng.uniform(1.12, 1.5))
+            low, high = (sheet.spot(Vector(at) + Vector((0, 0, down * way * tall / 2))) for way in (1, -1))
+            look = {"info": {"eaves": (low, high), "worn": rng.uniform(0.3, 1.0)}, "surface": get_cover(color)}
+            lay(shape, shade, at, rng.uniform(-0.03, 0.03), vary=0.1, **look)
+    spot = (rng.uniform(-0.3, 0.3) * width, 0.21, rng.uniform(-0.2, 0.2) * long)
+    lay(warped(0.75, 0.03, long * 0.45, rng, 0.07, 0.0, 0.0, 1, 1), rng.choice((RUSTED, FOG, TEAL)), spot, top.piece.jitter(0.14), surface="metal")
+    # Held down where it rattles.
+    lay(block(0.22, 0.1, 0.12), CLAY, (rng.uniform(-0.4, 0.4) * width, 0.17, rng.uniform(-0.3, 0.3) * long), rng.uniform(-1, 1), vary=0.15, surface="canvas")
     return sheet
 
 
@@ -260,13 +382,13 @@ def add_gable_roof(top, width, depth, color, rise=0.85):
     out = depth / 2 + 0.16
     low = -0.16 * rise / (depth / 2)
     add_slope(top, width + 0.24, (low, out), (rise + 0.03, 0), color)
-    # A little aside, as the two cross in the ridge.
-    add_slope(top, width + 0.24, (rise + 0.03, 0), (low, -out), color, 0.005)
-    ridge = block(width + 0.28, 0.07, 0.16)
+    # Not as wide, as the two cross in the ridge.
+    add_slope(top, width + 0.12, (rise + 0.03, 0), (low, -out), color)
+    ridge = block(width + 0.42, 0.07, 0.16)
     cut(ridge, 0, [-width / 4, 0, width / 4], lambda _face: True)
     for vert in ridge.verts:
         vert.co.y -= give_way(width + 0.24, vert.co.x)
-    top.add(ridge, TRIM, at=(0, rise + 0.08, 0), surface="wood")
+    top.add(ridge, TRIM, at=(0, rise + 0.15, 0), turn=(0, 0, top.piece.jitter(0.012)), surface="wood")
 
 
 def add_shed_roof(top, width, depth, color, rise=0.5):
@@ -328,8 +450,14 @@ ROOFS = {"flat": add_flat_roof, "gable": add_gable_roof, "shed": add_shed_roof, 
 
 
 def add_pipe(top, x, z, y=0.0, tall=0.8):
-    top.add(pin(0.08, tall, 6), 0x54545A, at=(x, y + tall / 2, z))
-    top.add(pin(0.15, 0.12, 6, 0.03), 0x6A5A52, at=(x, y + tall + 0.05, z))
+    """In three lengths, none of which goes on where the last one ended."""
+    rng = top.piece.random
+    knees = [Vector((x, y, z))]
+    for share in (0.4, 0.72, 1.0):
+        knees.append(Vector((x + rng.uniform(-0.06, 0.06), y + (tall + 0.25) * share, z + rng.uniform(-0.03, 0.03))))
+    for i, (low, high) in enumerate(zip(knees, knees[1:])):
+        top.add(line([low, high + (high - low).normalized() * 0.03], 0.095 - 0.008 * i, 6), (0x74747A, 0x8A6A58, 0x84888C)[i], surface="metal", smooth=True)
+    top.add(pin(0.18, 0.12, 7, 0.03), 0x8A7A70, at=knees[-1] + Vector((0.02, 0.1, 0)), turn=(0, 0.1, rng.uniform(-0.25, 0.25)), surface="metal")
 
 
 def add_tank(top, x, z, color=TEAL):
@@ -349,10 +477,9 @@ def add_beds(top, x, z, count, turn=0.0):
     bed.matrix = top.matrix @ Nest(None, (x, 0, z), (turn, 0, 0)).matrix
     for i in range(count):
         at = (i - (count - 1) / 2) * 0.62
-        bed.add(block(0.52, 0.22, 1.0), rng.choice(BOARDS), at=(at, 0.19, 0), vary=0.12, surface="wood")
-        for dz in (-0.3, 0.02, 0.32):
-            leaf = scaled(ball(rng.uniform(0.15, 0.22)), 1.1, 0.75, 0.9)
-            bed.add(leaf, rng.choice(LEAF), at=(at + rng.uniform(-0.06, 0.06), 0.36, dz), turn=(rng.uniform(0, 6), 0, 0), vary=0.12)
+        bed.add(block(0.52, 0.24, 1.0), rng.choice(BOARDS), at=(at, 0.2, 0), turn=(rng.uniform(-0.08, 0.08), 0, rng.uniform(-0.03, 0.03)), vary=0.12, surface="wood")
+        for dz in (-0.26, 0.24):
+            add_bush(top.piece, bed.spot((at + rng.uniform(-0.06, 0.06), 0.28, dz)), rng.uniform(0.25, 0.33), rng.choice(BLOSSOMS) if dz > 0 else None, 4, 1, BRIGHT_LEAF)
 
 
 def add_washing(top, start, end, tall=1.5):
@@ -396,8 +523,9 @@ def add_antenna(top, x, z, tall=1.5):
 def add_gulls(top, spots):
     """Asleep in a row."""
     for x, y, z in spots:
-        top.add(scaled(ball(0.1), 1.5, 0.85, 0.9), 0xB4B6B4, at=(x, y + 0.08, z), vary=0.03)
-        top.add(ball(0.055), 0xC4C4BE, at=(x + 0.11, y + 0.18, z), vary=0.02)
+        body = loft([(-0.17, 0.02, 0.02, 0.02), (-0.03, 0, 0.09, 0.085), (0.1, 0.02, 0.07, 0.07), (0.15, 0.05, 0.02, 0.03)], 6)
+        top.add(body, 0xB4B6B4, at=(x, y + 0.14, z), vary=0.03)
+        top.add(loft([(-0.05, 0, 0.03, 0.03), (0.0, 0, 0.055, 0.05), (0.06, -0.01, 0.015, 0.015)], 5), 0xC4C4BE, at=(x + 0.11, y + 0.25, z), vary=0.02)
 
 
 def add_panels(top, x, z, count):
@@ -482,19 +610,19 @@ def build_city_north_plain():
     piece = start("cityNorthPlain")
     add_north_base(piece, ((-2.5, 2.3), (0x4C5866, 0x5C5048, 0x66544E)))
     # Along the quay.
-    garden = add_house(piece, -5.15, 1.7, 3.5, 3.0, 0.12, [(2.45, 4, (2, 3), 1)], MOSS, ("flat", TARPAPER))
+    garden = add_house(piece, -5.15, 1.62, 3.5, 3.0, 0.12, [(2.45, 4, (2, 3), 1)], MOSS, ("flat", TARPAPER))
     add_beds(garden, -0.6, -0.2, 3)
     add_pipe(garden, 1.3, -1.0)
-    add_ladder(Nest(piece), -6.55, 3.25, 0.12, 2.6)
+    add_ladder(Nest(piece), -6.48, 3.19, 0.12, 2.6)
     stacked = add_house(piece, -1.45, 1.55, 2.9, 2.7, 0.12, [(2.35, 3, (2,), 0), (2.1, 2, (0,), None)], SLATE, ("flat", TIN), turn=0.03)
     add_washing(stacked, (-1.1, 0.5), (1.1, 0.7))
     gable = add_house(piece, 3.2, 1.7, 3.5, 3.0, 0.12, [(2.4, 3, (0, 1), 2)], CLAY, ("gable", TIN))
-    add_gulls(gable, [(-1.1, 0.95, 0), (-0.8, 0.95, 0), (-0.3, 0.95, 0)])
+    add_gulls(gable, [(-1.1, 1.0, 0), (-0.5, 1.0, 0)])
     add_pipe(gable, 1.1, -0.7, 0.4)
     shed = add_house(piece, 6.05, 1.5, 1.85, 2.5, 0.12, [(2.1, 1, (0,), None)], FOG, ("shed", RUSTED))
     add_pipe(shed, 0.5, -0.8, 0.4, 0.6)
     # Behind them, higher.
-    west = add_house(piece, -4.7, -2.3, 4.4, 3.4, 0.12, [(2.3, 2, (), None), (2.0, 4, (1, 3), None)], SAND, ("shed", TARPAPER))
+    west = add_house(piece, -4.66, -2.3, 4.4, 3.4, 0.12, [(2.3, 2, (), None), (2.0, 4, (1, 3), None)], SAND, ("shed", TARPAPER))
     add_pipe(west, -1.3, -0.6, 0.35, 0.8)
     middle = add_house(piece, 0.15, -2.5, 3.5, 3.2, 0.12, [(2.4, 2, (), None), (2.0, 2, (0,), None)], PLUM, ("flat", TARPAPER), turn=-0.02)
     add_tank(middle, -0.9, -0.5)
@@ -504,6 +632,10 @@ def build_city_north_plain():
     add_quay_lamp(piece, 1.0, 4.0, 0.12)
     add_quay_rail(piece, -6.8, -3.0, 4.3, 0.12)
     add_clutter(Nest(piece, (0.6, 0.12, 2.6)), 0, 0)
+    # What stands along the quay because there is nowhere else.
+    add_upturned_boat(piece, (5.35, 0.2, 3.62), (0.05, 0, 0), 2.1, 0.8, 0.42, HULLS)
+    add_parasol(piece, stacked.spot((-0.95, 0, -0.5)), stacked.spot((-0.85, 1.35, -0.45)), 0.75, PARASOL, patch=(0.44, 0.62, 0.60))
+    add_washing(middle, (-1.4, 1.2), (1.4, 1.0), 1.3)
     add_roof_bridge(piece, (-3.35, 2.65, 1.9), (-3.0, 2.7, 1.9))
     add_wires(piece, (((-3.0, 4.8, 1.2), (-4.7, 4.9, -0.8), 0.2), ((1.35, 2.35, 4.0), (3.0, 3.2, 1.7), 0.25), ((-0.2, 4.7, 1.5), (3.0, 6.0, -2.4), 0.5)))
     drop_unseen(piece)
@@ -518,16 +650,20 @@ def build_city_north_boat():
     add_gulls(hall, [(-0.4, 1.2, 0), (0.0, 1.2, 0)])
     crooked = add_house(piece, -5.1, 1.75, 3.4, 2.8, 0.12, [(2.3, 3, (1,), 0), (2.0, 3, (0, 2), None)], TEAL, ("gable", TARPAPER), turn=-0.03)
     add_pipe(crooked, 1.0, -0.6, 0.4)
-    low = add_house(piece, 5.2, 1.8, 3.3, 2.9, 0.12, [(2.3, 3, (0, 2), 1)], PLUM, ("flat", TIN))
+    low = add_house(piece, 5.16, 1.8, 3.3, 2.9, 0.12, [(2.3, 3, (0, 2), 1)], PLUM, ("flat", TIN))
     add_washing(low, (-1.3, 0.8), (1.3, 0.5))
     add_beds(low, 0.6, -0.65, 2, 0.1)
     add_house(piece, -4.8, -2.4, 4.2, 3.2, 0.12, [(2.3, 2, (), None), (2.1, 3, (2,), None)], FOG, ("flat", TARPAPER))
     tower = add_house(piece, 0.2, -3.0, 3.3, 2.6, 0.12, [(2.4, 2, (), None), (2.1, 3, (0, 1), None)], CLAY, ("shed", TIN))
     add_antenna(tower, 1.1, -0.9, 1.4)
-    back = add_house(piece, 4.8, -2.3, 4.2, 3.3, 0.12, [(2.3, 2, (), None), (1.9, 4, (1, 2), None)], MOSS, ("gable", TIN))
+    back = add_house(piece, 4.76, -2.3, 4.2, 3.3, 0.12, [(2.3, 2, (), None), (1.9, 4, (1, 2), None)], MOSS, ("gable", TIN))
     add_pipe(back, -1.2, 0.6, 0.4)
     add_quay_lamp(piece, -3.2, 4.0, 0.12)
     add_quay_rail(piece, 3.6, 6.8, 4.3, 0.12)
+    # What stands along the quay because there is nowhere else.
+    add_upturned_boat(piece, (-1.45, 0.2, 3.5), (-0.06, 0, 0), 2.0, 0.78, 0.4, HULLS)
+    # Its owner has the best view of all, and a shade to have it from.
+    add_parasol(piece, low.spot((-0.9, 0, -0.7)), low.spot((-0.8, 1.35, -0.6)), 0.75, PARASOL[::-1], patch=(0.72, 0.40, 0.34))
     # A bench by the hall's door.
     piece.add(block(1.4, 0.07, 0.34), BOARDS[1], at=(1.7, 0.55, 2.85), turn=(0, 0, 0.02), surface="wood")
     for x in (1.2, 2.2):
@@ -566,6 +702,21 @@ def build_city_north_tug():
     # Somebody grows a tree in it, since it smokes no longer.
     for x, y, z, size in ((0, 3.05, 0, 0.55), (0.35, 2.85, 0.25, 0.36), (-0.32, 2.9, 0.2, 0.38)):
         funnel.add(scaled(ball(size), 1, 0.85, 1), piece.random.choice(LEAF), at=(x, y, z), turn=(x * 5, 0, 0), vary=0.1)
+    # Plates over plates, a ring, a rail with washing, and stores under a cloth.
+    white = ((0.70, 0.68, 0.62), (0.64, 0.63, 0.58), (0.52, 0.62, 0.62))
+    add_plates(house.add, piece.random, -1.35, 1.35, 1.68, 2.16, (0, 0, 2.012), 3, colors=white)
+    add_plates(house.add, piece.random, -1.3, 0.3, 0.3, 0.92, (0, 0, 2.012), 2, colors=white[::-1])
+    house.add(ring(0.27, 0.07, 11, 5), (0.80, 0.50, 0.36), at=(0.95, 0.72, 2.07), turn=(0, math.pi / 2, 0), surface="canvas", smooth=True)
+    posts = [(-2.05, 1.35), (-1.45, 1.98), (-0.5, 2.0), (0.5, 2.0), (1.45, 1.98), (2.05, 1.35), (2.08, 0.0), (2.06, -1.2)]
+    tops = [Vector((x * 1.02, 2.92 + piece.jitter(0.05), z)) for x, z in posts]
+    for (x, z), head in zip(posts, tops):
+        house.add(line([(x, 2.3, z - 0.02), head - Vector((0, 0.01, 0.02))], 0.024, 4), TRIM)
+    house.add(line([head for i, head in enumerate(tops) if i != 3], 0.028, 4), TRIM)
+    add_crate_of_plants(piece, house.spot((1.62, 2.33, 0.3)), 0.1, (0.4, 0.26, 0.8), CREAM_BOARD, (0xD8705C, None))
+    add_upturned_boat(piece, house.spot((-1.72, 2.4, -0.5)), (math.pi / 2 + 0.04, 0, 0), 1.9, 0.62, 0.36, HULLS)
+    roof = Nest(piece, bridge.spot((0, 1.82, 0)))
+    for i, x in enumerate((-0.98, -0.32, 0.36, 1.0)):
+        roof.add(warped(0.74, 0.024, 2.0 + 0.1 * (i % 2), piece.random, 0.09, 0.0, 0.03, 2, 3), ((0.62, 0.36, 0.32), (0.68, 0.42, 0.35), (0.50, 0.60, 0.60), (0.60, 0.35, 0.31))[i], at=(x, 0.03 + 0.02 * (i % 2), -0.1), surface="metal", info={"strength": 0.2})
     # The base under the funnel, and homes around her.
     piece.add(block(3.4, 2.3, 1.7), cream, at=(0.4, 1.27, -2.0), info={"wall": 0.1}, surface="metal")
     west = add_house(piece, -4.75, 1.6, 4.0, 3.0, 0.12, [(2.4, 4, (0, 3), 2)], SLATE, ("gable", RUSTED))
@@ -592,17 +743,17 @@ def build_city_side():
     piece = start("citySide")
     for i, (back, front, hull) in enumerate(((-7, -2.3, 0x5C5048), (-2.3, 2.6, 0x4C5866), (2.6, 7, 0x66544E))):
         inset = (0.0, 0.18, 0.0)[i]
-        add_hull_deck(piece, -4.5 + inset, 4.5 - inset, back, front, 0.1, hull, BOARDS[i], along_x=i != 1)
+        add_hull_deck(piece, -4.5 + inset, 4.5 - inset, back, front, 0.106, hull, BOARDS[i], along_x=i != 1)
         for side in (-1, 1):
-            for z in (back + 1.1, front - 1.2):
-                piece.add(ring(0.27, 0.09, 8, 4), 0x35363C, at=(side * (4.6 - inset), -0.32, z), turn=(math.pi / 2, math.pi / 2, 0.1))
+            for z in ((back + front) / 2 + (0.9 if i != 1 else -0.7) * side,):
+                piece.add(ring(0.27, 0.095, 7, 3), 0x35363C, at=(side * (4.6 - inset), -0.32, z), turn=(math.pi / 2, math.pi / 2, 0.1))
     # From the north to the south.
     first = add_house(piece, -1.7, -5.1, 4.2, 2.7, 0.12, [(2.3, 3, (1,), None), (2.0, 4, (0, 2), None)], CLAY, ("flat", TARPAPER), both=True)
     add_tank(first, 1.2, -0.4)
     add_washing(first, (-1.7, 0.6), (0.4, 0.4))
     add_house(piece, 2.5, -4.9, 2.9, 3.0, 0.12, [(2.4, 2, (0,), 1)], FOG, ("gable", TIN), both=True)
     third = add_house(piece, 1.4, -0.3, 4.6, 3.0, 0.12, [(2.4, 4, (0, 3), 1), (1.9, 3, (1,), None)], TEAL, ("gable", TARPAPER), turn=0.03, both=True)
-    add_gulls(third, [(0.4, 0.95, 0), (0.9, 0.95, 0), (1.2, 0.95, 0)])
+    add_gulls(third, [(0.4, 1.0, 0)])
     add_pipe(third, -1.4, 0.6, 0.35)
     fourth = add_house(piece, -2.75, 0.1, 2.6, 2.8, 0.12, [(2.3, 2, (1,), 0)], SAND, ("flat", TIN), both=True)
     add_beds(fourth, 0, 0.1, 3)
@@ -612,8 +763,10 @@ def build_city_side():
     add_panels(sixth, -0.7, -0.2, 2)
     add_antenna(sixth, 1.2, -1.0)
     add_clutter(Nest(piece, (3.3, 0.12, 2.1), (0.6, 0, 0)), 0, 0)
-    add_clutter(Nest(piece, (-3.8, 0.12, -2.6)), 0, 0)
     add_wires(piece, (((-3.4, 4.9, -5.0), (-3.4, 3.4, 0.1), 0.4), ((3.2, 5.2, -0.3), (3.4, 4.7, 4.5), 0.4), ((-0.4, 5.0, -0.3), (-1.9, 3.7, 4.7), 0.3)))
+    add_upturned_boat(piece, (-0.35, 0.2, 2.62), (0.08, 0, 0), 2.1, 0.76, 0.4, HULLS)
+    add_parasol(piece, fourth.spot((0.75, 0, -0.95)), fourth.spot((0.68, 1.3, -0.9)), 0.7, PARASOL, patch=(0.44, 0.62, 0.60))
+    add_washing(sixth, (-1.2, 1.1), (1.2, 1.0), 1.2)
     piece.mark("light", (0.1, 2.3, 2.3))
     bar(piece, (0.1, 2.45, 2.75), (0.1, 2.45, 2.3), 0.02, IRON)
     bar(piece, (0.1, 0.1, 2.75), (0.1, 2.6, 2.75), 0.045, IRON, sides=5)
@@ -650,7 +803,7 @@ def add_hold(piece, x, z, width, depth, color):
     for i in range(count):
         at = x + width * ((i + 0.5) / count - 0.5)
         tarp = i in (1, 2)
-        piece.add(block(width / count - 0.03, 0.08, depth + 0.1), color if tarp else piece.random.choice(BOARDS), at=(at, 0.54 + piece.jitter(0.012), z), turn=(piece.jitter(0.02), 0, 0), vary=0.08, surface="canvas" if tarp else "wood")
+        piece.add(warped(width / count - 0.03, 0.07, depth + piece.random.uniform(0.0, 0.35), piece.random, 0.06, 0.0, 0.03, 1, 3), color if tarp else piece.random.choice(BOARDS), at=(at, 0.54 + piece.jitter(0.012), z), turn=(piece.jitter(0.05), 0, 0), vary=0.08, surface="canvas" if tarp else "wood")
 
 
 def build_city_south_decks():
@@ -670,7 +823,7 @@ def build_city_south_decks():
     for row in range(4):
         for i in range(6):
             size = piece.random.uniform(0.14, 0.24)
-            ground.add(scaled(ball(size), 1, 0.8, 1), piece.random.choice(LEAF), at=(-1.4 + i * 0.56, 0.36, -0.85 + row * 0.56), turn=(i + row, 0, 0), vary=0.12)
+            add_bush(piece, ground.spot((-1.4 + i * 0.56, 0.3, -0.85 + row * 0.56)), size * 1.35, 0xE0B850 if (i + row) % 4 == 0 else None, 5, 2, BRIGHT_LEAF)
     middle = add_low_cabin(piece, 0.3, 2.0, 2.6, 1.5, 1.3, SAND, TIN)
     add_beds(middle, 0.0, 0.0, 2)
     last = add_low_cabin(piece, 4.9, 0.9, 3.2, 2.6, 1.6, MOSS, RUSTED)
@@ -682,6 +835,8 @@ def build_city_south_decks():
     add_clutter(Nest(piece, (2.9, 0.12, 2.3)), 0, 0)
     for start_x, end_x in ((-6.8, -2.8), (3.0, 6.8)):
         add_quay_rail(piece, start_x, end_x, -2.85, 0.12)
+    add_upturned_boat(piece, (-4.7, 0.62, -1.1), (0.1, 0, 0), 2.3, 0.85, 0.44, HULLS)
+    add_parasol(piece, middle.spot((0.95, 0, -0.4)), middle.spot((0.9, 1.2, -0.4)), 0.7, PARASOL, patch=(0.44, 0.62, 0.60))
     piece.mark("light", (2.2, 1.4, 0.9))
     bar(piece, (2.2, 0.1, 0.9), (2.2, 1.5, 0.9), 0.035, IRON, sides=5)
     piece.add(ball(0.1), LIGHTS[1], at=(2.2, 1.45, 0.9), glow=2)
@@ -733,13 +888,28 @@ def build_closed_bridge():
     piece = start("closedBridge")
     rng = piece.random
     for x in (-0.68, 0.68):
-        piece.add(block(0.12, 0.2, 4.2), RUSTED, at=(x, -0.08, 0), surface="metal")
+        piece.add(block(0.12, 0.2, 4.2), RUSTED, at=(x, -0.088, 0), surface="metal")
+        heads = []
         for z in (-1.95, -0.65, 0.65, 1.93):
-            piece.add(block(0.07, 1.0, 0.07), IRON, at=(x, 0.5, z))
-        for y in (0.55, 0.98):
-            bar(piece, (x, y, -1.94), (x, y, 1.94), 0.024, IRON)
+            heads.append(Vector((x + rng.uniform(-0.04, 0.09) * (1 if x > 0 else -1), 0.98 + rng.uniform(-0.05, 0.03), z)))
+            piece.add(crooked(piece, (x, 0, z), heads[-1] + Vector((0, 0.05, 0)), 0.036, 0.02, 5), IRON)
+        for low in (0.0, 0.43):
+            gone = 1 if x > 0 and low == 0 else None
+            for i, (a, b) in enumerate(zip(heads, heads[1:])):
+                drop = Vector((0, -low, 0))
+                if i == gone:
+                    # A branch instead, as the pipe was good for something else.
+                    way = (b - a).normalized() * 0.2
+                    piece.add(crooked(piece, a - way, b + way, 0.04, 0.05), BOARDS[1], surface="wood", smooth=True)
+                    for at in (a, b):
+                        add_lashing(piece, at, 0.055, 3, (0, math.pi / 2, 0))
+                    continue
+                piece.add(line([a + drop, (a + b) / 2 + drop + Vector((rng.uniform(-0.03, 0.03), -0.03, 0)), b + drop], 0.024, 4), IRON)
     for i in range(12):
-        piece.add(block(1.42, 0.05, 0.32), rng.choice(BOARDS), at=(piece.jitter(0.03), 0.035, -1.92 + i * 0.349), turn=(piece.jitter(0.03), 0, piece.jitter(0.012)), vary=0.12, surface="wood")
+        if i == 4:
+            continue
+        board = warped(0.31, 0.05, 1.42 + rng.uniform(-0.06, 0.16), rng, 0.05, 0.02, 0.03, 1, 2)
+        piece.add(board, rng.choice(BOARDS), at=(piece.jitter(0.05), 0.035, -1.92 + i * 0.349), turn=(math.pi / 2 + piece.jitter(0.06), 0, 0), vary=0.14, surface="wood")
     gate = 2.0
     for x in (-0.78, 0.78):
         piece.add(block(0.16, 2.3, 0.16), 0x5C6A78, at=(x, 1.12, gate), surface="metal")
@@ -759,6 +929,11 @@ def build_closed_bridge():
     piece.add(block(0.13, 0.15, 0.06), 0xB09048, at=(0, 1.0, gate + 0.11))
     piece.add(pin(0.24, 0.03, 12), 0xA84C40, at=(0.36, 1.5, gate + 0.06), turn=(0, math.pi / 2, 0), surface="metal")
     piece.add(block(0.32, 0.08, 0.02), 0xC8C0AC, at=(0.36, 1.5, gate + 0.085))
+    # Tied to the bars by those who had somebody on the other side, and flowers, which are fresh.
+    knots = [((x, 1.24 + 0.05 * (i % 3), gate + 0.03), (0.1 * (-1) ** i, 0, 1)) for i, x in enumerate((-0.62, -0.5, -0.34, 0.1, 0.24, 0.5))]
+    add_ribbons(piece, knots, ((0.78, 0.44, 0.38), (0.80, 0.77, 0.68), (0.44, 0.60, 0.66), (0.80, 0.66, 0.38)), 0.3)
+    piece.add(pin(0.07, 0.16, 7, 0.085), 0x7A9A96, at=(-0.5, 0.14, gate + 0.16), surface="metal")
+    add_bush(piece, (-0.5, 0.2, gate + 0.16), 0.16, 0xE8C860, 7, 4, BRIGHT_LEAF)
     piece.add(line([(-0.78, 2.35, gate), (-0.78, 2.75, gate), (-0.5, 2.85, gate + 0.12)], 0.03, 4), IRON)
     piece.add(pin(0.18, 0.13, 6, 0.05), IRON, at=(-0.5, 2.8, gate + 0.14))
     piece.add(ball(0.1), LIGHTS[1], at=(-0.5, 2.68, gate + 0.14), glow=2.2)

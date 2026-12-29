@@ -109,7 +109,8 @@ whoever is close on every player's own screen, so the server knows nothing about
   where their colour would show a step. A steel plate is one quiet colour that shifts over its whole length, with rust only in its seams, as
   blotches all over a floor look like camouflage and hide what lies on it. Real shapes go where a deck has a story and nobody fights over small things: a rim that broke, a
   board that came up, ropes where decks are joined.
-- **Buildings** share `wornBuildings.py`. Roofs are made of things that lie over each other at different heights, with corners that have
+- **Buildings** share `wornBuildings.py`, and what people carry up to their roofs is in `wornRoofs.py`. `settle` lets a finished building lean
+  with all that is on it, except for the conduit and the rift gate, whose light and rift have to match them. Roofs are made of things that lie over each other at different heights, with corners that have
   come up, and nothing on them ends where the next thing does. Floors that people walk on stay flat and calm. `drop_unseen(piece, turns)`, called last, leaves out what no camera
   sees, for every way in which `town.ts` turns the piece. It keeps the backs and undersides that draw shadows, as the game's
   shadows are those of the faces turned away from the moon.
@@ -120,6 +121,8 @@ whoever is close on every player's own screen, so the server knows nothing about
 - **Judge from the game's camera, in the game's light.** `npm run models:sheet` first, then a photo in
   the game with a player beside it.
 - **Wear tells who lives there.** The container's gardener paints as far up as an arm reaches, whoever collects doors has gone on
-  with the roof, and the deckhouse is kept as a ship. The first lines of each script say it. Rust on the surface is strongest up
-  close: with `strength` 0.6 or less on large pale walls, or it turns into spots.
+  with the roof, and the deckhouse is kept as a ship. The first lines of each script say it.
+- **Metal is one quiet colour** that shifts softly over its whole length, as blotches look like camouflage. `get_strength` in `wornBuildings.py`
+  keeps its surface faint on every building. Rust is painted, and only where there is a reason for it: at a lower edge, in a seam or where water
+  runs, see `add_runs`.
 - Original designs of this world. No real brands, and no pieces copied from another game.

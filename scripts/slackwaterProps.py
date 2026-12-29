@@ -9,6 +9,7 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
+from slackwaterConduit import prism, sector
 from slackwaterDecks import add_bloom
 from slackwaterInnsmouth import add_bottle, add_glass, lathe, stroke
 from slackwaterKit import (
@@ -25,6 +26,7 @@ from slackwaterKit import (
     build_trousers,
     cloth,
     cover,
+    cut,
     cylinder,
     line,
     mix,
@@ -34,7 +36,9 @@ from slackwaterKit import (
     steps,
     value_noise,
 )
-from slackwaterTrades import box, new_piece, sheet, slab, weather
+from slackwaterTrades import box, loft, new_piece, sheet, slab, weather
+from wornBuildings import add_bush, add_moss
+from wornRoofs import add_sunflower
 from wornShapes import GRIME, MENDED, POST, add_lashing, board, crooked, recolour
 
 IRON_PAINT = (0.27, 0.36, 0.40)
@@ -631,6 +635,218 @@ def build_terrace_lights():
     return piece
 
 
+# Around the cabins of Home.
+
+
+def build_bench():
+    """Two planks on beer crates, with a cushion, a blanket that somebody left, and their cup of tea."""
+    piece = start("bench")
+    for x, color in ((-0.6, CRATE_RED), (0.6, CRATE_GREEN)):
+        turn = x * 0.14
+        piece.add(box(0.31, 0.36, 0.27, chamfer=0), (0.17, 0.15, 0.15), at=(x, 0.19, 0), turn=(turn, 0, 0))
+        across, ahead = Vector((math.cos(turn), 0, -math.sin(turn))), Vector((math.sin(turn), 0, math.cos(turn)))
+        for y in (0.05, 0.18, 0.33):
+            for side in (-1, 1):
+                piece.add(box(0.352, 0.085, 0.03, chamfer=0), color, at=Vector((x, y, 0)) + ahead * side * 0.15, turn=(turn, 0, piece.jitter(0.02)), vary=0.08, surface="canvas")
+                piece.add(box(0.03, 0.085, 0.3, chamfer=0), color, at=Vector((x, y, 0)) + across * side * 0.172, turn=(turn, 0, 0), vary=0.08, surface="canvas")
+    wood = {"vary": 0.1, "surface": "wood"}
+    for z, long, color in ((-0.112, 1.76, OAK), (0.108, 1.84, (0.68, 0.53, 0.37))):
+        plank = board(long, 0.06, 0.205, piece.random)
+        cut(plank, 0, [-0.4, 0.4], lambda _face: True)
+        for vert in plank.verts:
+            # It has given way under those who sat there.
+            vert.co.y -= 0.022 * (1 - min(1, abs(vert.co.x) / 0.6))
+        piece.add(plank, color, at=(0, 0.42 + piece.jitter(0.003), z), turn=(piece.jitter(0.012), 0, 0), **wood)
+    for x in (-0.68, 0.64):
+        piece.add(crooked(piece, (x, 0.3, -0.225), (x + piece.jitter(0.03), 0.95, -0.31), 0.032, 0.015, 6), DARK_OAK, smooth=True, **wood)
+        add_lashing(piece, (x, 0.78, -0.285), 0.045, 3, (0, 0.1, 0))
+    piece.add(board(1.72, 0.17, 0.045, piece.random), OAK, at=(0, 0.79, -0.235), turn=(0, -0.13, 0.018), **wood)
+    padded = {"info": {"cloth": True, "strength": 0.5}, "vary": 0.04, "surface": "canvas", "smooth": True}
+    piece.add(build_cushion(0.43, 0.15, 0.37, 2), (0.84, 0.62, 0.30), at=(-0.5, 0.445, 0.0), turn=(0.12, 0, 0), **padded)
+
+    def draped(u, v):
+        """Over the back, and down onto the seat."""
+        path = ((0.62, -0.31), (0.895, -0.29), (0.9, -0.22), (0.62, -0.15), (0.47, -0.08), (0.462, 0.16))
+        i = min(int(v * 5), 4)
+        y, z = (a + (b - a) * (v * 5 - i) for a, b in zip(path[i], path[i + 1]))
+        fold = 0.007 * math.sin(u * 13 + v * 3)
+        return (0.36 + 0.36 * u + 0.03 * math.sin(v * 5), y + 0.014 + fold * (v > 0.75), z + 0.02 + fold * (v <= 0.75))
+
+    for start_row, end_row, color in ((0, 4, (0.72, 0.40, 0.44)), (4, 5, PAPER), (5, 9, (0.72, 0.40, 0.44)), (9, 10, PAPER)):
+        piece.add(sheet(draped, 7, 10, 0.01, top=start_row, bottom=end_row, rim=False), color, info={"cloth": True}, vary=0, surface="canvas", smooth=True)
+    piece.add(cylinder(0.042, 0.05, 0.1, 9, chamfer=0), PAPER, at=(0.1, 0.5, 0.06), vary=0)
+    piece.add(cylinder(0.04, 0.04, 0.008, 9, chamfer=0), (0.48, 0.29, 0.16), at=(0.1, 0.549, 0.06))
+    piece.add(ring(0.028, 0.008, 7, 3), PAPER, at=(0.152, 0.5, 0.07), turn=(0.3, math.pi / 2, 0), vary=0)
+    return piece
+
+
+def add_bucket(piece, x, z, low, high, tall, color):
+    """With two hoops and earth in it, a little out of true."""
+    lean = (0, piece.jitter(0.03), piece.jitter(0.04))
+    piece.add(lathe(((low, 0), (high, tall), (high - 0.02, tall), (high - 0.028, tall - 0.04)), 12), color, at=(x, 0, z), turn=lean, info={"rust": 0.15, "strength": 0.2}, vary=0.02, surface="metal", smooth=True)
+    for share in (0.12, 0.98):
+        piece.add(ring(low + (high - low) * share + 0.002, 0.011, 12, 3), color, at=(x, tall * share, z), turn=lean, surface="metal", info={"strength": 0.2})
+    piece.add(cylinder(high - 0.026, high - 0.026, 0.02, 12, chamfer=0), (0.30, 0.23, 0.18), at=(x, tall - 0.035, z), turn=lean, surface="canvas")
+
+
+def build_bucket_plants():
+    """A sunflower that has outgrown its bucket, tomatoes on canes, and herbs in a cooking pot, with the watering can that keeps
+    them all going."""
+    piece = start("bucketPlants")
+    add_bucket(piece, -0.42, -0.05, 0.15, 0.195, 0.34, (0.40, 0.62, 0.68))
+    add_bucket(piece, 0.2, -0.12, 0.17, 0.215, 0.32, (0.80, 0.48, 0.32))
+    add_bucket(piece, -0.08, 0.32, 0.155, 0.175, 0.18, (0.74, 0.76, 0.72))
+    add_bush(piece, (-0.08, 0.17, 0.32), 0.19, 0xC0A0E0, 10, 5)
+    add_sunflower(piece, (-0.42, 0.3, -0.05), 1.02, 0.1, 0.24, Sway((-0.42, 0.3, -0.05), 0.03, 0.6))
+    tops = []
+    for x, z in ((0.08, -0.22), (0.33, -0.2), (0.21, 0.02)):
+        tops.append(Vector((0.2 + (x - 0.2) * 0.2 + piece.jitter(0.02), 1.12 + piece.jitter(0.06), -0.12 + (z + 0.12) * 0.2)))
+        piece.add(crooked(piece, (x, 0.28, z), tops[-1], 0.013, 0.012, 5), MENDED, surface="wood")
+    add_lashing(piece, (0.2, 1.0, -0.12), 0.036, 3)
+    for y, size in ((0.32, 0.23), (0.52, 0.2), (0.72, 0.17), (0.9, 0.12)):
+        add_bush(piece, (0.2, y, -0.12), size, None, 6)
+        for i in range(2 if y < 0.8 else 0):
+            a = 0.5 + i * 1.5 + y * 2
+            piece.add(cylinder(0.03, 0.042, 0.06, 7, chamfer=0), 0xD8452E if (i + round(y * 10)) % 3 else 0xE89A40, at=(0.2 + math.cos(a) * size * 0.75, y + 0.07, -0.12 + math.sin(a) * size * 0.75), turn=(0, 0.2, 0))
+    brass = (0.84, 0.68, 0.32)
+    look = {"surface": "metal", "info": {"strength": 0.2}}
+    can = Matrix.Translation((0.52, 0, 0.28)) @ Matrix.Rotation(-0.5, 4, "Y")
+
+    def add(shape, color, smooth=False, vary=0.02):
+        shape.transform(can)
+        piece.add(shape, color, vary=vary, smooth=smooth, **look)
+
+    add(lathe(((0.13, 0), (0.135, 0.03), (0.115, 0.2), (0.1, 0.22)), 11), brass, True)
+    add(line([(0.1, 0.06, 0), (0.18, 0.15, 0), (0.28, 0.27, 0)], 0.02, 6), brass, True)
+    rose = cylinder(0.02, 0.055, 0.05, 8, chamfer=0)
+    rose.transform(Matrix.Translation((0.295, 0.285, 0)) @ Matrix.Rotation(-0.75, 4, "Z"))
+    add(rose, (0.74, 0.56, 0.26))
+    add(line([(-0.11, 0.05, 0), (-0.2, 0.12, 0), (-0.19, 0.24, 0), (-0.08, 0.31, 0), (0.06, 0.24, 0)], 0.013, 5), (0.74, 0.56, 0.26))
+    return piece
+
+
+def build_toy_boat():
+    """A child's harbour: a zinc tub of the glowing sea, and a boat with a paper sail in it."""
+    piece = start("toyBoat")
+    zinc = {"surface": "metal", "info": {"strength": 0.2}}
+    # Outside, over its rim, and down inside as far as one sees.
+    piece.add(lathe(((0.4, 0), (0.43, 0.08), (0.5, 0.3), (0.535, 0.315), (0.53, 0.335), (0.47, 0.32), (0.455, 0.22)), 16), (0.68, 0.76, 0.76), vary=0.02, smooth=True, **zinc)
+    for radius, y in ((0.428, 0.06), (0.478, 0.21)):
+        piece.add(ring(radius, 0.013, 16, 3), (0.62, 0.70, 0.70), at=(0, y, 0), turn=(0, 0.01, 0), **zinc)
+    for i in range(12):
+        a, b = math.tau * i / 12, math.tau * (i + 1) / 12
+        for n, (inner, outer) in enumerate(((0, 0.24), (0.24, 0.462))):
+            bright = piece.random.uniform(0.3, 0.6) + (0.15 if n == 0 else 0)
+            color = mix((0.12, 0.54, 0.36), (0.32, 0.82, 0.54), piece.random.random())
+            piece.add(sector(inner, outer, a, b, 0.24), color, glow=bright)
+    for side in (-1, 1):
+        # One handle stands, the other hangs.
+        piece.add(ring(0.075, 0.014, 9, 4), (0.62, 0.70, 0.70), at=(side * 0.545, 0.25 + 0.04 * side, 0), turn=(math.pi / 2, math.pi / 2, 0.3 * side), **zinc)
+    boat = Matrix.Translation((0.04, 0.24, 0.03)) @ Matrix.Rotation(0.5, 4, "Y") @ Matrix.Rotation(0.06, 4, "Z")
+    sway = Sway(boat @ Vector((0, -0.1, 0)), 0.09, 0.8)
+
+    def add(shape, color, **look):
+        if look.get("surface"):
+            cover(shape, piece.starts)
+        shape.transform(boat)
+        piece.add(shape, color, sway=sway, **look)
+
+    # Carved from one block, with a knife that was too large.
+    for bottom, height, grow, color in ((0, 0.06, 0.0, (0.90, 0.86, 0.76)), (0.06, 0.05, 0.012, CRATE_RED)):
+        outline = [(-0.22 - grow, -0.085 - grow), (0.1, -0.09 - grow), (0.2, -0.05 - grow), (0.28 + grow, 0), (0.2, 0.05 + grow), (0.1, 0.09 + grow), (-0.22 - grow, 0.085 + grow)]
+        hull = prism(outline, height, 0.006)
+        hull.transform(Matrix.Translation((0, bottom, 0)))
+        add(hull, color, surface="wood")
+    deck = prism([(-0.19, -0.06), (0.09, -0.06), (0.2, 0), (0.09, 0.06), (-0.19, 0.06)], 0.012, 0)
+    deck.transform(Matrix.Translation((0, 0.11, 0)))
+    add(deck, OAK, surface="wood")
+    cabin = box(0.1, 0.06, 0.08, chamfer=0.006)
+    cabin.transform(Matrix.Translation((-0.12, 0.15, 0)))
+    add(cabin, (0.42, 0.62, 0.68), surface="wood")
+    add(line([(0.03, 0.11, 0), (0.02, 0.35, 0), (0.035, 0.58, 0)], 0.012, 5), DARK_OAK, surface="wood")
+    add(line([(0.03, 0.18, 0), (-0.22, 0.2, 0.02)], 0.008, 4), DARK_OAK, surface="wood")
+    # A page out of a school book, full of wind.
+    for way in (1, -1):
+        sail = bmesh.new()
+        rows = []
+        for i in range(4):
+            t = i / 3
+            y, wide = 0.2 + 0.34 * t, 0.22 * (1 - t) + 0.005
+            rows.append([sail.verts.new((0.018 - wide * s, y, 0.045 * math.sin(math.pi * s * 0.8) * (1 - t) + 0.003 * way)) for s in (0, 0.5, 1)])
+        for here, there in zip(rows, rows[1:]):
+            for i in (0, 1):
+                corners = (here[i + 1], here[i], there[i], there[i + 1])
+                sail.faces.new(corners[::way])
+        add(sail, 0xF0E0C0, glow=0.3)
+        flag = bmesh.new()
+        flag.faces.new([flag.verts.new((x, y, 0.003 * way)) for x, y in ((0.035, 0.6), (0.035, 0.53), (0.15, 0.55))[:: -way]])
+        add(flag, (0.90, 0.72, 0.30))
+    # The next one of the fleet, folded from paper, waits on the deck.
+    paper = Matrix.Translation((0.62, 0, 0.42)) @ Matrix.Rotation(-0.6, 4, "Y")
+    for side in (-1, 1):
+        fold = bmesh.new()
+        bow, stern, low, high, top = ((0.18, 0.09, 0), (-0.18, 0.09, 0), (0, 0.0, 0.05 * side), (0, 0.075, 0.075 * side), (0, 0.19, 0))
+        for corners in ((bow, high, low), (high, stern, low), (bow, top, high), (top, stern, high)):
+            corners = [Vector(corner) for corner in corners]
+            normal = (corners[1] - corners[0]).cross(corners[2] - corners[0])
+            fold.faces.new([fold.verts.new(corner) for corner in (corners if normal.z * side > 0 else corners[::-1])])
+        fold.transform(paper)
+        piece.add(fold, PAPER, vary=0.05)
+    return piece
+
+
+def build_rain_barrel():
+    """A blue barrel under a downpipe, which comes from the eaves of the cabin behind it: a gutter's end at 2.4 m. Bricks under it,
+    a ladle on it."""
+    piece = start("rainBarrel")
+    for x, z in ((-0.15, -0.08), (0.14, -0.1), (-0.13, 0.15), (0.16, 0.13)):
+        piece.add(box(0.21, 0.12, 0.17, chamfer=0.01), (0.72, 0.44, 0.36), at=(x, 0.06, z), turn=(piece.jitter(0.2), 0, 0), vary=0.14, surface="canvas")
+    blue, iron = (0.30, 0.53, 0.68), (0.66, 0.68, 0.65)
+    # Staves, which the sun has bleached one by one, bent around what they hold.
+    count = 13
+    body = ((0.25, 0), (0.31, 0.22), (0.328, 0.42), (0.31, 0.64), (0.27, 0.84))
+    for i in range(count):
+        a, b = math.tau * (i + 0.03) / count, math.tau * (i + 0.97) / count
+        stave = bmesh.new()
+        end = 0.84 + piece.random.uniform(-0.012, 0.02)
+        rows = [[stave.verts.new((math.sin(c) * radius, min(y, end) if y < 0.84 else end, math.cos(c) * radius)) for c in (a, b)] for radius, y in body]
+        rows.append([stave.verts.new((math.sin(c) * 0.232, end, math.cos(c) * 0.232)) for c in (a, b)])
+        rows.append([stave.verts.new((math.sin(c) * 0.236, 0.74, math.cos(c) * 0.236)) for c in (a, b)])
+        for here, there in zip(rows, rows[1:]):
+            stave.faces.new((here[0], here[1], there[1], there[0]))
+        piece.add(stave, blue, at=(0, 0.12, 0), vary=0.12, surface="wood")
+    piece.add(cylinder(0.235, 0.235, 0.74, 11, chamfer=0), (0.12, 0.17, 0.20), at=(0, 0.5, 0))
+    for y, radius in ((0.09, 0.281), (0.27, 0.32), (0.6, 0.319), (0.76, 0.292)):
+        piece.add(ring(radius, 0.014, 14, 4), iron, at=(0, 0.12 + y, 0), turn=(0, piece.jitter(0.015), piece.jitter(0.015)), surface="metal", info={"strength": 0.2, "rust": 0.2})
+    piece.add(cylinder(0.236, 0.236, 0.01, 13, chamfer=0), (0.46, 0.68, 0.74), at=(0, 0.9, 0))
+    # Three lengths of pipe that were never the same width, tied to a post.
+    pipe = [(0.02, 1.06, -0.02), (0.03, 1.26, -0.14), (0.02, 1.4, -0.24), (0.045, 1.82, -0.235), (0.02, 2.3, -0.24)]
+    for i, (radius, start_at, end_at) in enumerate(((0.056, 0, 3), (0.05, 2, 4), (0.055, 3, 5))):
+        piece.add(line(pipe[start_at:end_at], radius, 8), ((0.72, 0.74, 0.69), (0.66, 0.44, 0.32), (0.72, 0.74, 0.69))[i], surface="metal", smooth=True, info={"strength": 0.2})
+    for at in (pipe[2], pipe[3]):
+        piece.add(ring(0.062, 0.014, 9, 4), iron, at=at, turn=(0, 0.1, piece.jitter(0.1)), surface="metal", info={"strength": 0.2})
+    add_lashing(piece, (0.03, 2.1, -0.24), 0.062, 3)
+    piece.add(lathe(((0.055, 0), (0.115, 0.1), (0.125, 0.16)), 8), (0.72, 0.74, 0.69), at=(0.02, 2.28, -0.24), turn=(0, 0, 0.05), surface="metal", info={"strength": 0.2})
+    # The ladle, the tap with a rag on it, and moss where it drips.
+    piece.add(line([(0.1, 0.92, 0.1), (0.24, 1.0, 0.18), (0.37, 1.03, 0.26)], 0.012, 5), (0.62, 0.64, 0.64), surface="metal")
+    piece.add(lathe(((0.02, 0), (0.055, 0.02), (0.06, 0.055)), 8), (0.62, 0.64, 0.64), at=(0.08, 0.9, 0.09), surface="metal")
+    piece.add(line([(0, 0.36, 0.29), (0, 0.36, 0.38), (0, 0.31, 0.39)], 0.02, 6), LAMP_BRASS, surface="metal")
+    piece.add(line([(-0.05, 0.4, 0.36), (0.05, 0.4, 0.36)], 0.012, 4), LAMP_BRASS)
+    for x, y, z, size in ((0.05, 0.12, 0.27, 0.05), (-0.18, 0.12, 0.22, 0.045), (0.12, 0.97, -0.2, 0.035)):
+        add_moss(piece, (x, y, z), size)
+    # A frog has moved in.
+    green = (0.52, 0.72, 0.34)
+    frog = Vector((-0.21, 0.97, 0.13))
+    body = loft([(-0.075, 0, 0.02, 0.03), (-0.03, 0.012, 0.05, 0.062), (0.04, 0.03, 0.042, 0.055), (0.08, 0.03, 0.015, 0.03)], 7)
+    piece.add(body, green, at=frog, turn=(-1.0, 0, 0.15), vary=0.02)
+    for side in (-1, 1):
+        across = Vector((math.cos(-1.0 + math.pi / 2), 0, -math.sin(-1.0 + math.pi / 2))) * side
+        ahead = Vector((math.cos(-1.0), 0, -math.sin(-1.0)))
+        piece.add(cylinder(0.017, 0.012, 0.024, 6, chamfer=0), 0xE8E0A0, at=frog + ahead * 0.045 + across * 0.032 + Vector((0, 0.08, 0)), vary=0)
+        piece.add(line([frog - ahead * 0.05 + across * 0.05, frog - ahead * 0.0 + across * 0.085 + Vector((0, 0.03, 0)), frog - ahead * 0.02 + across * 0.09 - Vector((0, 0.03, 0))], 0.016, 4), green, vary=0.02)
+    return piece
+
+
 PIECES = [
     build_coiled_rope,
     build_lamp_post,
@@ -646,4 +862,8 @@ PIECES = [
     build_menu_board,
     build_barrel_lantern,
     build_terrace_lights,
+    build_bench,
+    build_bucket_plants,
+    build_toy_boat,
+    build_rain_barrel,
 ]

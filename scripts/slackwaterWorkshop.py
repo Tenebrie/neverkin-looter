@@ -12,15 +12,17 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
-from slackwaterKit import IRON, ROPE, Sway, ball, box, cut, disc, facing_up, line, mix, ramp, ring, value_noise
+from slackwaterFoodStall import add_gull
+from slackwaterKit import IRON, ROPE, Sway, ball, box, cover, cut, disc, facing_up, line, mix, ramp, ring, sag, value_noise
 from slackwaterTrades import WINDOW, beam, gear, loft, sheet, slab, tube, weather
-from wornBuildings import GRIME, OAK, add_flat_boards, add_foot, add_runs, age_paint, block, drop_unseen, pin, quad, start_building
-from wornShapes import SAILCLOTH, age_cloth
+from wornBuildings import GRIME, OAK, add_flat_boards, add_foot, add_moss, add_runs, age_paint, block, drop_unseen, get_strength, pin, quad, settle, start_building, warped
+from wornShapes import SAILCLOTH, add_lashing, age_cloth, crooked
 
 BONE = (0.70, 0.66, 0.58)
 OXIDE = (0.56, 0.32, 0.26)
 TARP = (0.86, 0.53, 0.28)
 TEAL = (0.29, 0.51, 0.53)
+ORANGE = (0.86, 0.50, 0.28)
 RED = (0.68, 0.32, 0.26)
 YELLOW = (0.76, 0.61, 0.29)
 COPPER = (0.70, 0.45, 0.31)
@@ -46,11 +48,15 @@ def paint(piece, part, at, normal, color, middle):
         x, z = info["bench"]
         burnt = ramp(0.5, 0.15, math.hypot(at.x - x + 0.95, at.z - z))
         return mix(tuple(c * (1.02 + 0.08 * value_noise(at, 1.6, 2)) for c in color), GRIME, 0.4 * burnt)
+    if piece.surfaces[part] == "metal":
+        # From below, where it stands in water, and in streaks from its upper edge.
+        rust = info.get("rust", 0.1)
+        return add_foot(tuple(c * (1 + 0.06 * value_noise(at, 0.8, 4)) for c in color), at, 0.35, 0.3 + rust)
     return weather(piece, part, at, normal, color, middle)
 
 
 def weathering(piece, part, at, _normal):
-    return piece.infos[part].get("strength", 1.0), 0.6 * ramp(0.1, -0.4, at.y)
+    return get_strength(piece, part), 0.6 * ramp(0.1, -0.4, at.y)
 
 
 def stern(u):
@@ -88,20 +94,155 @@ def add_trawler(piece):
         for top, bottom, color, rust in ((0, 1, TEAL, 0.25), (1, 3, BONE, 0.36), (3, 4, OXIDE, 0.4)):
             piece.add(sheet(wall, 7, 4, 0.1, top=top, bottom=bottom, rim=False), color, info={"rust": rust}, vary=0.02, surface="metal")
         rail = [Vector(wall(i / 7, 0)) + Vector((0, 0.03, 0)) for i in range(8)]
-        tube(piece, rail, 0.085, OAK[2], sides=5, surface="wood")
+        add_rail(piece, rail, side)
+        for u, v, inside, wide, tall, color in BULWARK_PLATES:
+            u = u if side < 0 else 1 - u
+            here, along, down = Vector(wall(u, v)), Vector(wall(u + 0.03, v)), Vector(wall(u, v + 0.08))
+            right, up = (along - here).normalized(), (here - down).normalized()
+            out = right.cross(up).normalized()
+            outward = Vector((side, 0, 0.3)).dot(out) > 0
+            if outward == inside:
+                right, out = -right, -out
+            place = Matrix.Translation(here + out * (0.115 if inside else 0.02)) @ Matrix((right, up, out)).transposed().to_4x4()
+            plate = warped(wide, 0.022, tall, piece.random, 0.05, 0.0, 0.02)
+            plate.transform(Matrix.Rotation(math.pi / 2, 4, "X"))
+            cover(plate, piece.starts)
+            plate.transform(place @ Matrix.Rotation(piece.jitter(0.06), 4, "Z"))
+            piece.add(plate, color, info={"rust": 0.25, "strength": 0.5}, vary=0.05, surface="metal")
+            for dx in (-0.42, 0.42):
+                for dy in (-0.4, 0.4):
+                    rivet = pin(0.022, 0.03, 5)
+                    rivet.transform(place @ Matrix.Translation((dx * wide, dy * tall, 0.02)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+                    piece.add(rivet, IRON_GREY, info={"lies": True})
         piece.add(box(0.2, 0.86, 0.16, chamfer=0.015), IRON_GREY, at=(2.6 * side, 0.36, 2.05), info={"rust": 0.4}, surface="metal")
-        piece.add(ring(0.23, 0.085, 9, 4), 0x55555C, at=(3.5 * side, 0.12, 1.82), turn=(0.8 * side, math.pi / 2, 0))
+        piece.add(ring(0.23, 0.085, 8, 4), 0x55555C, at=(3.5 * side, 0.12, 1.82), turn=(0.8 * side, math.pi / 2, 0))
     house = block(2.4, 2.35, 0.5)
     cut(house, 1, [-0.75, 0.55], lambda face: face.normal.z > 0.9)
     cut(house, 0, [-0.2, 0.75], lambda face: face.normal.z > 0.9)
     piece.add(house, BONE, at=(2.4, 1.17, -2.0), info={"house": True}, vary=0, surface="metal")
-    piece.add(box(2.7, 0.12, 0.8), OXIDE, at=(2.4, 2.4, -1.88), turn=(0, 0, 0.012), info={"rust": 0.35}, surface="metal")
+    add_wheelhouse_roof(piece)
     piece.add(block(0.8, 1.75, 0.06), OXIDE, at=(1.8, 0.9, -1.74), info={"rust": 0.2}, surface="metal")
     for x in (1.8, 3.05):
         piece.add(ring(0.2, 0.045, 10, 4), BRASS, at=(x, 1.4, -1.72), turn=(0, math.pi / 2, 0), info={"lies": True, "strength": 0.5}, surface="metal", smooth=True)
         piece.add(pin(0.18, 0.02, 10), WINDOW, at=(x, 1.4, -1.705), turn=(0, math.pi / 2, 0), glow=1.5, info={"lies": True})
-    piece.add(pin(0.12, 0.9, 8), IRON_GREY, at=(3.2, 2.88, -2.0), turn=(0, 0, -0.05), info={"rust": 0.6}, surface="metal", smooth=True)
-    piece.add(pin(0.2, 0.16, 8, 0.05), IRON_GREY, at=(3.24, 3.38, -2.0), turn=(0, 0.1, 0.2), info={"rust": 0.6}, surface="metal")
+
+
+# Riveted on where the bulwark has rusted through: how far along it and down, on the inside or not, its size and its colour.
+BULWARK_PLATES = (
+    (0.16, 0.3, True, 0.74, 0.5, (0.76, 0.60, 0.36)),
+    (0.42, 0.34, True, 0.6, 0.42, (0.62, 0.70, 0.70)),
+    (0.72, 0.28, False, 0.5, 0.42, (0.76, 0.60, 0.36)),
+    (0.9, 0.42, False, 0.44, 0.5, (0.72, 0.44, 0.36)),
+)
+
+
+def add_rail(piece, points, side):
+    """In lengths, as it broke wherever something heavy was hauled over it, mended with whatever tree was at hand."""
+    wood = {"surface": "wood"}
+    for i, (a, b) in enumerate(zip(points, points[1:])):
+        way = (b - a).normalized()
+        if i == (2 if side < 0 else 4):
+            # Gone, and a branch tied across.
+            aside = Vector((0, 0.05, 0))
+            piece.add(crooked(piece, a - way * 0.34 + aside, b + way * 0.36 + aside * 1.4, 0.05, 0.05, 6), OAK[1], smooth=True, **wood)
+            for at in (a - way * 0.16, b + way * 0.18):
+                add_lashing(piece, at + aside * 0.6, 0.11, 3, (-math.atan2(way.z, way.x), 0, math.pi / 2))
+            continue
+        plank = warped(0.2, 0.085, (b - a).length + 0.05, piece.random, 0.03, 0.0, 0.03, 1, 2)
+        yaw = math.atan2(way.x, way.z)
+        piece.add(plank, OAK[(i * 2 + 1) % 4], at=(a + b) / 2 + Vector((0, piece.jitter(0.012), 0)), turn=(yaw, -math.asin(way.y), piece.jitter(0.06)), vary=0.12, **wood)
+
+
+def add_wheelhouse_roof(piece):
+    """Four sheets over each other, and what was put up there until somebody comes for it."""
+    rng = piece.random
+    y = 2.36
+    for i, (x, wide, color) in enumerate(((1.42, 0.82, OXIDE), (2.1, 0.8, (0.70, 0.42, 0.33)), (2.76, 0.78, (0.46, 0.60, 0.62)), (3.4, 0.76, (0.62, 0.36, 0.28)))):
+        plate = warped(wide, 0.035, 1.0 + rng.uniform(-0.08, 0.16), rng, 0.11, 0.02, 0.03)
+        piece.add(plate, color, at=(x, y + 0.05 + 0.03 * (i % 2), -1.86), turn=(piece.jitter(0.03), 0.07, piece.jitter(0.03)), info={"rust": 0.25}, surface="metal")
+    piece.add(warped(0.14, 0.07, 2.9, rng, 0.02, 0.05, 0.02, 1, 4), OAK[2], at=(2.4, y + 0.03, -1.4), turn=(math.pi / 2, 0, 0.012), surface="wood")
+    # Ducts that never quite met.
+    knees = [Vector((3.2, y, -2.0)), Vector((3.26, y + 0.5, -2.0)), Vector((3.12, y + 0.82, -1.98)), Vector((3.2, y + 1.3, -2.0))]
+    for i, (low, high) in enumerate(zip(knees, knees[1:])):
+        piece.add(line([low, high + (high - low).normalized() * 0.04], 0.12 - 0.008 * i, 6), (IRON_GREY, (0.66, 0.42, 0.30), (0.60, 0.62, 0.62))[i], info={"rust": 0.3}, surface="metal", smooth=True)
+        piece.add(ring(0.122 - 0.008 * i, 0.02, 7, 3), IRON, at=high, turn=(0, 0.1, piece.jitter(0.2)))
+    piece.add(pin(0.22, 0.14, 9, 0.04), IRON_GREY, at=(3.24, y + 1.42, -2.0), turn=(0, 0.1, 0.2), info={"rust": 0.4}, surface="metal")
+    # A crate of floats, spare wheels, and her radar, which turns when the wind does.
+    crate = Vector((1.62, y + 0.12, -1.9))
+    for side in (-1, 1):
+        for h in (0.08, 0.24):
+            piece.add(block(0.72, 0.13, 0.03), OAK[0], at=crate + Vector((0, h, side * 0.22)), turn=(0, 0, piece.jitter(0.03)), vary=0.1, surface="wood")
+            piece.add(block(0.03, 0.13, 0.42), OAK[2], at=crate + Vector((side * 0.34, h, 0)), vary=0.1, surface="wood")
+    for dx, dz, color in ((-0.2, 0.05, (0.86, 0.50, 0.28)), (0.03, 0.0, (0.90, 0.86, 0.74)), (0.23, 0.07, (0.86, 0.50, 0.28))):
+        piece.add(ball(0.13), color, at=crate + Vector((dx, 0.3, dz)), vary=0.1)
+    for i, (dx, dz) in enumerate(((0, 0), (0.05, 0.03))):
+        piece.add(ring(0.25, 0.085, 10, 4), (0.33, 0.33, 0.36), at=(2.42 + dx, y + 0.17 + 0.17 * i, -1.86 + dz), turn=(0, 0.05, 0.05 - 0.12 * i))
+    piece.add(line([(2.9, y + 0.05, -2.1), (2.88, y + 0.62, -2.1)], 0.03, 5), IRON_GREY)
+    piece.add(box(0.66, 0.12, 0.14, chamfer=0.02), (0.88, 0.86, 0.80), at=(2.88, y + 0.68, -2.08), turn=(0.5, 0, 0.1), surface="metal", info={"strength": 0.4})
+
+
+def add_scrap(piece):
+    """What will come in useful, along the back, in no order at all, as it isn't a tool yet."""
+    wood = {"surface": "wood"}
+    metal = {"surface": "metal", "info": {"rust": 0.35}}
+    # Pipes, an oar and a mast that lean on the gantry's beam or on each other.
+    for foot, top, radius, color in (
+        ((-3.3, 0, -2.0), (-3.42, 2.75, -2.3), 0.05, (0.62, 0.42, 0.32)), ((-3.05, 0, -1.95), (-2.7, 2.45, -2.25), 0.035, (0.56, 0.62, 0.62)),
+        ((-2.75, 0, -2.05), (-3.05, 2.95, -2.3), 0.04, COPPER), ((0.75, 0, -1.95), (0.95, 2.7, -2.3), 0.045, (0.56, 0.62, 0.62)),
+    ):
+        piece.add(line([foot, top], radius, 6), color, smooth=True, **metal)
+    piece.add(crooked(piece, (0.98, 0, -1.95), (0.72, 2.5, -2.25), 0.04, 0.05), OAK[2], **wood)
+    piece.add(warped(0.2, 0.03, 0.7, piece.random, 0.02), ORANGE, at=(-2.52, 2.5, -2.22), turn=(0.1, 1.45, 0.1), **wood)
+    piece.add(line([(-2.45, 0, -1.95), (-2.52, 2.3, -2.2)], 0.028, 5), OAK[0], **wood)
+    # A drum of offcuts, a cog as large as a table, and a propeller.
+    piece.add(pin(0.3, 0.8, 11), (0.38, 0.56, 0.60), at=(-3.05, 0.42, -1.72), turn=(0, 0.02, 0.03), smooth=True, **metal)
+    for y in (0.2, 0.62):
+        piece.add(ring(0.305, 0.02, 9, 3), IRON_GREY, at=(-3.05, y, -1.72), turn=(0, 0.02, 0.03))
+    for i in range(5):
+        a = i * 1.3
+        top = Vector((-3.05 + math.cos(a) * 0.26, 1.15 + 0.12 * (i % 3), -1.72 + math.sin(a) * 0.2))
+        piece.add(line([(-3.05 + math.cos(a) * 0.1, 0.7, -1.72), top], 0.022, 4), (COPPER, IRON_GREY, RED, BRASS, IRON_GREY)[i])
+    piece.add(gear(0.42), (0.66, 0.44, 0.32), at=(0.62, 0.46, -1.62), turn=(0.12, -0.2, 0.1), surface="metal", info={"strength": 0.7})
+    # An engine on a pallet, that ran until it was taken apart.
+    for i in range(3):
+        piece.add(block(0.13, 0.06, 0.62), OAK[i], at=(-2.6 + 0.28 * i, 0.08, -1.74), turn=(piece.jitter(0.05), 0, 0), **wood)
+    piece.add(box(0.66, 0.36, 0.42, chamfer=0.02), TEAL, at=(-2.32, 0.3, -1.74), turn=(0.08, 0, 0.03), **metal)
+    for i in range(3):
+        piece.add(pin(0.07, 0.2, 8), IRON_GREY, at=(-2.52 + i * 0.2, 0.56, -1.76), turn=(0, 0, 0.03), **metal)
+
+
+def add_hangings(piece):
+    """On the gantry and over the rail: chain, rope, a net with floats, and lamps for longer nights."""
+    y, z = BEAM - 0.16, -0.75
+    trolley = Vector((0.55, BEAM, z))
+    piece.add(box(0.34, 0.42, 0.36, chamfer=0.015), YELLOW, at=trolley, surface="metal", info={"rust": 0.3})
+    for dx, long in ((-0.08, 0.95), (0.08, 0.3)):
+        for i in range(round(long / 0.09)):
+            piece.add(block(0.055, 0.1, 0.018) if i % 2 else block(0.018, 0.1, 0.055), IRON_GREY, at=(trolley.x + dx, y - 0.12 - i * 0.088, z))
+    piece.add(line([(0.47, y - 1.0, z), (0.47, y - 1.12, z), (0.55, y - 1.2, z), (0.63, y - 1.1, z)], 0.024, 4), YELLOW)
+    # A log against the leg that bends.
+    leg = (Vector((3.72, 0.02, -0.5)), Vector((3.12, 3.1, -0.62)))
+    piece.add(crooked(piece, *leg, 0.075, 0.05, 7), OAK[1], surface="wood", smooth=True)
+    for share in (0.42, 0.78):
+        add_lashing(piece, leg[0].lerp(leg[1], share) + Vector((-0.07, 0, -0.04)), 0.17, 3, (0, 0, 0.18))
+    # A cable with lamps, from leg to leg.
+    cable = sag((-3.02, 3.55, -0.6), (2.98, 3.6, -0.6), 0.42, 13)
+    piece.add(line(cable, 0.014, 3), IRON)
+    for i in (2, 5, 9, 11):
+        at = Vector(cable[i])
+        piece.add(pin(0.12, 0.09, 8, 0.05), (YELLOW, TEAL, RED, YELLOW)[i % 4], at=at - Vector((0, 0.09, 0)), turn=(0, 0.1, piece.jitter(0.2)), surface="metal")
+        piece.add(ball(0.055), 0xFFE0B0, at=at - Vector((0, 0.16, 0)), glow=1.6)
+    # Ropes and a net over the bulwark, on the side that players walk past.
+    for z, radius, color in ((0.35, 0.24, ROPE), (-0.35, 0.2, (0.52, 0.62, 0.60))):
+        for i in range(3):
+            coil = ring(radius - 0.012 * i, 0.03, 9, 3)
+            piece.add(coil, color, at=(-4.22 + 0.05 * i, 0.66 - 0.02 * i, z + 0.02 * i), turn=(0, piece.jitter(0.1), 1.32), vary=0.1, surface="canvas", smooth=True)
+    for i in range(6):
+        z = -0.55 + i * 0.2
+        for lean in (-0.22, 0.22):
+            piece.add(line([(4.22, 0.8, z), (4.2, 0.1, z + lean)], 0.01, 3), (0.42, 0.52, 0.44))
+        if i % 2 == 0:
+            piece.add(ball(0.08), (0.86, 0.50, 0.28), at=(4.2, 0.8, z), vary=0.12)
 
 
 BEAM = 3.95
@@ -149,12 +290,31 @@ def add_tarp(piece):
     for i in range(9):
         start, end = Vector(lifted(0.5625 + 0.012, (i + 0.25) / 9)), Vector(lifted(0.5625 - 0.012, (i + 0.55) / 9))
         piece.add(line([start, end], 0.012, 3), SAILCLOTH, info={"lies": True})
+    # Along the front it is in rags, and in its belly stands last week's rain.
+    for i in range(16):
+        if i % 4 == 3:
+            continue
+        a, b = Vector(tarp(i / 16, 1)), Vector(tarp((i + 1) / 16, 1))
+        deep = piece.random.uniform(0.07, 0.24)
+        rag = bmesh.new()
+        corners = [a, b, b + Vector((-0.05, -deep * 0.7, 0.03)), (a + b) / 2 + Vector((0.02, -deep, 0.05)), a + Vector((0.04, -deep * 0.5, 0.02))]
+        for way in (1, -1):
+            rag.faces.new([rag.verts.new(corner + Vector((0, 0, 0.003 * way))) for corner in corners[:: -way]])
+        bmesh.ops.triangulate(rag, faces=rag.faces)
+        piece.add(rag, TARP if i < 9 else (0.84, 0.61, 0.37), vary=0.08, info={"tarp": True}, surface="canvas")
+    for u, size in ((0.36, 0.34), (0.86, 0.26)):
+        x, y, z = tarp(u, 0.62)
+        pool = disc(size, size * 0.7, 9, 0)
+        piece.add(pool, (0.50, 0.66, 0.66), at=(x, y + 0.1, z), turn=(0, 0.12, 0), info={"lies": True}, vary=0)
+        for dx, dz in ((-0.9, 0.3), (0.7, -0.5)):
+            add_moss(piece, (x + dx * size, y + 0.08, z + dz * size), 0.06)
     for u in ties:
         front, back = Vector(tarp(u, 1)), Vector(tarp(u, 0))
         tube(piece, [front, (front.x * 0.99, BEAM - 0.05, -0.75)], 0.018, ROPE, sides=4)
         piece.add(ring(0.17, 0.022, 5, 3), ROPE, at=(front.x * 0.99, BEAM, -0.75), turn=(0, 0, math.pi / 2))
         if u in (0, 0.5, 1):
-            tube(piece, [(back.x, 0, -2.2), (back.x + piece.jitter(0.08), back.y + 0.12, -2.36)], 0.045, OAK[3], sides=5, surface="wood")
+            piece.add(crooked(piece, (back.x, 0, -2.2), (back.x + piece.jitter(0.14), back.y + 0.3, -2.36), 0.05, 0.07, 6), OAK[1], surface="wood", smooth=True)
+            add_lashing(piece, (back.x + 0.02, back.y + 0.06, -2.35), 0.065, 2)
 
 
 def add_whale(piece, at):
@@ -385,6 +545,8 @@ def build_workshop():
     add_tarp(piece)
     add_tool_board(piece, -0.95, 1.5, -1.75)
     add_workbench(piece, -0.75, 0.45)
+    add_scrap(piece)
+    add_hangings(piece)
     add_whale(piece, (2.05, 1.9, -0.6))
     add_anvil(piece, 1.25, 0.95)
     add_welding(piece, -2.95, 0.75)
@@ -395,6 +557,8 @@ def build_workshop():
         piece.add(block(0.04, 0.05, 0.3), IRON_GREY, at=(2.82 + i * 0.12, 0.28 + i * 0.008, 1.08 + i * 0.03), turn=(1.3 + i * 0.4, 0, 0))
     piece.mark("light", (0, 2.6, 0))
     piece.mark("person", (-0.75, 0, -0.5))
+    add_gull(piece, (2.5, BEAM + 0.14, -0.75), 2.2)
+    settle(piece, (0.018, -0.008), (0.012, 0))
     drop_unseen(piece, (-1,))
     return piece
 

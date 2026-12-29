@@ -35,7 +35,7 @@ from slackwaterKit import (
     streak,
     value_noise,
 )
-from wornBuildings import GRIME, OAK, add_flat_boards, block, drop_unseen, pin, quad, start_building, warped
+from wornBuildings import GRIME, OAK, add_flat_boards, block, drop_unseen, get_strength, pin, quad, start_building, warped
 from wornFerry import (
     add_beam_with_mugs,
     add_boards_on_deck,
@@ -247,7 +247,7 @@ def paint_ferry(piece, part, at, normal, color, middle):
 
 
 def weather_ferry(piece, part, at, _normal):
-    return piece.infos[part].get("strength", 0.85), 0.5 * ramp(0.35, 0.0, at.y)
+    return get_strength(piece, part, 0.85), 0.5 * ramp(0.35, 0.0, at.y)
 
 
 def add_hull(piece, outline, bottom, top, runs=()):
@@ -646,10 +646,10 @@ def build_innsmouth():
     add_net(piece, add, (4.2, 2.3), (5.05, 2.3), top + 0.55, 1.0)
     rng = piece.random
     white = ((0.86, 0.83, 0.75), (0.80, 0.78, 0.71), (0.84, 0.79, 0.69))
-    add_plates(add, rng, -4.08, -2.34, 2.04, 2.66, (0, 0, 2.4), 3, colors=white)
+    add_plates(add, rng, -4.08, -2.38, 2.04, 2.66, (0, 0, 2.4), 3, colors=white)
     add_plates(add, rng, 3.64, 5.06, 2.0, 2.66, (0, 0, 2.4), 3, colors=white[::-1])
     add_plates(add, rng, 3.64, 4.4, 0.95, 1.28, (0, 0, 2.4), 1, colors=(TEAL_PLATE,))
-    add_old_name(add, -3.93, 2.16, 2.494, 0.31)
+    add_old_name(add, -3.93, 2.16, 2.51, 0.31)
     add_lid(add, -3.8, 1.6, 2.45, 0.32, 1.15)
     add_lid(add, 4.05, 1.6, 2.45, 0.28, 0.9)
     add_tyre(add, -4.5, 0.36, 2.28, -math.atan2(0.5, 0.85))

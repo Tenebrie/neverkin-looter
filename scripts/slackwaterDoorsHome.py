@@ -58,8 +58,8 @@ def paint(piece, part, at, normal, color, _middle):
         return add_foot(mix(age_paint(color, at, 2.3, 0.22, x), bare, worn), at, 0.5, 0.45)
     if info.get("roof"):
         # Bleached where it lies open, and dark at the lower end, where water runs off.
-        color = tuple(min(1, c * (1.08 + 0.1 * value_noise(at, 1.2, 4))) for c in color)
-        return mix(color, GRIME, 0.25 * ramp(0.75, 1.5, at.z + 0.3 * value_noise(at, 1.8, 2)))
+        color = tuple(min(1, c * (1.24 + 0.1 * value_noise(at, 1.2, 4))) for c in color)
+        return mix(color, GRIME, 0.15 * ramp(0.75, 1.5, at.z + 0.3 * value_noise(at, 1.8, 2)))
     return color
 
 
@@ -263,7 +263,7 @@ def add_rafters(piece):
     # Boards across them, which have sunk between the walls.
     deck = warped(2 * HALF + 0.2, 0.05, 2.5, piece.random, 0.0, 0.05, 0.02, 4, 4)
     z = (FRONT + BACK) / 2
-    piece.add(deck, (0.52, 0.37, 0.38), at=(0, roof_height(z) + 0.0, z), turn=(0, SLOPE, 0), info={"roof": True}, surface="wood")
+    piece.add(deck, (0.52, 0.37, 0.38), at=(0, roof_height(z) + 0.03, z), turn=(0, SLOPE, 0), info={"roof": True}, surface="wood")
 
 
 def add_roof_door(piece, x, z, wide, long, color, lift, turn, panels=2, letters=False, thick=0.05):
@@ -296,11 +296,11 @@ def add_doors_on_roof(piece):
     """Lapped, the upper ones over the heads of the lower ones, which end wherever they end."""
     s = SLOPE
     add_roof_door(piece, 0.22, 0.42, 0.66, 1.9, ROSES[3], 0.075, (0.035, s - 0.02, 0.015))
-    add_roof_door(piece, 0.93, 0.34, 0.68, 1.95, ROSES[2], 0.1, (-0.05, s - 0.03, -0.03), 1, True)
+    add_roof_door(piece, 0.93, 0.34, 0.68, 1.95, ROSES[2], 0.115, (-0.05, s - 0.03, -0.03), 1, True)
     # The last one has slid over the edge, and stands on two poles now.
     add_roof_door(piece, 1.62, 0.66, 0.7, 2.05, ROSES[1], 0.095, (0.075, s - 0.045, -0.02))
     # Above them, one across, one short one off a cupboard, and a sheet of steel under both.
-    piece.add(warped(1.9, 0.02, 0.7, piece.random, 0.05, 0.0, 0.03, 4, 2), (0.60, 0.60, 0.62), at=(0.95, roof_height(-0.72) + 0.09, -0.72), turn=(0.03, s, 0), info={"roof": True}, surface="metal")
+    piece.add(warped(1.9, 0.02, 0.7, piece.random, 0.05, 0.0, 0.03, 4, 2), (0.60, 0.60, 0.62), at=(0.95, roof_height(-0.72) + 0.112, -0.72), turn=(0.03, s, 0), info={"roof": True}, surface="metal")
     add_roof_door(piece, 0.62, -0.82, 0.62, 1.62, ROSES[0], 0.15, (math.pi / 2 - 0.05, 0.02, s + 0.03))
     add_roof_door(piece, 1.62, -0.72, 0.58, 1.0, TEAL, 0.17, (-0.09, s - 0.07, 0.02), 1)
     # A patch across the joint that did leak, held down by bricks and a tyre when it blows.
@@ -349,7 +349,7 @@ def add_glasshouse(piece):
             for j in range(rows):
                 w, d = (wide - 0.1) / columns, (long - 0.1) / rows
                 at = ((i - (columns - 1) / 2) * w, 0.0, centre + (j - (rows - 1) / 2) * d)
-                nest.add(block(w - 0.02, 0.018, d - 0.02), 0xFF9C42, at=at, glow=piece.random.uniform(0.38, 0.62))
+                nest.add(block(w - 0.02, 0.018, d - 0.02), 0xFFAC62, at=at, glow=piece.random.uniform(0.5, 0.74))
         for side in (-1, 1):
             nest.add(box(0.085, 0.085, long, chamfer=0.01), color, at=(side * (wide / 2 - 0.03), 0.02, centre), vary=0.05, **wood)
             nest.add(block(wide - 0.02, 0.07, 0.085), color, at=(0, 0.02, centre + side * (long / 2 - 0.035)), vary=0.05, **wood)

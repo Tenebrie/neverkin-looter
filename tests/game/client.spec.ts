@@ -32,7 +32,8 @@ for (const renderer of ['three', 'flat']) {
         await expect.poll(async () => (await readPlayer(page)).position.x).toBeGreaterThan(2);
         await page.keyboard.down('KeyW');
         await expect.poll(async () => (await readPlayer(page)).position.y).toBeLessThan(-2);
-        expect((await readPlayer(page)).facing).toBeCloseTo(0, 1);
+        // The camera follows softly, so what is under the cursor lags behind a little as well.
+        expect(Math.abs((await readPlayer(page)).facing)).toBeLessThan(0.15);
         await page.screenshot({ path: testInfo.outputPath('moving.png') });
 
         await page.keyboard.up('KeyD');

@@ -113,6 +113,29 @@ The user, 2026-12-28: monsters turn after their target while they attack, so tha
 **One breaks it:** the storm of someone Stormbound, when two of its bolts land on the same spot. That is about 3 in 100 of its storms for someone right beside it, and takes 101% from a rare one on
 Normal, 126% from a magic one on Hard and 142% from a rare one on Hard, with the static that follows. One bolt takes 67% at most. Up to the user.
 
+### Up to level 20
+
+Measured by `npm run numbers` on 2026-12-29, for discussing levels 11 to 20. It plays with bases that begin at 12, 16 and 21, which don't exist in the game yet, and with affixes that grow
+as they do now. Damage against one enemy, as a multiple of the curve, and how many seconds a typical player lasts against one mob of their level:
+
+| Build             | Damage at 10 | 15  | 20  | 21  | Lasts at 10 | 15   | 20    | 21    |
+| ----------------- | ------------ | --- | --- | --- | ----------- | ---- | ----- | ----- |
+| Warden, attack    | 2.6          | 2.3 | 2.2 | 2.8 | 72 s        | 95 s | 118 s | 240 s |
+| Warden, spell     | 1.5          | 1.5 | 1.4 | 1.8 | 60 s        | 76 s | 72 s  | 119 s |
+| Dancer, attack    | 2.8          | 2.7 | 3.0 | 3.9 | 43 s        | 57 s | 53 s  | 80 s  |
+| Dancer, spell     | 1.8          | 1.6 | 1.6 | 2.2 | 42 s        | 49 s | 43 s  | 57 s  |
+| Hexdealer, attack | 2.5          | 2.5 | 2.4 | 3.2 | 44 s        | 52 s | 65 s  | 124 s |
+| Hexdealer, spell  | 1.4          | 1.4 | 1.2 | 1.8 | 42 s        | 40 s | 43 s  | 64 s  |
+
+- **Damage doesn't run away.** All of it stays in the band, and by about as much as at level 10.
+- **Defences do, for the lucky.** The seconds are worked out rather than fought: one ordinary mob that hits once a second, without healing. From level 12 on, where the third bases begin, evasion and barrier together can cancel such
+  small hits, and whoever has enough of both is never worn down. At 16 that is so for the luckier Wardens, and at 21 for the typical one who mixes both powers, who is missing in the table for
+  that reason. At level 10 the luckiest lasts 232 s. Whether that also holds against packs, and warned attacks, isn't measured.
+- **Spell power is behind** at every level: 50% to 65% of what attack damage deals to one enemy. Against five it is closer, at 50% to 80%.
+- **Level 21 is a leap** of about 30% in damage, or 40% for spells, and up to twice as long alive, as its base comes on top of nearly the best affixes.
+- **The changes to attacks since Guardian's Fury** (0cef7dae, 2026-12-28) hardly show in this measurement. Only the Ballast Gun moved: for a Warden it went from 42% behind the usual weapon to 12%
+  against one enemy, and from 63% to 72% behind against five. Only a deck of cards is weaker there.
+
 ### How dangerous rifts are
 
 `npm run danger` has simulated players clear whole rifts, who see a warning in time nine times out of ten. Per player and rift, all classes alone and in pairs, 24

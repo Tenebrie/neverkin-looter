@@ -134,6 +134,16 @@ it('closes the mark in from when the lock begins, and shrinks it away where it e
     expect(mark.update(locked, color, 5)?.age).toBe(0);
 });
 
+it('has a mark that is never younger than new, also if time is set back', () => {
+    const mark = createLockOnMark(content);
+    const locked = { id: 5, kind: 'big', buffs: {}, position: { x: 3, y: 4 } };
+    mark.update(locked, 0, 10);
+    expect(mark.update(locked, 0, 4)?.age).toBe(0);
+    expect(mark.update(locked, 0, 4.5)?.age).toBe(0.5);
+    expect(mark.update(undefined, 0, 4.5)?.fade).toBe(0);
+    expect(mark.update(undefined, 0, 2)?.fade).toBe(0);
+});
+
 it('turns the aim back to the pointer over a moment when the lock ends, around the player', () => {
     const ease = createAimEase();
     const center = { x: 0, y: 0 };

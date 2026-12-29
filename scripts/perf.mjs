@@ -1,10 +1,13 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
 // Options: --only sapflow (or standing, swarm, rift, or any other skill)
+//          --place wetfield for the rift that is entered, instead of the one that comes up by itself
 //          --only town for the game as it starts: the middle of town, without any monsters
 //          --class hexdealer for another class than Warden
+//          --weapon lightningStaff,kindlingPouch for what is in the hands, or only one. Without it they are bare
 //          --anyway to measure while someone is playing, which it refuses otherwise, as both would
 //          slow down
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
+//          --tune picture.look=9 for a value of the terminal's `tune`, or several with commas between
 //          --query wet, added to the game's address
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -39,6 +42,9 @@ const { values } = parseArgs({
         only: { type: 'string' },
         // One that people play. `player` is only for tests.
         class: { type: 'string', default: 'warden' },
+        weapon: { type: 'string' },
+        tune: { type: 'string', default: '' },
+        place: { type: 'string' },
         anyway: { type: 'boolean', default: false },
         query: { type: 'string', default: '' },
     },
@@ -54,6 +60,19 @@ if (!values.anyway && isSomeonePlaying()) {
     process.exit(2);
 }
 
+const held = values.weapon?.split(',') ?? [];
+for (const kind of held) if (!content.items[kind]) throw new Error(`There is no item ${kind}`);
+
+const tuned = JSON.stringify(
+    Object.fromEntries(
+        values.tune
+            .split(',')
+            .filter(Boolean)
+            .map((one) => one.split('='))
+            .map(([name, value]) => [name, Number(value)]),
+    ),
+);
+
 const budget = 1000 / (Number(values.hz) * 0.8);
 
 const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8 };
@@ -61,7 +80,9 @@ const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8
 const levels = { ...content.levels, start: getHighestLevel(content.levels) };
 const isTown = values.only === 'town';
 const played = isTown ? content : { ...content, spawner, levels };
-const game = createGame(played, values.class, () => 1);
+// With a terminal, which `--place` needs.
+const access = {};
+const game = createGame(played, values.class, () => 1, undefined, undefined, undefined, access);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -107,13 +128,14 @@ try {
         deviceScaleFactor: Number(values.ratio),
     });
     await page.addInitScript(
-        ({ url, webgpu, kind }) => {
+        ({ url, webgpu, kind, tuned }) => {
             window.gameConfig = { server: url };
             // Otherwise the game starts by asking.
             localStorage.setItem('entailorment-class', kind);
+            localStorage.setItem('entailorment-tuning', tuned);
             if (!webgpu) Object.defineProperty(navigator, 'gpu', { value: undefined });
         },
-        { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu, kind: values.class },
+        { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu, kind: values.class, tuned },
     );
     await page.goto(`http://localhost:${PORT}/${values.query ? `?${values.query}` : ''}`);
     await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });
@@ -121,6 +143,13 @@ try {
     // The town settles, such as shaders and pictures that are still on their way.
     if (isTown) await page.waitForTimeout(3000);
     else while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);
+
+    if (held.length > 0) {
+        const player = game.world.actors.find(({ kind }) => kind === values.class);
+        const [mainHand, offHand] = held.map((kind) => ({ id: game.world.nextId++, kind }));
+        const worn = { ...player.inventory.worn, mainHand, ...(offHand && { offHand }) };
+        player.inventory = { ...player.inventory, worn };
+    }
 
     const measure = () =>
         page.evaluate(
@@ -146,7 +175,9 @@ try {
     );
     const scenes = SLOTS.flatMap(({ slot, code }) => {
         const name = getSkillIn(content, { kind: values.class }, slot);
-        return name === undefined || slot === 'dodge' ? [] : [{ name, code }];
+        if (name === undefined || slot === 'dodge') return [];
+        // Its name with bare hands says nothing about what is used now.
+        return [{ name: held.length > 0 ? name.replace(/BareHands$/, '') : name, code }];
     });
     const hold = (code, down) => {
         const buttons = { Mouse0: 'left', Mouse2: 'right' };
@@ -168,6 +199,11 @@ try {
         const player = game.world.actors.find(({ kind }) => kind === values.class);
         const stone = content.room.entities.find(({ kind }) => kind === 'riftstone');
         player.position = { x: stone.position.x, y: stone.position.y + 2 };
+        if (values.place) {
+            const line = `rift --in ${values.place}`;
+            const answer = await page.evaluate((text) => window.game.run(text), line);
+            if (!game.world.rift) throw new Error(`No rift in ${values.place}: ${answer}`);
+        }
         while (!game.world.rift) {
             await page.keyboard.press(INTERACT.code);
             await page.waitForTimeout(100);

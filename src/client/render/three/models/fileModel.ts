@@ -24,6 +24,8 @@ export const file: BuildModel<FileModel> = (
     const shape = tintsGlow ? tintGlow(found.shape, color) : found.shape;
     const built: BuiltModel = { parts: [{ shape, color, painted: true }] };
     if (found.glass) built.glass = [{ shape: found.glass, color, painted: true }];
+    if (found.covered)
+        built.covered = [{ shape: found.covered, color, painted: true, covered: true }];
     const light = found.marks.get('light');
     if (light) built.lightAt = light;
     const flame = found.marks.get('flame');

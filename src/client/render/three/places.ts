@@ -23,6 +23,7 @@ import type { Paving } from './pavingJoints.ts';
 import { createMist } from './mist.ts';
 import { createSea } from './sea.ts';
 import { createSight } from './sight.ts';
+import type { SurfacePictures } from './surfacePictures.ts';
 import type { FragileProp } from './fragileProps.ts';
 import { createFragileProp } from './fragileProps.ts';
 import { buildStillModel } from './stillModels.ts';
@@ -137,6 +138,7 @@ export function createPlaces(
     scene: THREE.Scene,
     { room, props = {}, entities: entityDefs = {}, tilesets = {} }: Content,
     files: ModelFiles,
+    surfaces: SurfacePictures,
     look: PartsLook = {},
     /** Told about what was built for an entity before that changes or is thrown away. */
     onChange: (object: THREE.Object3D) => void = () => {},
@@ -148,7 +150,11 @@ export function createPlaces(
         depth: room.height + LIT_SEA * 2,
     });
     const light = createLightMap(townLight);
-    const { material, setTime } = createPartsMaterial(light, look);
+    const { material: plainMaterial, setTime } = createPartsMaterial(light, look);
+    const { material: coveredMaterial, setTime: setCoveredTime } = createPartsMaterial(light, {
+        ...look,
+        surfaces,
+    });
     const glassMaterial = createGlassMaterial(light);
     const wind = createWind(scene);
     const windows = createWindowLights(scene, light);
@@ -184,6 +190,7 @@ export function createPlaces(
             string,
             { part: Part; place: THREE.Matrix4; isMirrored: boolean }[]
         >();
+        const covered: typeof chunks = new Map();
         const panes = new Map<string, { part: Part; place: THREE.Matrix4 }[]>();
         const pieces: Piece[] = [];
         const moving: Group['moving'] = [];
@@ -200,6 +207,8 @@ export function createPlaces(
             chunks.set(key, chunk);
             const isMirrored = isAtShore(position);
             for (const part of built.parts ?? []) chunk.push({ part, place, isMirrored });
+            for (const part of built.covered ?? [])
+                covered.set(key, [...(covered.get(key) ?? []), { part, place, isMirrored }]);
             for (const part of built.glass ?? [])
                 panes.set(key, [...(panes.get(key) ?? []), { part, place }]);
             if (built.moving) {
@@ -224,7 +233,10 @@ export function createPlaces(
                 lights.push({ ...model.light, ...grown, x, height, z, turn: facing });
             }
         }
-        for (const parts of chunks.values()) {
+        for (const [parts, material] of [
+            ...[...chunks.values()].map((parts) => [parts, plainMaterial] as const),
+            ...[...covered.values()].map((parts) => [parts, coveredMaterial] as const),
+        ]) {
             if (parts.length === 0) continue;
             const mesh = new THREE.Mesh(mergeParts(parts), material);
             mesh.castShadow = true;
@@ -259,7 +271,9 @@ export function createPlaces(
         const known = outlines.get(name);
         if (known) return known;
         const file = files.get(name);
-        const outline = file ? findOutline(file.shape) : [];
+        const outline = file
+            ? findOutline(file.shape, ...(file.covered ? [file.covered] : []))
+            : [];
         outlines.set(name, outline);
         return outline;
     };
@@ -382,8 +396,8 @@ export function createPlaces(
         const one = createFragileProp(
             shape,
             position,
-            material,
-            isMirrored ? (image) => createMirrored(image, material) : undefined,
+            plainMaterial,
+            isMirrored ? (image) => createMirrored(image, plainMaterial) : undefined,
         );
         fragile.set(index, one);
         scene.add(one.object);
@@ -595,6 +609,7 @@ export function createPlaces(
                     if (object.visible) move?.(clock, stare ?? focus, stare ? [] : dropped);
             }
             setTime(clock);
+            setCoveredTime(clock);
             for (const builder of builders.values()) builder.setTime(clock);
             sea.setTime(clock);
             windows.setTime(clock);

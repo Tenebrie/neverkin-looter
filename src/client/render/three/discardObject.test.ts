@@ -230,6 +230,7 @@ it('forgets a rift, all that stood in it and every entity, once they are gone', 
             tilesets: { cave: TILESET },
         } as unknown as Parameters<typeof createPlaces>[1],
         new Map(),
+        { look: new THREE.DataArrayTexture(), lean: new THREE.DataArrayTexture() },
     );
     const camera = new THREE.PerspectiveCamera();
     const show = (rift: View['rift'], entities: EntityView[], toppled: View['toppled'] = []) => {

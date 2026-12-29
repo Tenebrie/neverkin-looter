@@ -39,3 +39,10 @@ it('moves what reaches into a wall out of it, in any corner and turn, and not fa
         }
     }
 });
+
+it('goes around all shapes of a model', () => {
+    const [body, awning] = [new THREE.BoxGeometry(1, 1, 1), new THREE.BoxGeometry(1, 1, 1)];
+    awning.translate(3, 0, 0);
+    const across = findOutline(body, awning).map(({ x }) => x);
+    expect([Math.min(...across), Math.max(...across)]).toEqual([-0.5, 3.5]);
+});

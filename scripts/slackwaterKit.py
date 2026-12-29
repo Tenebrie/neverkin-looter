@@ -11,6 +11,9 @@ Bits that shine have a `_glow` attribute, read by src/client/render/three/modelF
 sway in the wind have `_sway` (how far, in radians), `_pace` (how fast), `_ripple` (0 if stiff) and `_pivot` (what they hang
 from, in the game's axes). `_wet` says how wet each face corner gets in the rain: 1 in puddles.
 `_glass` is 1 for panes that one sees through.
+A part can be made of a shared surface, by its name, such as `surface="wood"`: worn wood, aged metal or canvas, see
+src/client/render/three/surfaces.ts. Its colour is still the part's own, and the surface adds what is too small to model.
+`_strength` says how much of that shows, from 0 to 1, and `_damp` how damp it is.
 Empties mark where a piece's light shines from (`light`) and where flames burn (`flame`).
 """
 
@@ -29,6 +32,8 @@ TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 CHAMFER = 0.02
 # Edges sharper than this get the chamfer. Above 60 degrees, so a six-sided post stays as it is.
 SHARP = math.radians(61)
+# Edges of smooth parts that are gentler than this are rounded off.
+ROUNDED = math.radians(50)
 SEA = -0.6
 # How far occlusion reaches, and how dark it gets at most.
 REACH = 0.6
@@ -175,6 +180,22 @@ def cut(bm, axis, positions, pick):
     return bm
 
 
+def cover(shape, rng):
+    """Lays a surface over a shape, in metres: its grain runs along the longest side, and starts anywhere, so that no two
+    parts look the same. Before the shape is turned, or the grain won't follow it."""
+    layer = shape.loops.layers.uv.active or shape.loops.layers.uv.new("uv")
+    shape.normal_update()
+    size = [max(v.co[i] for v in shape.verts) - min(v.co[i] for v in shape.verts) for i in range(3)]
+    order = sorted(range(3), key=lambda i: -size[i])
+    start = (rng.uniform(0, 8), rng.uniform(0, 8))
+    for face in shape.faces:
+        out = max(range(3), key=lambda i: abs(face.normal[i]))
+        along, across = (i for i in order if i != out)
+        for loop in face.loops:
+            loop[layer].uv = (start[0] + loop.vert.co[along], start[1] + loop.vert.co[across])
+    return shape
+
+
 def facing_up(face):
     return face.normal.y > 0.9
 
@@ -243,6 +264,13 @@ class Piece:
         self.paint = None
         # wet(piece, part, at, normal) -> 0 to 1, for each face corner, in the game's axes.
         self.wet = None
+        # Per part: the shared surface it is made of, or None.
+        self.surfaces = []
+        self.uv = self.bm.loops.layers.uv.new("uv")
+        # Where surfaces start, apart from `random`, so that covering a part changes nothing else.
+        self.starts = random.Random(f"{name} surfaces")
+        # weathering(piece, part, at, normal) -> how strongly the surface shows and how damp it is, both from 0 to 1.
+        self.weathering = lambda *_: (1.0, 0.0)
         # How dark occlusion gets at most.
         self.occlusion = OCCLUSION
         # Tops whose colours flow from face to face, without steps from occlusion.
@@ -253,10 +281,19 @@ class Piece:
     def jitter(self, amount):
         return (self.random.random() * 2 - 1) * amount
 
-    def add(self, shape, color, at=(0, 0, 0), turn=(0, 0, 0), glow=0.0, vary=0.06, sway=None, info=None):
+    def add(self, shape, color, at=(0, 0, 0), turn=(0, 0, 0), glow=0.0, vary=0.06, sway=None, info=None, surface=None, smooth=False):
         """Puts a shape in place, with its colour a little off, so that no two parts match.
 
-        `sway` is a Sway, for parts that move in the wind. `info` is for the piece's paint()."""
+        `sway` is a Sway, for parts that move in the wind. `info` is for the piece's paint(). `surface` is the name of
+        what it is made of, and `smooth` rounds off its gentle edges, both see above."""
+        if glow and surface:
+            raise ValueError("What shines has no surface")
+        if smooth and not surface:
+            raise ValueError("Only what has a surface keeps its smooth edges")
+        self.surfaces.append(surface)
+        if surface and not shape.loops.layers.uv.active:
+            cover(shape, self.starts)
+        laid = shape.loops.layers.uv.active
         hue, light, saturation = colorsys.rgb_to_hls(*rgb(color))
         if glow == 0:
             light = min(1, light * (1 + self.jitter(vary)))
@@ -276,6 +313,10 @@ class Piece:
         for face in shape.faces:
             new = self.bm.faces.new([made[vertex] for vertex in face.verts])
             new[self.layer] = len(self.colors) - 1
+            new.smooth = smooth
+            if surface:
+                for loop, old in zip(new.loops, face.loops):
+                    loop[self.uv].uv = old[laid].uv
         shape.free()
 
     def mark(self, name, at):
@@ -286,7 +327,11 @@ def occlude(piece):
     """How much light reaches each face corner, from 0 to 1, in the order of faces and their corners."""
     bm = piece.bm
     bm.normal_update()
-    tree = BVHTree.FromBMesh(bm)
+    # What lies flat on something, such as a patch on cloth, would darken whole faces of it around its edge.
+    lying = {part for part, info in enumerate(piece.infos) if info.get("lies")}
+    bm.verts.index_update()
+    solid = [[vert.index for vert in face.verts] for face in bm.faces if face[piece.layer] not in lying]
+    tree = BVHTree.FromPolygons([vert.co for vert in bm.verts], solid) if lying else BVHTree.FromBMesh(bm)
     count = 20
     golden = math.pi * (3 - math.sqrt(5))
     # Cosine-weighted directions around +z, the same for every corner.
@@ -324,6 +369,11 @@ def occlude(piece):
 def export(piece, folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shades = occlude(piece)
+    covered = [name for name in dict.fromkeys(piece.surfaces) if name]
+    for edge in piece.bm.edges:
+        edge.smooth = len(edge.link_faces) == 2 and edge.calc_face_angle(0) < ROUNDED
+    if not covered:
+        piece.bm.loops.layers.uv.remove(piece.uv)
     mesh = bpy.data.meshes.new(piece.name)
     piece.bm.to_mesh(mesh)
     paint = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
@@ -343,6 +393,9 @@ def export(piece, folder):
     if any(info.get("glass") for info in piece.infos):
         panes = mesh.attributes.new(name="_glass", type="FLOAT", domain="POINT")
     parts = [face[piece.layer] for face in piece.bm.faces]
+    if covered:
+        strength = mesh.attributes.new(name="_strength", type="FLOAT", domain="CORNER")
+        damp = mesh.attributes.new(name="_damp", type="FLOAT", domain="CORNER")
     corner = 0
     for polygon, part in zip(mesh.polygons, parts):
         lit = piece.glows[part] > 0
@@ -372,18 +425,26 @@ def export(piece, folder):
                 panes.data[vertex].value = 1 if piece.infos[part].get("glass") else 0
             if wet:
                 wet.data[loop].value = piece.wet(piece, part, at, normal)
+            if piece.surfaces[part]:
+                strength.data[loop].value, damp.data[loop].value = piece.weathering(piece, part, at, normal)
             moves = piece.sways[part]
             if moves:
                 sway.data[vertex].value = moves.amount
                 pace.data[vertex].value = moves.pace
                 ripple.data[vertex].value = 0 if moves.stiff else 1
                 pivot.data[vertex].vector = moves.pivot_for(at)
-        polygon.use_smooth = False
+        if piece.surfaces[part]:
+            polygon.material_index = 1 + covered.index(piece.surfaces[part])
     mesh.color_attributes.active_color = paint
     # As createPartsMaterial in src/client/render/three/modelParts.ts.
     material = bpy.data.materials.new("painted")
     material.use_backface_culling = True
     mesh.materials.append(material)
+    # The game knows surfaces by the names of their materials.
+    for name in covered:
+        surface = bpy.data.materials.new(name)
+        surface.use_backface_culling = True
+        mesh.materials.append(surface)
     obj = bpy.data.objects.new(piece.name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     for name, at in piece.markers.items():
@@ -393,7 +454,7 @@ def export(piece, folder):
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(folder, f"{piece.name}.glb"),
         export_format="GLB",
-        export_texcoords=False,
+        export_texcoords=bool(covered),
         export_normals=True,
         export_materials="EXPORT",
         export_vertex_color="ACTIVE",

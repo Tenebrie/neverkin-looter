@@ -10,18 +10,20 @@ const WAYS = 16;
 /** Enough to get out of a corner, where it goes back and forth between two walls. */
 const STEPS = 24;
 
-/** The corners that a model reaches furthest with, seen from above, around its own middle. */
-export function findOutline(shape: THREE.BufferGeometry): Vec2[] {
-    const position = shape.getAttribute('position');
+/** The corners that a model of these shapes reaches furthest with, seen from above, around its own middle. */
+export function findOutline(...shapes: readonly THREE.BufferGeometry[]): Vec2[] {
     const furthest = Array.from({ length: WAYS }, (_, way) => {
         const angle = (way / WAYS) * Math.PI * 2;
         return { along: [Math.cos(angle), Math.sin(angle)] as const, far: -Infinity, x: 0, y: 0 };
     });
-    for (let i = 0; i < position.count; i++) {
-        const [x, y] = [position.getX(i), position.getZ(i)];
-        for (const best of furthest) {
-            const far = x * best.along[0] + y * best.along[1];
-            if (far > best.far) Object.assign(best, { far, x, y });
+    for (const shape of shapes) {
+        const position = shape.getAttribute('position');
+        for (let i = 0; i < position.count; i++) {
+            const [x, y] = [position.getX(i), position.getZ(i)];
+            for (const best of furthest) {
+                const far = x * best.along[0] + y * best.along[1];
+                if (far > best.far) Object.assign(best, { far, x, y });
+            }
         }
     }
     return furthest.map(({ x, y }) => ({ x, y }));

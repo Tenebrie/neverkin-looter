@@ -2,7 +2,10 @@ import * as THREE from 'three/webgpu';
 import {
     float,
     length,
+    luminance,
     max,
+    min,
+    mix,
     pass,
     screenUV,
     texture,
@@ -17,6 +20,7 @@ import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { tunable } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
+import { tint } from './instances.ts';
 
 const MAX_WAVES = 4;
 /** How many pixels of the screen are one of the bent air, in each direction. */
@@ -51,6 +55,12 @@ const bloomInOnePass = tunable('bloom.inOnePass', 1, {
     help: 'Whether the glow is worked out in one pass, if WebGPU is there, or with 0 in twelve. Both look the same',
 });
 
+const gradeStrength = tunable('grade.strength', 1, {
+    least: 0,
+    most: 2,
+    help: 'How much the colours are pulled together: calmer where they are pure and dark, and as they are where something shines',
+});
+
 /** Bends the picture outwards. Sizes are parts of the screen's height. */
 export interface Wave {
     /** On the screen, from 0 to 1, from the top left. */
@@ -58,6 +68,36 @@ export interface Wave {
     y: number;
     radius: number;
     strength: number;
+}
+
+/**
+ * Colours are calmed from this much saturation on, from 0 to 1, and only as far as they are darker than a lamp. Warm ones
+ * only by this part of it, as lamps against a cold night are what the light of the game is about.
+ */
+const CALMED = { from: 0.35, all: 1, share: 0.48, dark: 1, bright: 0.12, warm: 0.3 };
+/** What shade leans towards: the night over the sea, nearly grey. */
+const SHADE = 0x161a1e;
+
+/**
+ * One light over everything, as a painter glazes a picture. Paint that is as pure in the shade as in a lamp looks like
+ * plastic, so shade loses most of its colour, and what glows keeps it.
+ */
+function grade(color: THREE.Node<'vec3'>, strength: THREE.Node<'float'>): THREE.Node<'vec3'> {
+    const most = max(color.r, max(color.g, color.b)).toVar();
+    const least = min(color.r, min(color.g, color.b));
+    const pure = most.sub(least).div(max(most, 0.0001));
+    const isDark = ramp(CALMED.dark, CALMED.bright, most);
+    const isWarm = ramp(0, 0.35, color.r.sub(color.b).div(max(most, 0.0001)));
+    const calm = ramp(CALMED.from, CALMED.all, pure)
+        .mul(isDark)
+        .mul(mix(1, CALMED.warm, isWarm))
+        .mul(CALMED.share)
+        .mul(strength);
+    // Between how bright it is to the eye and its strongest part, or blue would turn black.
+    const grey = luminance(color).add(most.mul(0.4)).div(1.25);
+    const calmed = mix(color, vec3(grey), calm);
+    const shade = ramp(0.12, 0, most).mul(0.35).mul(strength);
+    return mix(calmed, tint(SHADE).mul(most.mul(9)), shade);
 }
 
 /** Draws the scene with glow, and shockwaves that bend the picture. */
@@ -71,6 +111,7 @@ export function createPost(
 
     const aspect = uniform(1);
     const fringe = uniform(0);
+    const graded = uniform(1);
     const values = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4());
     const waves = uniformArray<'vec4'>(values, 'vec4');
 
@@ -107,7 +148,7 @@ export function createPost(
     const settings = [bloomStrength.value, bloomRadius.value, bloomThreshold.value] as const;
     const createPipeline = (glow: BloomNode | ComputedGlow) => {
         const pipeline = new THREE.RenderPipeline(renderer);
-        pipeline.outputNode = vec4(bent.add(glow.rgb), float(1));
+        pipeline.outputNode = vec4(grade(bent.max(0), graded).add(glow.rgb), float(1));
         return { glow, pipeline };
     };
     /** With each way to work out the glow, once it is needed. */
@@ -139,6 +180,7 @@ export function createPost(
         render(shown: readonly Wave[], shake: number, air: THREE.Scene | undefined): void {
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
+            graded.value = gradeStrength.value;
             renderer.toneMappingExposure = exposure.value;
             const { glow, pipeline } = getPipeline();
             glow.strength.value = bloomStrength.value;

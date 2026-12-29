@@ -1,4 +1,5 @@
-import { getSkillSpeed } from './actorStats.ts';
+import { getMoveFactor, getSkillSpeed } from './actorStats.ts';
+import { isHeld } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -58,7 +59,10 @@ function findWay(
     };
 }
 
-/** Takes someone a tick further on the step of the attack that they are at, if it has one. */
+/**
+ * Takes someone a tick further on the step of the attack that they are at, if it has one. Whoever is held in place takes none.
+ * Whether they walked is known before, as a step is none, see `updatePace`.
+ */
 export function takeStrikeStep(
     content: Content,
     actor: Actor,
@@ -68,7 +72,7 @@ export function takeStrikeStep(
     const { action } = actor;
     if (!action) return;
     const { attack, steps, windup } = getSkillDef(content, action.skill);
-    if (!steps || !attack) return;
+    if (!steps || !attack || getMoveFactor(content, actor) === 0 || isHeld(content, actor)) return;
     const rules = { ...STRIKE_STEP, ...ground.handling?.step };
     const pace = getSkillSpeed(content, actor, action.skill);
     /** How much of a step that begins and ends then, in seconds of the attack, is done in this tick. */

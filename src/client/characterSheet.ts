@@ -45,7 +45,7 @@ import { formatStat, getStatName, getTypeName } from './statText.ts';
 const SAMPLE_HITS = [10, 40];
 
 /** In the order of a body's slots. */
-const HANDS = ['Main hand', 'Off-hand'];
+const HANDS = ['Main Hand', 'Off Hand'];
 
 const whole = (value: number) => `${Math.round(value)}`;
 const round = (value: number) => Number(value.toFixed(1));
@@ -113,7 +113,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             offence,
             'Ferocity',
             inPoints('ferocity'),
-            `critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
+            `Critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
         );
         line(offence, 'Haste', inPoints('haste'));
         line(offence, 'Tempo', inPoints('tempo'));

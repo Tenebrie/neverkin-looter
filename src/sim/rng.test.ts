@@ -40,3 +40,8 @@ it('hashes are spread evenly, and the same for the same numbers', () => {
     expect(hashToFloat(3, 7, 0)).toBe(values[3]);
     expect(hashToFloat(3, 7, 1)).not.toBe(values[3]);
 });
+
+it('tells fractions apart, such as another hash', () => {
+    const values = Array.from({ length: 100 }, (_, i) => hashToFloat(hashToFloat(i), 1));
+    expect(new Set(values).size).toBe(100);
+});

@@ -11,7 +11,7 @@ import type { Content, SkillValues } from './content.ts';
 import { getBuffDef, getSkillDef } from './content.ts';
 import { findNextBeat } from './beat.ts';
 import type { EventOf, SimEvent, Wedge } from './events.ts';
-import { hashToFloat } from './rng.ts';
+import { hashToFloat, hashToInt } from './rng.ts';
 import { getTargetState } from './affixes.ts';
 import { countHealing, countMendings } from './healing.ts';
 import { getCriticalChance, getCriticalDamage } from './statPoints.ts';
@@ -37,6 +37,7 @@ import {
 import type { Action, HandAttack } from './skills.ts';
 import {
     findAllies,
+    getCarries,
     getCooldown,
     getRecharge,
     isDodge,
@@ -961,7 +962,7 @@ export function createAbilities(
         const wide = getWide(now);
         const usual = getFanNow(content, before, skill, turn);
         const fan = usual?.bunch
-            ? { ...usual, bunch: { ...usual.bunch, luck: hashToFloat(shared.luck, -4) } }
+            ? { ...usual, bunch: { ...usual.bunch, luck: hashToInt(shared.luck, -4) } }
             : usual;
         // The weapon rolls once for each attack.
         const roll = hashToFloat(shared.luck, -2);
@@ -1034,7 +1035,7 @@ export function createAbilities(
         const runs = attacks.map((attack, hand) =>
             prepare(user, action, attack, cause, {
                 ...{ use, swing },
-                luck: hand === 0 ? luck : Math.floor(hashToFloat(luck, -3, hand) * 2 ** 31),
+                luck: hand === 0 ? luck : hashToInt(luck, -3, hand),
                 side: attacks.length === 1 ? 0 : hand === 0 ? 1 : -1,
             }),
         );
@@ -1095,7 +1096,7 @@ export function createAbilities(
                 const aim = { ...(at ?? user.position) };
                 const { tick } = world;
                 const cast = {
-                    luck: Math.floor(hashToFloat(tick, count) * 2 ** 31),
+                    luck: hashToInt(tick, count),
                     turn: tick,
                     buffs,
                     ticksLate: 0,
@@ -1115,14 +1116,14 @@ export function createAbilities(
         stopCarrying(user: Actor): void {
             for (const ability of listUnfinished()) {
                 if (ability.user.id !== user.id || !ability.used) continue;
-                if (!getSkillDef(content, ability.skill).carries) continue;
+                if (!getCarries(content, user, ability.skill)) continue;
                 ability.cancelled = true;
                 running.delete(ability);
                 emit({ type: 'cancel', source: user.id, ability: ability.id });
             }
             // Some are over as soon as they begin, such as a leap, and only their user is still on the way.
             const { action } = user;
-            if (action?.executed && getSkillDef(content, action.skill).carries) user.action = null;
+            if (action?.executed && getCarries(content, user, action.skill)) user.action = null;
             waiting = waiting.filter(({ ability }) => !ability.cancelled);
         },
 

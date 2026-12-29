@@ -25,7 +25,7 @@ const getSpentCard = ({ stacks }: Pick<SkillContext, 'stacks'>) =>
 export const fiftyTwoPickup = defineWeaponSkill('fiftyTwoPickup', 'tarotDeck', {
     name: '52 Pickup',
     description: ({ tower }) =>
-        `Hold to repeat. Each spends a card, which goes off at the first enemy hit.\nThe Tower explodes for ${tower} damage. [[Death]] leaves everyone hit Withered, and The Moon Slowed.\nIf the attack kills, the card falls to the ground. Walk over it to take it back.`,
+        `Hold to repeat. Each spends a card.\nThe Tower explodes at the first enemy hit for ${tower} damage. [[Death]] leaves everyone hit Withered, and The Moon Slowed.\nIf the attack kills, the card falls to the ground. Walk over it to take it back.`,
     // Four cards, thrown about.
     icon: 'M2 3 L8 1.5 L10.5 10.5 L4.5 12 Z M13 5 L20.5 3 L21.5 7 L14 9 Z M12 12 L17 10.5 L19.5 19 L14.5 20.5 Z M2.5 16 L9 14.5 L10.5 20.5 L4 22 Z',
     styles: {

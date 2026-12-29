@@ -82,7 +82,7 @@ it('removes the marks at once that have no such ending', () => {
 });
 
 it('covers a body as far as the strongest buff that leaves the same on it', () => {
-    const views = createActorViews(content, createRecentHits(), createRecoils(content));
+    const views = createActorViews(content, createRecentHits(content), createRecoils(content));
     const lookAt = (stacks: Record<string, number>) => {
         const rat = give(spawnRat(), stacks);
         return views.view(new Map([[rat.id, rat]]), 0)[0]?.coats;

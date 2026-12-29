@@ -90,7 +90,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             vfx: { cast: 'thrust', castFollows: true, pose: 'thrust' },
         },
         heavy: {
-            words: 'Dash through everyone in a line, or only thrust if you aim close by,',
+            words: 'Dash through everyone in a line, or thrust in place if you aim close by,',
             ...dash(5.5, 1.1),
             vfx: { cast: 'lunge', castFollows: true, pose: 'lunge', ghosts: true },
         },

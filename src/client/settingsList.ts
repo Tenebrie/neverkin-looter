@@ -1,6 +1,7 @@
 import { create } from './elements.ts';
 import type { FrameRate } from './frameRate.ts';
 import { FRAME_RATES } from './frameRate.ts';
+import type { HealthEdgeSetting } from './healthEdge.ts';
 import type { OwnVolume, VolumeControl } from './sound/pageMixer.ts';
 
 const VOLUME_NAMES: Readonly<Record<OwnVolume, string>> = {
@@ -13,6 +14,7 @@ export interface SettingsOptions {
     /** `playSample` lets the player hear how loud it is now. */
     getSound: () => VolumeControl & { playSample: () => void };
     frameRate: FrameRate;
+    healthEdge: HealthEdgeSetting;
 }
 
 /** A setting that goes from 0 to `most`. */
@@ -31,7 +33,7 @@ interface Slider {
 /** What players choose for this browser. Call `refresh` when it is shown, as the terminal can change it too. */
 export function createSettingsList(
     host: HTMLElement,
-    { getSound, frameRate }: SettingsOptions,
+    { getSound, frameRate, healthEdge }: SettingsOptions,
 ): { refresh(): void } {
     const settings = create('settings', host);
     /** Returns what shows its value again. */
@@ -85,9 +87,15 @@ export function createSettingsList(
             return rate === Infinity ? 'Unlimited' : `${rate}`;
         },
     });
+    const edge = addSlider({
+        ...{ name: 'Low health glow', most: 100, step: 5 },
+        read: () => healthEdge.strength,
+        write: (percent) => (healthEdge.strength = percent),
+        describe: (percent) => (percent === 0 ? 'Off' : `${percent}`),
+    });
     return {
         refresh() {
-            for (const refresh of [...volumes, frames]) refresh();
+            for (const refresh of [...volumes, frames, edge]) refresh();
         },
     };
 }

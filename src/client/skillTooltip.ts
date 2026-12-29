@@ -102,8 +102,11 @@ function getShownValues(
     const mix = getSkillMix(content, player, skill, turn);
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
-            if (name in scales)
-                return [name, Math.round(value * getIncrease(content, player, stats, mix))];
+            if (name in scales) {
+                const dealt = value * getIncrease(content, player, stats, mix);
+                // Less than 1 would read as nothing at all.
+                return [name, dealt < 1 ? Number(dealt.toFixed(1)) : Math.round(dealt)];
+            }
             if (name === 'radius') return [name, Number((value * getWidening(stats)).toFixed(1))];
             // Not an amount of damage, such as a duration.
             return [name, growth[name] ? Number(value.toFixed(1)) : value];

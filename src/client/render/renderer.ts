@@ -457,6 +457,8 @@ export interface EffectView {
     aim?: Aim;
     /** Whom it hit, by id, for what shows a hit. It is then where the attack met their body, and stays there. */
     struck?: number;
+    /** How much of a hit shows, below 1 for one that hardly hurt a player, see `weighHit`. All of it if missing. */
+    felt?: number;
     /** How many pellets it is the hit of. Without it, it is a whole hit. */
     pellets?: number;
     /** They do it with their left hand. */
@@ -587,6 +589,8 @@ export interface ActorView {
     size?: number;
     /** A colour that sets it apart from others of its kind. */
     tint?: number;
+    /** The colour of their health bar, where that isn't the one of their body or their `tint`. */
+    barColor?: number;
     /** A colour that it glows with for now, such as when it burns, and how strongly, up to 1. */
     glow?: { color: number; strength: number };
     /** What its buffs have left on its body, see `BuffVfx.coat`. */

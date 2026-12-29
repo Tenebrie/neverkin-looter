@@ -7,6 +7,8 @@ export interface Label {
     text: string;
     /** What they are saying, below their name. */
     says?: string | undefined;
+    /** Whether it is our player whom they talk to, in a menu that may be close to them. */
+    isTalking?: boolean;
     /** The window position of its bottom centre. */
     at: Vec2;
 }
@@ -17,7 +19,7 @@ export function createLabels(host: HTMLElement): { show(labels: readonly Label[]
     return {
         show(labels) {
             const unused = new Set(elements.keys());
-            for (const { id, text, says, at } of labels) {
+            for (const { id, text, says, isTalking = false, at } of labels) {
                 unused.delete(id);
                 let element = elements.get(id);
                 if (!element) {
@@ -26,10 +28,11 @@ export function createLabels(host: HTMLElement): { show(labels: readonly Label[]
                     host.append(element);
                     elements.set(id, element);
                 }
-                const state = JSON.stringify([text, says]);
+                const state = JSON.stringify([text, says, isTalking]);
                 if (element.dataset.state !== state) {
                     element.dataset.state = state;
                     element.textContent = text;
+                    element.toggleAttribute('data-talking', isTalking);
                     if (says !== undefined) create('says', element, says);
                 }
                 const transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;

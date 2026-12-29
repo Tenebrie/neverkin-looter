@@ -296,7 +296,7 @@ export function defineStatic(numbers: StaticNumbers) {
         description:
             `A static hit for 100% damage adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]], and others in proportion. Everyone’s hits add up. ` +
             `When full, [[Lightning]] strikes. The first strike only deals ${share(zap)}, and leaves them Shocked. ` +
-            `Bosses build it up ${describeRate(titledRate)}. It drains ${fresh} s after the last static hit, and dodging removes it.`,
+            `Rares and bosses build it up ${describeRate(titledRate)}. It drains ${fresh} s after the last static hit, and dodging removes it.`,
         theme: STATIC,
         // The glow stays faint, and the bar shows how full it is.
         vfx: { meter: true, glows: true, full: 400 },

@@ -267,6 +267,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 radius: baseRadius = 0,
                 size: scale = 1,
                 tint,
+                barColor,
                 meter,
                 resource,
                 barrier,
@@ -307,7 +308,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                     context.fillRect(position.x - 0.6, top, 1.2, 0.14);
                     context.fillStyle = css(color);
                     context.fillRect(position.x - 0.6, top, 1.2 * changing, 0.14);
-                    context.fillStyle = css(tint ?? model.color);
+                    context.fillStyle = css(tint ?? barColor ?? model.color);
                     context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
                 }
                 // What it spends and a buff that fills up, as thin lines just below.

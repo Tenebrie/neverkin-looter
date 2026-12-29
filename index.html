@@ -88,6 +88,25 @@
                 user-select: none;
                 white-space: nowrap;
             }
+            /* Low health, see `healthEdge.ts`. Soft and uneven, and clear where the player looks and fights. */
+            #health-edge {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-labels);
+                pointer-events: none;
+                background:
+                    radial-gradient(
+                        ellipse 74% 78% at 51% 47%,
+                        transparent 58%,
+                        rgb(150 8 22 / 22%) 78%,
+                        rgb(176 8 24 / 88%) 104%
+                    ),
+                    radial-gradient(
+                        ellipse 66% 82% at 47% 54%,
+                        transparent 66%,
+                        rgb(96 0 18 / 38%) 118%
+                    );
+            }
             #damage-numbers {
                 position: fixed;
                 z-index: var(--layer-labels);
@@ -126,6 +145,10 @@
                 pointer-events: none;
                 user-select: none;
                 white-space: nowrap;
+            }
+            /* Whoever one talks to is heard over the menu of their answers. */
+            .overhead[data-talking] {
+                z-index: var(--layer-panels);
             }
             .overhead .says {
                 width: max-content;
@@ -4315,7 +4338,7 @@
             /* A condition that doesn't hold now. */
             .item-tooltip .affix[data-holds='false'],
             .item-tooltip .effect[data-holds='false'] {
-                opacity: 0.45;
+                opacity: 0.65;
             }
             /* A unique that nobody has discovered yet: its frame in its colour, and its shape. */
             .item-tooltip[data-unidentified] {

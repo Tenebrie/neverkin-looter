@@ -45,10 +45,12 @@ export function controlActor(
     // Riders go nowhere by themselves, nor does whoever is carried. Sitting still, they are stationary.
     const isTaken = actor.ridesOn !== undefined || actor.carriedBy !== undefined;
     const input = wanted && isTaken ? { ...wanted, move: { x: 0, y: 0 } } : wanted;
-    act(actor, input, content, ground, onExecute);
+    const isOnFoot = act(actor, input, content, ground, onExecute);
     updateSpin(content, actor, facing);
     if (actor.inventory)
         updatePace(content, actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
+    // Last, as someone who only steps into their blows is stationary.
+    if (isOnFoot && isPlayer(content, actor)) takeStrikeStep(content, actor, input, ground);
 }
 
 /** What wears off in a second, in radians, so that only quick turning adds up. */
@@ -135,16 +137,17 @@ function getLonger(content: Content, actor: Actor, carries: DashDef): number {
 /** Less than this in a turn isn't moving, in world units. */
 const MOVED = 1e-4;
 
+/** Everything but the step into a blow. Returns whether they went by their own feet, rather than being taken along. */
 function act(
     actor: Actor,
     wanted: ActorInput | undefined,
     content: Content,
     ground: Ground,
     onExecute: OnExecute,
-): void {
+): boolean {
     updateBuffs(content, actor);
     const input = isStunned(content, actor) || isReeling(actor) ? undefined : wanted;
-    passReel(content, actor);
+    passReel(content, actor, ground.handling?.setBack);
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const def = getActorDef(content, actor);
     const { facing } = actor;
@@ -175,18 +178,18 @@ function act(
     if (before?.executed && actor.action !== before && isDodgeDash(content, before))
         slowToWalk(content, actor, def);
     // Their mount takes them along, see `followMount`.
-    if (actor.ridesOn !== undefined) return;
+    if (actor.ridesOn !== undefined) return false;
     // Whatever takes its user somewhere gets them out. Until then they go where they are carried.
     const carries = getCarriesNow(content, actor);
     if (carries) letGo(actor);
-    if (actor.carriedBy !== undefined) return;
+    if (actor.carriedBy !== undefined) return false;
     if (actor.action && actor.action !== before)
         planLeap(content, actor, actor.action, def, ground);
 
     if (actor.drag || carries) delete actor.runOut;
     if (actor.drag) {
         dragActor(actor, actor.drag, def, ground);
-        return;
+        return false;
     }
     const skill = actor.action && getSkillDef(content, actor.action.skill);
     if (actor.action && skill && carries?.by === 'return') {
@@ -212,7 +215,7 @@ function act(
         const { x, y } = actor.position;
         const flown = actor.velocity;
         flyActor(actor, { x: (aim.x - x) * part, y: (aim.y - y) * part });
-        if (after < 1) return;
+        if (after < 1) return false;
         // The last turn may be a short one, and they come down as fast as they flew.
         if (before > 0) actor.velocity = flown;
         actor.runOut = RUN_OUT_TICKS;
@@ -241,6 +244,7 @@ function act(
         if (actor.runOut !== undefined && !runOut(actor, input?.move)) delete actor.runOut;
         const braking = actor.runOut === undefined ? {} : { braking: getRunOutBraking(actor) };
         moveActor(actor, input?.move, def, ground, speed, { ...handling, ...braking });
-        if (isPlayer(content, actor)) takeStrikeStep(content, actor, input, ground);
+        return true;
     }
+    return false;
 }

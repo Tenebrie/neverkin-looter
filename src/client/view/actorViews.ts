@@ -44,6 +44,8 @@ const CARRIED_LIFT = 0.6;
 const MOVES: ReadonlySet<string> = new Set(ALL_MOVES);
 
 /** For actors that don't have their own. */
+/** Every enemy has a bar of this colour, as those of classes are for players. What sets one apart, such as a modifier, tints it. */
+const ENEMY_BAR = 0xe5493f;
 const PLAIN_MODEL: ActorModel = { name: 'capsule', color: 0xffffff, height: 1.8 };
 
 /**
@@ -79,7 +81,7 @@ export function createActorViews(
 
     const describeActor = (actor: Actor, actors: ActorsById, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
-        const { radius, model = PLAIN_MODEL, body } = getActorDef(content, actor);
+        const { radius, model = PLAIN_MODEL, body, team } = getActorDef(content, actor);
         const health = actor.health / getMaxHealth(content, actor);
         const hasBarrier = (actor.barrier ?? 0) > 0 || getSettledBarrier(content, actor) > 0;
         const barrier = (actor.barrier ?? 0) / getBarrierScale(content, actor);
@@ -121,6 +123,7 @@ export function createActorViews(
             ...(actor.ridesOn !== undefined && { ridesOn: actor.ridesOn }),
             ...(size !== 1 && { size }),
             ...(tint !== undefined && { tint }),
+            ...(team === 'monsters' && { barColor: ENEMY_BAR }),
             ...(glow && { glow }),
             ...(coats && { coats }),
             ...(still && { still }),

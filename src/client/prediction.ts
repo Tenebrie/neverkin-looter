@@ -72,7 +72,7 @@ export function createSkillPrediction(
             if (handling) world.handling = handling;
             else delete world.handling;
             world.actors = [player, ...others].map(copyOf);
-            for (const copy of world.actors) passReel(content, copy);
+            for (const copy of world.actors) passReel(content, copy, world.handling?.setBack);
             const present = new Set(world.actors.map(({ id }) => id));
             for (const [id, copy] of copies) {
                 if (present.has(id)) continue;

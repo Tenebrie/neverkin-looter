@@ -50,7 +50,8 @@ export const aerialSlam = defineWeaponSkill('aerialSlam', 'spear', {
     onHit(ctx, { targets, isFirst, isHeavy, isShot, facing }) {
         const { damage, sap, heavySap, beside, radius, push } = ctx.values;
         if (isFirst) gainSap(ctx, isHeavy ? heavySap : sap, [true]);
-        if (!isShot) return;
+        // One splash for each shot, also for one of many pellets that meet several.
+        if (!isShot || (!isHeavy && !isFirst)) return;
         for (const target of targets) {
             if (isHeavy) ctx.push(target, toVector(facing, push), SECONDS);
             // Whoever was aimed at has had theirs.

@@ -29,6 +29,7 @@ import { createEntityTalk } from './entityTalk.ts';
 import { tellNews } from './eventNews.ts';
 import { createFpsCounter } from './fpsCounter.ts';
 import { createFrameRate } from './frameRate.ts';
+import { createHealthEdge } from './healthEdge.ts';
 import { createFriendBars } from './friendBars.ts';
 import { exposeGame } from './gameWindow.ts';
 import { createHud } from './hud.ts';
@@ -233,6 +234,7 @@ const changesPanel = createChangesPanel(document.body, () => {
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, () => content);
 const frameRate = createFrameRate();
+const healthEdge = createHealthEdge(document.body, content);
 const menu = createMenu(document.body, {
     isNeededInHiddenTab: () => !panels.blocks('menuWhenHidden'),
     onToggle(open) {
@@ -250,6 +252,7 @@ const menu = createMenu(document.body, {
     onPlayHere: () => window.location.reload(),
     onSkills: () => openSkills(),
     frameRate,
+    healthEdge,
     getSound: () => ({
         getVolume: (part) => sound.getVolume(part),
         setVolume: (part, percent) => sound.setVolume(part, percent),
@@ -523,6 +526,7 @@ function drawWorld(
     const isFighting = played.fight.update(player, shown.actors, shown.events, shown.time);
     played.isInFight = isFighting;
     hitsPanel.update();
+    healthEdge.show(player, elapsed);
     tellNews(content, played, player, shown, { hud, inventory, levelBanner, collectionPanel });
     const drawStart = performance.now();
     const drawn = drawPicture(played, player, { shown, isFighting, time, seconds: gap });

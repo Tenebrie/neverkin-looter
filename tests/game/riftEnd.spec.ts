@@ -1,4 +1,5 @@
 import { content } from '../../src/content/gameContent.ts';
+import { getMaxHealth } from '../../src/sim/actorStats.ts';
 import { getActorDef } from '../../src/sim/content.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import { expect, openRift, test } from './fixtures.ts';
@@ -70,7 +71,8 @@ test('shows how a friend is doing, what dying means, and how a rift ends', async
     await page.waitForTimeout(700);
     await page.screenshot({ path: testInfo.outputPath('rain.png') });
     await expect(bar).not.toContainText('Fallen');
-    expect(friend.health).toBe(100);
+    // The boss may have brought them a level.
+    expect(friend.health).toBe(getMaxHealth(content, friend));
     await expect(page.locator('#victory')).toBeHidden();
     expect(errors).toEqual([]);
 });

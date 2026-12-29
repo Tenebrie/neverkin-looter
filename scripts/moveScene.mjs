@@ -19,6 +19,12 @@ export const VIEWS = {
     front: { steep: 12, around: Math.PI / 2 },
     game: { steep: GAME_ANGLE, around: -0.7 },
 };
+/** For an arm behind their back: from their left, from behind, and from the game's camera while they go away from it. */
+export const VIEWS_BEHIND = {
+    side: { steep: 4, around: Math.PI },
+    behind: { steep: 12, around: -Math.PI / 2 },
+    game: { steep: GAME_ANGLE, around: Math.PI + 0.7 },
+};
 const NO_GLOW = vec3(0);
 const createMaterial = (color) => {
     const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });

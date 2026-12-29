@@ -15,6 +15,8 @@ const ELBOW = new THREE.Vector3(-0.15, -0.62, 0.77).normalize();
 const HANGING = new THREE.Vector3(-0.15, -0.95, 0.28).normalize();
 /** And with the hand behind the back: straight out to the side, away from whatever is behind them. */
 const AKIMBO = new THREE.Vector3(0.3, -0.12, 0.95).normalize();
+/** How far out an elbow is at least, for what drags it, in metres: an arm that is nearly straight would spin around. */
+const LEAST_BEND = 0.12;
 const swing = new THREE.Quaternion();
 
 /**
@@ -41,6 +43,8 @@ export function aimElbow(out: THREE.Vector3, reach: THREE.Vector3, side: number)
  * Moves arms so that they end in a hand, or as far that way as they reach, where the hand is then put.
  * `length` is that of either part, and `least` and `most` how much of both together they stretch.
  *
+ * `dragged` is how far the elbow of one that hangs loosely is away from where it would be, in metres.
+ *
  * Both parts are turned by the plane that the elbow bends in. Only pointing them the right way would leave
  * open how far they are twisted, and they would flip around as they hang straight down.
  */
@@ -62,7 +66,11 @@ export function createArmMover({
         part.position.lerpVectors(from, to, 0.5);
         part.quaternion.setFromRotationMatrix(turn.makeBasis(ahead, along, hinge));
     };
-    return ({ shoulder, upper, lower }: Arm, hand: THREE.Vector3): void => {
+    return (
+        { shoulder, upper, lower }: Arm,
+        hand: THREE.Vector3,
+        dragged?: Readonly<THREE.Vector3>,
+    ): void => {
         reach.subVectors(hand, shoulder).clampLength(length * 2 * least, length * 2 * most);
         hand.addVectors(shoulder, reach);
         const half = reach.length() / 2;
@@ -70,6 +78,7 @@ export function createArmMover({
         reach.normalize();
         // Square to the way the arm reaches, or else its parts would stretch.
         aimElbow(pole, reach, Math.sign(shoulder.z));
+        if (dragged) pole.addScaledVector(dragged, 1 / Math.max(LEAST_BEND, out));
         pole.addScaledVector(reach, -pole.dot(reach)).normalize();
         hinge.crossVectors(reach, pole);
         elbow.lerpVectors(shoulder, hand, 0.5).addScaledVector(pole, out);

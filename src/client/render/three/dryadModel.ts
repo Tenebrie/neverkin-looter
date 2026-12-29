@@ -73,8 +73,8 @@ const KNEEL = { least: 0.8, deeper: 1.6, most: 0.5 };
 const BACK_UP = 0.6;
 /** Where her upper body joins the deer, as seen from the deer. */
 const WAIST = DEER_WAIST;
-/** How far above her waist a hand rests behind her back, over that of the deer, and up to which `pace` it does. */
-const BEHIND_BACK = { up: 0.2, pace: 0.45 };
+/** How far above her waist a hand rests behind her back, over that of the deer. */
+const BEHIND_BACK = 0.2;
 /** How much of a turn of her chest is in her waist. The rest is in the middle of her back. */
 const SPINE = { waist: 0.4 };
 /** Where her spine bends, above her waist. */
@@ -330,13 +330,13 @@ export const createDryadOf =
         /** How far she leans back from running and speeding up, which weapons make up for. */
         let swayed = 0;
         /** Where a hand lies behind her back, over what she wears. */
-        let handRest = findRest(BEHIND_BACK.up, [shapes.chest, shapes.waist], []);
+        let handRest = findRest(BEHIND_BACK, [shapes.chest, shapes.waist], []);
         // Weapons and moves are the same as for people, on longer arms.
         const hands = createWeaponHands(aboveWaist, {
             reach: { shoulder: 0.58, wide: 0.44, arm: LIMB * 2 },
             findBack(out) {
                 out.copy(handRest);
-                return pace < BEHIND_BACK.pace;
+                return true;
             },
             mostTurns: 1,
             legs: 4,
@@ -358,7 +358,7 @@ export const createDryadOf =
         const holdWeapons = () => {
             for (const [index, arm] of arms.entries()) {
                 hand.copy(index === 0 ? hands.right : hands.left);
-                moveArm(arm, hand);
+                moveArm(arm, hand, index === 0 ? undefined : hands.dragged);
                 ends[index]?.copy(hand);
             }
             hands.place(...ends);
@@ -457,7 +457,7 @@ export const createDryadOf =
             // Both are measured from her waist.
             const torso = dressable.filter(({ part }) => part === 'chest' || part === 'hips');
             handRest = findRest(
-                BEHIND_BACK.up,
+                BEHIND_BACK,
                 torso.map(({ mesh }) => mesh.geometry),
                 [],
             );
@@ -795,7 +795,7 @@ export const createDryadOf =
                 const twist = Math.sin((stride + 0.15) * Math.PI * 2) * 0.06 * pace;
                 chest.rotation.y = twist + turning.twist * (1 - SPINE.waist);
                 hands.stick(step);
-                hands.rest();
+                hands.rest(step);
                 holdWeapons();
                 cards?.update({ clock, step, pose, left: hands.left, hands });
                 // Her head keeps steadier than her body, so that she can see where she goes.

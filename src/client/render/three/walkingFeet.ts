@@ -184,7 +184,6 @@ export function createWalkingFeet(
     const hips = spots.map(() => ({ x: 0, z: 0 }));
     const until: (number | undefined)[] = spots.map(() => undefined);
     const landsIn = spots.map(() => 0);
-    const goals = spots.map(() => ({ x: 0, z: 0 }));
     /** How far the phase went on in the last frame, for a foot that left before its turn. */
     let skipped = 0;
     const going = { x: 0, z: 0 };
@@ -254,9 +253,6 @@ export function createWalkingFeet(
                 // Ahead of its hip as it lands, and as far behind as it leaves.
                 const part = isItsTurn ? 1 : 1 - (2 * own) / carries;
                 const isStriding = strides && !target.isLoose;
-                const goal = goals[index]!;
-                goal.x = hip.x + wayX * (half + leads);
-                goal.z = hip.z + wayZ * (half + leads);
                 target.x = isStriding ? hip.x + wayX * (half * part + leads) : place.x;
                 target.z = isStriding ? hip.z + wayZ * (half * part + leads) : place.z;
             }
@@ -268,7 +264,6 @@ export function createWalkingFeet(
                           velocity: going,
                           until,
                           lands: landsIn,
-                          goals,
                           swings,
                           stands,
                           reach,

@@ -9,7 +9,7 @@ import { ALL_MOVES } from '../src/sim/vfx.ts';
 export const DEFAULT_MOVE_SHEET = 'logs/moves/sheet.png';
 export const MOVE_SHEET_USAGE =
     'Usage: npm run moves:sheet -- <moves> [--weapons sword,spear] [--bodies witch,dancer,dryad] ' +
-    '[--wears weldersOutfit] [--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--close] [--every 0.05] [--after 1] [--commit HEAD] [--out logs/moves/sheet.png]';
+    '[--wears weldersOutfit] [--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--close or --arms] [--behind] [--every 0.05] [--after 1] [--commit HEAD] [--out logs/moves/sheet.png]';
 
 /** The moments of a move that are drawn. More than 1 is that many seconds after it ended. */
 const MOMENTS = [-0.7, -0.35, -0.12, 0, 0.12, 0.35, 0.8, 1.15];
@@ -71,8 +71,10 @@ export interface MoveRow {
     moments: readonly number[];
     lasts: { windup: number; recovery: number };
     isTransition: boolean;
-    /** Only what is below the hips, and larger. */
-    isClose: boolean;
+    /** Everything, or only what is below or above the hips, and larger. */
+    shows: 'body' | 'legs' | 'arms';
+    /** From their left and from behind, rather than from their right and from the front. */
+    isBehind: boolean;
 }
 
 export interface MoveSheetArgs {
@@ -103,6 +105,8 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
             lasts: { type: 'string', default: '0.12,0.32' },
             running: { type: 'boolean', default: false },
             close: { type: 'boolean', default: false },
+            arms: { type: 'boolean', default: false },
+            behind: { type: 'boolean', default: false },
             every: { type: 'string' },
             after: { type: 'string', default: '0' },
             commit: { type: 'string' },
@@ -165,7 +169,8 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
                                 : MOMENTS,
                     lasts: { windup, recovery },
                     isTransition: from !== undefined || isWithoutMove(move) || every > 0,
-                    isClose: values.close,
+                    shows: values.arms ? 'arms' : values.close ? 'legs' : 'body',
+                    isBehind: values.behind,
                 };
             }),
         ),

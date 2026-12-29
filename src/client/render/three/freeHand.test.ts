@@ -20,6 +20,8 @@ type BodyName = (typeof BODIES)[number] | 'witch';
 
 interface Moment {
     speed?: number;
+    /** How fast they turn, in radians a second. */
+    turning?: number;
     pose?: ActorView['pose'];
     /** How far down whom they strike is, see `Mover.aim`. */
     slope?: number;
@@ -44,12 +46,28 @@ function createBody(
         .getObjectsByProperty('name', 'chest')
         .find((one): one is THREE.Mesh => one instanceof THREE.Mesh);
     if (!offHand || !chest) throw new Error('No hands');
+    /** The lower arm is the part that ends in the hand, along its y axis. */
+    const isLowerArm = (part: THREE.Object3D) => {
+        const far = part.position.distanceTo(offHand.position);
+        const end = new THREE.Vector3(0, far, 0)
+            .applyQuaternion(part.quaternion)
+            .add(part.position);
+        return far > 0.05 && end.distanceTo(offHand.position) < 0.001;
+    };
+    const findElbow = () => {
+        const { parent, position } = offHand;
+        const lower = parent?.children.find(isLowerArm);
+        if (!parent || !lower) throw new Error('No arm');
+        // Its middle is halfway between the elbow and the hand.
+        return parent.localToWorld(lower.position.clone().multiplyScalar(2).sub(position));
+    };
     let clock = 0;
     return {
         chest,
         live(seconds: number, act: (time: number) => Moment = () => ({}), look?: () => void) {
             for (let time = 0; time < seconds; time += STEP) {
-                const { speed = 0, pose, slope = 0 } = act(time);
+                const { speed = 0, turning = 0, pose, slope = 0 } = act(time);
+                model.body.rotation.y += turning * STEP;
                 model.body.position.x += speed * STEP;
                 model.aim?.(slope);
                 model.sway?.((clock += STEP), STEP, 0, pose, 1, { worn: 0, isChanged: false });
@@ -57,6 +75,8 @@ function createBody(
                 look?.();
             }
         },
+        /** Where the left elbow is, as seen from the chest. */
+        findElbow: () => chest.worldToLocal(findElbow()),
         /** Where the left hand is, as seen from the chest. */
         find: () => chest.worldToLocal(offHand.getWorldPosition(new THREE.Vector3())),
     };
@@ -83,12 +103,35 @@ describe.each(BODIES)('the free hand of a %s', (name) => {
             expect(isBehind(body)).toBe(true);
             body.live(1, () => ({ speed: 1.5 }));
             expect(isBehind(body), 'walking').toBe(true);
-            body.live(1, () => ({ speed: 7 }));
-            expect(isBehind(body), 'running').toBe(false);
+            body.live(
+                1,
+                () => ({ speed: 7 }),
+                () => expect(isBehind(body), 'running').toBe(true),
+            );
             body.live(1.5);
             expect(isBehind(body), 'afterwards').toBe(true);
         },
     );
+
+    it('stays there while its owner speeds up, slows down and turns, and its elbow gives', () => {
+        const body = createBody(name, ['rapier']);
+        body.live(0.5);
+        const still = body.findElbow();
+        let far = 0;
+        const follow = () => {
+            expect(isBehind(body)).toBe(true);
+            far = Math.max(far, body.findElbow().distanceTo(still));
+        };
+        body.live(0.3, undefined, follow);
+        expect(far, 'standing').toBeLessThan(0.01);
+        // Back and forth over half of their speed, as in strikes.
+        body.live(1.2, (time) => ({ speed: time % 0.6 < 0.3 ? 7 : 3 }), follow);
+        body.live(0.8, () => ({ turning: 6 }), follow);
+        expect(far, 'moving').toBeGreaterThan(0.025);
+        expect(far, 'moving').toBeLessThan(0.3);
+        body.live(1.5);
+        expect(body.findElbow().distanceTo(still), 'afterwards').toBeLessThan(0.02);
+    });
 
     it('hangs at the side with a needle, and with nothing', () => {
         for (const held of [['silverNeedle'], []] as const) {
@@ -153,15 +196,23 @@ it.each(
     ),
 )('lies over a %s rather than in it, on a %s', (top, name) => {
     const body = createBody(name, ['rapier'], [top]);
-    body.live(0.5);
-    const wrist = body.chest.localToWorld(body.find());
-    const back = new THREE.Vector3(-1, 0, 0).transformDirection(body.chest.matrixWorld);
-    ray.set(wrist, back);
-    ray.far = 0.4;
     body.chest.geometry.computeBoundingSphere();
     // From inside of clothes, one would see their back faces on the way out.
     (body.chest.material as THREE.Material).side = THREE.DoubleSide;
-    expect(ray.intersectObject(body.chest, false)).toEqual([]);
+    ray.far = 0.4;
+    const expectOver = (when: string) => {
+        const wrist = body.chest.localToWorld(body.find());
+        const back = new THREE.Vector3(-1, 0, 0).transformDirection(body.chest.matrixWorld);
+        ray.set(wrist, back);
+        expect(ray.intersectObject(body.chest, false), when).toEqual([]);
+    };
+    body.live(0.5);
+    expectOver('standing');
+    body.live(0.6, () => ({ speed: 7 }));
+    for (let part = 0; part < 6; part++) {
+        body.live(0.05, () => ({ speed: 7 }));
+        expectOver('running');
+    }
 });
 
 describe('a move', () => {

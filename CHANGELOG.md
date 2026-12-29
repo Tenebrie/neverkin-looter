@@ -65,6 +65,8 @@ What is a surprise isn't in here.
   - Try: Run, let go, and watch your skirt and your feet
 - **Walking and running:** Feet no longer hang in the air or jump back when you turn around, dodge, or change speed in a run
   - Try: Run as a Sirin and tap the keys in all directions, with the cursor somewhere else
+- **One weapon:** The hand behind your back now stays there while you walk, run and turn, and its elbow gives with your steps (previously the arm swung by itself in a run)
+  - Try: Take only a rapier or a sword in hand, then run, stop and turn back
 - **Dodge rolls:** You now tuck in your legs
 - **Monsters:** Rats, Dockworkers, Ballast, spitters and all others with feet now walk on them instead of sliding over the floor
   - Try: `gym`, then have a pack of rats follow you

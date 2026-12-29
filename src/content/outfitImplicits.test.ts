@@ -5,6 +5,7 @@ import { describeAffix } from '../client/statText.ts';
 import type { ActorDef } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getStats } from '../sim/stats.ts';
+import { listWornAffixes } from '../sim/wornAffixes.ts';
 import { defineImplicit, defineOutfit } from './defineOutfit.ts';
 import { content } from './gameContent.ts';
 
@@ -155,5 +156,39 @@ describe('Beekeeper’s Veil', () => {
     it('stings nobody without two others', async () => {
         const { toxin, bursts } = await takeHit({ head: set.head, torso: set.torso });
         expect([toxin, bursts]).toEqual([0, 0]);
+    });
+});
+
+describe('Tidewarden’s Lantern Belt', () => {
+    const three = { head: 'tidewardensCap', torso: 'tidewardensCoat', hands: 'tidewardensGloves' };
+    const set = { ...three, waist: 'tidewardensLanternBelt' };
+    const idler: ActorDef = {
+        ...{ team: 'monsters', radius: 0.5, moveSpeed: 0, acceleration: 50, maxHealth: 1000 },
+        skills: [],
+    };
+    const { value: radius } = items.tidewardensLanternBelt.implicit!;
+    const isBlind = ({ buffs }: { buffs: object }) => 'blinded' in buffs;
+
+    it('blinds enemies as they come near, and lets go of them soon after', async () => {
+        const fight = createSmallFight({ items, actors: { idler } });
+        const wearer = fight.spawn('dancer', [0, 0]);
+        fight.control(wearer, () => ({}));
+        const [near, far] = [fight.spawn('idler', [radius, 0]), fight.spawn('idler', [9, 0])];
+        const friend = fight.spawn('bystander', [0, 1]);
+        wearer.inventory = dress(three);
+        await fight.run(1);
+        expect(isBlind(near)).toBe(false);
+        wearer.inventory = dress(set);
+        await fight.run(1);
+        expect([near, far, friend, wearer].map(isBlind)).toEqual([true, false, false, false]);
+        // It shines for as long as it blinds.
+        const listed = () =>
+            listWornAffixes(fight.content, wearer).map(({ def }) => def.vfx?.light);
+        expect(listed()).toEqual([expect.objectContaining({ range: 18 })]);
+        // A piece comes off in the middle of it.
+        wearer.inventory = dress({ head: set.head, torso: set.torso, waist: set.waist });
+        expect(listed()).toEqual([]);
+        await fight.run(1.3);
+        expect(isBlind(near)).toBe(false);
     });
 });

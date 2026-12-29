@@ -73,6 +73,17 @@ export function getMoveFactor(content: Content, actor: Actor): number {
     return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
 }
 
+/** The part of a chance to miss that those have who are heavy, as their attacks are few and meant to be dodged. */
+const HEAVY_MISSES = 0.5;
+
+/** The chance that a hit of their skills misses, from 0 to 1. Each thing that makes them miss has a chance of its own. */
+export function getMissChance(content: Content, actor: Embodied): number {
+    let hits = 1;
+    const part = isHeavy(content, actor) ? HEAVY_MISSES : 1;
+    for (const name in actor.buffs) hits *= 1 - (getBuffDef(content, name).misses ?? 0) * part;
+    return 1 - hits;
+}
+
 /** How much of what its class spends it can have. Undefined for those who spend nothing. */
 export function getVesselSize(content: Content, actor: Actor): number | undefined {
     const { vessel } = getActorDef(content, actor);

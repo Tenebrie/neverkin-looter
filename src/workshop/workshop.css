@@ -1048,9 +1048,22 @@ button.sorter[aria-pressed='true'] {
     gap: 14px;
 }
 
-.implicit-card + .implicit-card {
+.implicit-card + .implicit-card,
+.implicit-more {
     padding-top: 14px;
     border-top: 1px solid var(--line);
+}
+
+/* As far from the last card as they are from each other. */
+.implicit-more {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    margin-top: 14px;
+}
+
+.implicit-more button {
+    flex: none;
 }
 
 .implicit-now .reading {

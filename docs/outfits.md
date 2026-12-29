@@ -213,18 +213,20 @@ Agreed with the user on 2026-12-28.
 - **Each pair of hooves is a piece,** as Briar wears two.
 - **Unarmed** is without a weapon in any hand. What isn't a weapon may be there.
 - **To see what is missing:** `itemworkshop` has all outfits by their stats and implicits, under `Outfits`.
+- **What is seen of it** is `vfx` beside its other parts (`WornVfx`), which any affix can have. Every client knows it from what someone wears, so others see it as well.
 - **How it is written:** `implicit` on its piece in the outfit's file, with what affixes can do (`AffixEffects`), how many `pieces` it needs and its value. The
   rule about the pieces is in `wornAffixes.ts`, and nothing else has to know about a new one. What makes more of an implicit, such as a talent that has it count
   twice, raises its value there, in `workOut`, which tooltips, stats and reactions all go by.
 
 **Built:**
 
-| Outfit          | Piece     | Needs | Implicit                                                              |
-| --------------- | --------- | ----- | --------------------------------------------------------------------- |
-| Welder's (8)    | Gauntlets | 3     | Unarmed: gain 12 Attack Damage (the user)                             |
-| Welder's (8)    | Boots     | 3     | The same                                                              |
-| Welder's (8)    | Hoof Caps | 3     | Half of it on each pair of hooves                                     |
-| Beekeeper's (8) | Veil      | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits |
+| Outfit           | Piece        | Needs | Implicit                                                               |
+| ---------------- | ------------ | ----- | ---------------------------------------------------------------------- |
+| Welder's (8)     | Gauntlets    | 3     | Unarmed: gain 12 Attack Damage (the user)                              |
+| Welder's (8)     | Boots        | 3     | The same                                                               |
+| Welder's (8)     | Hoof Caps    | 3     | Half of it on each pair of hooves                                      |
+| Beekeeper's (8)  | Veil         | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits  |
+| Tidewarden's (8) | Lantern Belt | 4     | Twice your light radius, and enemies within 5 m are Blinded (the user) |
 
 **Ideas from before,** each for three pieces:
 
@@ -241,7 +243,6 @@ Agreed with the user on 2026-12-28.
 | --------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Falconer's Glove            | 4     | A falcon accompanies you. Once every 10 s, your next skill marks a target for it to strike                                                 |
 | Falconer's Cadge            | 1     | Your falcon rests on your back between combats                                                                                             |
-| Tidewarden's Lantern Belt   | 4     | Your lantern glows bright: double your light radius, and enemies near you are Blinded                                                      |
 | Diver's Helmet              | 4     | You are Underwater. Enemies near you lose oxygen, and take damage once they run out                                                        |
 | Stormchaser's Flight Jacket | 4     | Infuse your wings with lightning: a movement ability leaves Static on all enemies near where you land. If you are no Sirin, gain Wing Flap |
 | Stormchaser's wing piece    | 4     | Your Wing Flap gains an additional charge                                                                                                  |
@@ -250,7 +251,8 @@ Agreed with the user on 2026-12-28.
 
 - **The falcon** flies around in some way and needn't always be on the screen. It goes to the marked target, strikes once, and comes back. Two of them, if the glove counts twice, as by a talent of humans.
 - **On the cadge** it lands a while after a fight. Without the rest of the outfit, it just sits there always.
-- **Blinded** is a chance to miss an attack.
+- **Blinded** is a chance to miss an attack: 25% for each hit, and half of that for those who are heavy, bosses among them, as their attacks are few and meant to be dodged. It ends 1 s after
+  they get away from the light.
 - **Losing oxygen** is a buildup, Suffocation, and deals damage over time once it is full: "It's not much, but against a giant pack it could be real good."
 - **Underwater** has the look `deep` on the screen of whoever wears it.
 - **Wing Flap** is the movement ability of the Sirin, which doesn't exist yet. Others get it with wings of light instead of real ones.

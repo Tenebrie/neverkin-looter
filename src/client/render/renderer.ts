@@ -302,6 +302,9 @@ export const EFFECT_SECONDS = {
     partyHat: 0,
     cardRing: 0,
     stuckCards: 0,
+    glare: 0,
+    // On whoever wears something that has it.
+    lantern: 0,
 };
 
 export type SharedStyle = keyof typeof EFFECT_SECONDS;
@@ -392,6 +395,8 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
     halo: 0.5,
     stones: 0.4,
     bubble: 0.35,
+    glare: 0.6,
+    lantern: 0.8,
 };
 
 /** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */
@@ -616,6 +621,8 @@ export interface ActorView {
     outline?: number;
     /** What it wears, drawn on its body. */
     worn?: readonly WornView[];
+    /** What it shines with instead of the light of its model, see `WornVfx.light`. */
+    light?: ModelLight;
 }
 
 /** Something worn, and the name of the slot it is in, or the first of them. */

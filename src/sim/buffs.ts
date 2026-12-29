@@ -126,6 +126,11 @@ export interface BuffDef {
     damageTaken?: number;
     /** The damage of their own hits. */
     damageDealt?: number;
+    /**
+     * The chance that a hit of their skills misses, from 0 to 1, and half of it for those who are heavy, whatever the stacks. For
+     * monsters, as a player's own client shows their hits before the server has decided.
+     */
+    misses?: number;
     /** The same on top, only for skills that others are warned of, see `SkillDef.isWarned`. */
     warnedDealt?: number;
     healthFactor?: number;

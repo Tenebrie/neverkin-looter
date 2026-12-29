@@ -3,6 +3,7 @@ import { touches } from './area.ts';
 import {
     getDamageTaken,
     getMaxHealth,
+    getMissChance,
     getMoveFactor,
     getRadius,
     getStamina,
@@ -21,6 +22,7 @@ import type { Ground } from './ground.ts';
 import type { Healing, Mending } from './healing.ts';
 import { amountOf } from './healing.ts';
 import { findRollEnd } from './movement.ts';
+import { getNextFloat } from './rng.ts';
 import { defend, passDefences } from './defences.ts';
 import type { DamageAmounts, DamageMix, DamageType } from './stats.ts';
 import { getHarm, getMainType } from './stats.ts';
@@ -38,7 +40,7 @@ const VERDICT_SECONDS = 0.5;
 /** What became of an attack: only one that landed did anything. */
 export type Hit =
     | { landed: true; amount: number }
-    /** `evaded` if it got to them, and evasion took all of it. Something that goes on must not hit them again. */
+    /** `evaded` if it got to them, and evasion took all of it or it missed. Something that goes on must not hit them again. */
     | { landed: false; amount: 0; evaded?: true };
 
 /** A player's answer to an `incoming` event: where they were when they saw it land. */
@@ -170,9 +172,12 @@ export interface TypePart {
     share: number;
 }
 
+/** An attack, and whether it will miss, which is decided before anyone is asked, so that their client knows it as well. */
+type Decided = Attack & { missed?: true };
+
 interface Pending {
     hitId: number;
-    attack: Attack;
+    attack: Decided;
     area: Area;
     expiresAt: number;
     onResult: (hit: Hit) => void;
@@ -255,9 +260,26 @@ export function createCombat(
         target.health = Math.min(getMaxHealth(content, target), target.health + amountOf(healing));
     };
 
-    const apply = (attack: Attack, hitId?: number): Hit => {
+    /** Only skills miss. What burns, reflects or strikes by itself needs no aim. */
+    const decideMiss = (attack: Attack): Decided => {
+        const from = attack.cause ? undefined : world.actors.find(({ id }) => id === attack.source);
+        const chance = from ? getMissChance(content, from) : 0;
+        // Without a chance nothing is rolled, so that fights go on as they always did.
+        return chance > 0 && getNextFloat(world.rng) < chance
+            ? { ...attack, missed: true }
+            : attack;
+    };
+
+    const apply = (attack: Decided, hitId?: number): Hit => {
         const { source, target, amount: baseAmount, quiet = false, defended = false } = attack;
         if (target.health <= 0) return MISS;
+        if (attack.missed) {
+            emit({
+                ...{ type: 'evade', source, target: target.id, amount: baseAmount, missed: true },
+                ...(hitId !== undefined && { hitId }),
+            });
+            return EVADED;
+        }
         const boost = attack.boost?.() ?? { factor: 1, critical: attack.critical ?? false };
         const { critical } = boost;
         const { amount: whole, types: mix } = addDamage(
@@ -446,13 +468,14 @@ export function createCombat(
             ),
 
         /** Returns the result, or undefined if it has to wait. It then goes to `onResult`. */
-        attack(attack: Attack, onResult: (hit: Hit) => void): Hit | undefined {
-            const { source, target, amount, area } = attack;
+        attack(asked: Attack, onResult: (hit: Hit) => void): Hit | undefined {
+            const { source, target, amount, area } = asked;
             if (target.health <= 0 || !world.actors.includes(target)) return MISS;
-            if (!area) return apply(attack);
+            if (!area) return apply(decideMiss(asked));
             if (!judges.has(target.id)) {
-                return isHittable(area, target, source) ? apply(attack) : MISS;
+                return isHittable(area, target, source) ? apply(decideMiss(asked)) : MISS;
             }
+            const attack = decideMiss(asked);
             const hitId = nextHitId++;
             const expiresAt = world.tick + toTicks(VERDICT_SECONDS);
             pending.push({ hitId, attack, area, expiresAt, onResult });
@@ -460,6 +483,7 @@ export function createCombat(
             emit({
                 ...{ type: 'incoming', hitId, source, target: target.id, amount, damageType, area },
                 ...(attack.picksUp && { picksUp: attack.picksUp }),
+                ...(attack.missed && { missed: attack.missed }),
             });
             return undefined;
         },

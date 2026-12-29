@@ -11,6 +11,7 @@ import { getNextFloat } from './rng.ts';
 import type { DamageMix, DamageType, StatLine, Stats } from './stats.ts';
 import { DAMAGE_TYPES } from './stats.ts';
 import { getItemTags, hasTag } from './itemTags.ts';
+import type { WornVfx } from './vfx.ts';
 import type { Actor, World } from './world.ts';
 
 // Rarity, affixes and what they remember. The affixes themselves live in content.
@@ -167,6 +168,8 @@ export interface AffixEffects<State extends AffixState = AffixState> {
     transient?: boolean;
     /** What it does when something happens to its wearer, see `Reactions`. */
     react?: Reactions<AffixContext<State>>;
+    /** What is seen of it for as long as it does anything. Clients know that by themselves, from what everyone wears. */
+    vfx?: WornVfx;
 }
 
 /**

@@ -538,6 +538,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   differs. In code, dodging is what skills do and evading what charges do. Resistances wear down by what they take, and refill by
   themselves, faster with Natural Resistance Recovery only. What is left of them and of the barrier is part of the actor, so the
   snapshot carries it.
+- **Whether a hit misses is decided before its target is asked,** in `combat.ts`, by `BuffDef.misses` of whoever attacks. The `incoming` event tells the
+  player's client, which so shows the miss at once and never a hit that wasn't. It is an `evade` event with `missed`, as it did nothing either. Only
+  hits of skills miss, and nothing is rolled for those who can't.
+- **What something worn shows is worked out by each client,** from `AffixEffects.vfx` of what `listWornAffixes` says works: a light, a mark and the like. Nothing is
+  sent for it, it ends in the same moment as the item comes off, and others see it too. Someone has one light, their own or the one they carry, see `carriedLight.ts`.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
   was its type and reached the body, and what the hitter's powers come to. So an effect can have two

@@ -20,6 +20,7 @@ import type { Pose, PoseByWeapon } from '../../sim/vfx.ts';
 import { ALL_MOVES } from '../../sim/vfx.ts';
 import type { WeaponDef } from '../../sim/weapons.ts';
 import type { Ground } from '../../sim/ground.ts';
+import { listWornAffixes } from '../../sim/wornAffixes.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter, getClaimedHealth } from '../buffMeters.ts';
@@ -110,6 +111,8 @@ export function createActorViews(
         const dress = getDress(content, actor);
         const state = getBodyState(content, actor);
         const worn = actor.inventory ? getWornModels(content, body, actor.inventory) : [];
+        const light = listWornAffixes(content, actor).find(({ def }) => def.vfx?.light)?.def.vfx
+            ?.light;
         return {
             id,
             kind,
@@ -135,6 +138,7 @@ export function createActorViews(
             ...(still && { still }),
             ...(ghost !== undefined && { ghost }),
             ...(worn.length > 0 && { worn }),
+            ...(light && { light }),
             ...(dress !== undefined && { dress }),
             ...(state && { state }),
         };

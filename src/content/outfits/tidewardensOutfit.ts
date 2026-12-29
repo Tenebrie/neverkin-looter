@@ -1,5 +1,10 @@
-import { defineOutfit } from '../defineOutfit.ts';
+import { defineImplicit, defineOutfit } from '../defineOutfit.ts';
 import { bartendersOutfit } from './bartendersOutfit.ts';
+
+/** The flame of a storm lantern. */
+const LANTERN = { hot: 0xffe2a6, main: 0xffa94d, deep: 0x5a2c08 };
+/** Everyone shines 9 m far by nature, see `ClassBodyDef`, and this is twice as far. */
+const LANTERN_LIGHT = { color: 0xffc179, intensity: 125, range: 18 };
 
 /** The guards of the Dykewall and the harbours, who walk it at night and are the first to see what comes over it. */
 export const tidewardensOutfit = defineOutfit({
@@ -27,6 +32,23 @@ export const tidewardensOutfit = defineOutfit({
             alt: 'Nothing but a wide dark leather belt, closed into a ring and seen straight from the front, with a square brass buckle and a small brass lantern hanging at one side, its glass glowing warm yellow.',
             wornModel: { name: 'lanternBelt', color: 0x3a2a20, trim: 0xb08d4c },
             picture: { style: 'facetedFantasy', seed: 8, size: 512 },
+            implicit: defineImplicit({
+                pieces: 4,
+                // How far it blinds, in metres.
+                value: 5,
+                describe: (radius) =>
+                    `Double your light radius\nLeave enemies within ${radius} m [[Blinded]]`,
+                vfx: {
+                    light: LANTERN_LIGHT,
+                    mark: { style: 'lantern', theme: LANTERN },
+                },
+                react: {
+                    pulse(ctx) {
+                        for (const enemy of ctx.opponentsNear(ctx.self.position, ctx.value))
+                            ctx.give(enemy, 'blinded');
+                    },
+                },
+            }),
         },
         tidewardensGloves: {
             name: 'Gloves',

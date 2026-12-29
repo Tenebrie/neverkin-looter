@@ -18,6 +18,9 @@ What is a surprise isn't in here.
 - **Welder's Boots:** Now also give +12 Attack Damage while Unarmed, with 3 pieces of the outfit
 - **Welder's Hoof Caps:** Now also give +6 Attack Damage while Unarmed on each pair of hooves, with 3 pieces of the outfit
   - Try: Wear the whole outfit, leave your hands empty and hit something
+- **Tidewarden's Lantern Belt:** Now doubles your light radius and leaves enemies within 5 m Blinded, with 4 pieces of the outfit
+  - Try: `gym`, wear the coat, the cap, the gloves and the belt, and stand among them
+- **Blinded:** Is a new condition. Each hit has a 25% chance to miss, and half of that for heavy enemies
 
 #### Warden
 

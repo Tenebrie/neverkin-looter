@@ -53,6 +53,8 @@ export type SimEvent =
           area: Area;
           /** Whoever it touches is picked up by its source, see `carrying.ts`. */
           picksUp?: true;
+          /** It will do nothing to them, wherever they are, see `BuffDef.misses`. */
+          missed?: true;
       }
     | (ByHand & {
           type: 'hit';
@@ -85,13 +87,15 @@ export type SimEvent =
           /** From a skill that a buff cast, which its user's client doesn't foresee. */
           unforeseen?: true;
       })
-    /** Evasion took all of a hit, which so never landed. */
+    /** Evasion took all of a hit, or whoever attacked missed, so it never landed. */
     | {
           type: 'evade';
           source: number;
           target: number;
           /** What the hit would have dealt. */
           amount: number;
+          /** It wasn't evaded: whoever attacked can't aim well, see `BuffDef.misses`. */
+          missed?: true;
           /** As for a hit. */
           hitId?: number;
       }

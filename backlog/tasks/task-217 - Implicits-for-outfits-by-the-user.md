@@ -26,7 +26,7 @@ The user's ideas of 2026-12-29 for what outfits do, in their words in `docs/outf
 <!-- SECTION:PLAN:BEGIN -->
 - [x] An implicit says how many pieces it needs, and an outfit can have several
 - [x] Welder's on boots and hooves, with numbers that aren't OP
-- [ ] Tidewarden's: Blinded, and twice the light
+- [x] Tidewarden's: Blinded, and twice the light
 - [ ] Diver's: Suffocation, and the look `deep` for whoever wears it
 - [ ] Stargazer's Hoof Rings: a trail of stars
 - [ ] Stargazer's Orrery: stars that orbit and explode. First decide what Astral damage is

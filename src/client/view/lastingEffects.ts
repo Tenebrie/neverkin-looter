@@ -5,6 +5,7 @@ import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
 import { getArea, getWindupProgress } from '../../sim/skills.ts';
 import type { Tie } from '../../sim/ties.ts';
 import { getEndPosition, getTieDef } from '../../sim/ties.ts';
+import { listWornAffixes } from '../../sim/wornAffixes.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
 import { LEAVE_SECONDS } from '../render/renderer.ts';
@@ -82,21 +83,37 @@ export function createLastingEffects(content: Content, createEffectId: () => num
 /** To let something new have a lasting effect, add it here. */
 const findCauses = (content: Content, actor: Actor, time: number): Cause[] => [
     ...findBuffs(content, actor, time),
+    ...findWorn(content, actor, time),
     ...findCharging(content, actor),
     ...findChannel(content, actor),
 ];
 
-function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
-    if (actor.health <= 0) return [];
+/** The place of something on all of someone. */
+function measureActor(content: Content, actor: Actor, time: number) {
     const { position, facing } = actor;
     const tall = (getActorDef(content, actor).model?.height ?? 1) * getSize(content, actor);
     const height = tall + getHop(content, actor, time);
-    const radius = getRadius(content, actor);
+    return { position, facing, radius: getRadius(content, actor), height, arc: FULL_CIRCLE };
+}
+
+/** What the things that someone wears show on them while they work, see `WornVfx`. */
+function findWorn(content: Content, actor: Actor, time: number): Cause[] {
+    if (actor.health <= 0) return [];
+    return listWornAffixes(content, actor).flatMap(({ item, id, def }): Cause[] => {
+        const { mark } = def.vfx ?? {};
+        if (!mark) return [];
+        const shape = measureActor(content, actor, time);
+        return [{ name: `worn ${item.id} ${id}`, effect: { ...mark, ...shape, progress: 1 } }];
+    });
+}
+
+function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
+    if (actor.health <= 0) return [];
+    const shape = measureActor(content, actor, time);
     return Object.entries(actor.buffs).flatMap(([buff, { stacks }]) => {
         const { vfx, theme = createPlainTheme() } = getBuffDef(content, buff);
         const style = vfx?.mark;
         if (!style) return [];
-        const shape = { position, facing, radius, height, arc: FULL_CIRCLE };
         const progress = getMarkStrength(vfx, stacks);
         return [{ name: `buff ${buff}`, effect: { style, theme, ...shape, progress } }];
     });

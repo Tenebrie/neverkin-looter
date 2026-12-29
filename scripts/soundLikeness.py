@@ -3,8 +3,8 @@
     npm run sounds:alike -- <new.wav> <liked.wav> [more liked ones]
     npm run sounds:alike -- --words "a deep impact, bubbling acid" <file.wav>
 
-With several liked ones, it also says how alike those are, which is what a new one has to reach. It says whether a sound
-belongs, never whether it is good. With --words, it says which description fits best, which works for real things such as
+It tells near twins and strangers. In between it can't: whatever is there goes to the user, on the pile. With several liked
+ones, it also says how alike those are. It says as well how much of each is high, as that tires at every attack. With --words, it says which description fits best, which works for real things such as
 swords and fire, and not for magic. See "Borrowed ears" in docs/soundPlan.md for how well, and for what is allowed.
 
 CLAP listens, on this machine only. Nothing is kept. The model is laion/larger_clap_general, in ~/.cache/entailorment-ears/clap.
@@ -18,8 +18,15 @@ from pathlib import Path
 
 MODEL = Path.home() / ".cache/entailorment-ears/clap"
 RATE = 48000
-# Seconds that are listened to. Whatever comes later is a tail.
-MOST = 3
+# Seconds that are listened to, from where it is first loud. What comes before is silence, and what comes later is a tail.
+MOST = 0.55
+# How loud that is, as a part of its peak.
+BEGINS_AT = 0.1
+# From here on up is what tires, in Hz.
+HIGH = 2000
+# Alike like twins, and like strangers, by what the user said of the few that were tried.
+TWINS = 0.8
+STRANGERS = 0.6
 
 
 def load(path):
@@ -34,7 +41,18 @@ def load(path):
     # Files of 24 bits come with far larger numbers than those of 16, and would be heard as noise.
     samples = samples / max(1e-9, np.abs(samples).max()) * 0.7
     shared = gcd(rate, RATE)
-    return resample_poly(samples, RATE // shared, rate // shared).astype(np.float32)[: RATE * MOST]
+    samples = resample_poly(samples, RATE // shared, rate // shared).astype(np.float32)
+    begins = int(np.argmax(np.abs(samples) > np.abs(samples).max() * BEGINS_AT))
+    return samples[begins : begins + int(RATE * MOST)]
+
+
+def get_highs(path):
+    """How much of a sound's energy is high, from 0 to 1."""
+    import numpy as np
+
+    samples = load(path)
+    power = np.abs(np.fft.rfft(samples)) ** 2
+    return float(power[np.fft.rfftfreq(len(samples), 1 / RATE) >= HIGH].sum() / power.sum())
 
 
 class Ears:
@@ -66,17 +84,12 @@ def compare(ears, new, liked):
     heard = [ears.hear(path) for path in liked]
     candidate = ears.hear(new)
     alike = sum(float(candidate @ one) for one in heard) / len(heard)
-    print(f"{Path(new).stem}: {alike:.2f} like the liked ones")
-    if len(heard) < 2:
-        print("One liked sound alone doesn't say what to reach. Variations of the same recording were mostly above 0.75.")
-        return
-    among = [
-        sum(float(one @ other) for other in heard if other is not one) / (len(heard) - 1)
-        for one in heard
-    ]
-    for path, value in zip(liked, among):
-        print(f"  {Path(path).stem}: {value:.2f} like the others")
-    print("Belongs to them" if alike >= min(among) else "Less alike than any of them")
+    verdict = "a twin" if alike >= TWINS else "a stranger" if alike < STRANGERS else "for the user to hear"
+    print(f"{Path(new).stem}: {alike:.2f} like the liked ones, {get_highs(new):.0%} high: {verdict}")
+    for path, one in zip(liked, heard):
+        others = [float(one @ other) for other in heard if other is not one]
+        among = f"{sum(others) / len(others):.2f} like the others, " if others else ""
+        print(f"  {Path(path).stem}: {among}{get_highs(path):.0%} high")
 
 
 def describe(ears, words, path):

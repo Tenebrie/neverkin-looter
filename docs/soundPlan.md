@@ -71,8 +71,10 @@ user hears one.
 
 **Finding variations** (the user, 2026-12-29): start from one sound that the user likes, buy one candidate at a time, compare it, and reject it if it is clearly unlike. The user only
 hears those that are left. The first try, with one
-leaf swing, found two more in five purchases. One of the others was almost as alike, but nearly all of it was high, so both measures are
-needed. What is left over goes on the pile.
+leaf swing and five purchases: the model's favourite was "near identical" to the user, and the one that is nearly all high "completely
+different". But it liked one better that the user found quite different than two that they found not bad, and its numbers for those change with how
+much of a sound it hears. Looping a sound with pauses, which the user suggested, doesn't
+help: the model already loops what is short, and with pauses it caught 6 of the 10 instead of 8. So it only sorts out strangers. Everything else, and what is left over, goes on the pile for the user.
 
 ### 4. Sounds as formulas
 

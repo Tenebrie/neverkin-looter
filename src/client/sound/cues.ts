@@ -179,8 +179,9 @@ const OTHER_CUES = defineCues({
     coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ice1', 'coldHit-ice2', 'coldHit-ice3'] },
     natureCast: {
         ...CAST,
-        candidates: ['natureCast-leafSwing1', 'natureCast-leafSwing2', 'natureCast-leafSwing3'],
+        candidates: ['natureCast-leafSwing1', 'natureCast-leafSwing2', 'natureCast-leafSwing5'],
     },
+    natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-leaves6'] },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },
     forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-sub58'] },
     spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },

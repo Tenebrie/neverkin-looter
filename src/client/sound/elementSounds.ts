@@ -18,7 +18,7 @@ export const ELEMENT_SOUNDS: Readonly<Record<DamageType, ElementSound>> = {
     fire: { cast: 'fireCast', hit: 'fireHit', burst: 'blast' },
     cold: { cast: 'coldCast', hit: 'coldHit', burst: 'coldHit' },
     static: { cast: 'staticCast', hit: 'zap', burst: 'zap' },
-    nature: { cast: 'natureCast', burst: 'poof' },
+    nature: { cast: 'natureCast', hit: 'natureHit', burst: 'natureHit' },
     force: { cast: 'forceCast', hit: 'forceHit', burst: 'forceHit' },
     spirit: { cast: 'spiritCast', burst: 'poof' },
     life: { cast: 'lifeCast', burst: 'poof' },

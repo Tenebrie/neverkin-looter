@@ -109,7 +109,8 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // Three of one family, which sound like a swing with leaves. Only the swing, without the drips after it.
     'natureCast-leafSwing1': [{ raw: 'acidImpact1', cut: { from: 0, seconds: 0.55 }, fade: 0.2 }],
     'natureCast-leafSwing2': [{ raw: 'acidImpact2' }],
-    'natureCast-leafSwing3': [{ raw: 'acidImpact3', cut: { from: 0, seconds: 0.55 }, fade: 0.2 }],
+    'natureCast-leafSwing5': [{ raw: 'acidImpact5', cut: { from: 0, seconds: 0.6 }, fade: 0.2 }],
+    'natureHit-leaves6': [{ raw: 'acidImpact6', cut: { from: 0, seconds: 0.6 }, fade: 0.2 }],
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Its first boom, without the tail.
     'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],

@@ -1,10 +1,10 @@
 ---
 id: TASK-186
 title: 'The next night shift'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T05:27:00Z'
+updated_date: '2026-12-29T05:31:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,11 +14,26 @@ ordinal: 59486
 workflow_history:
   - at: '2026-12-28T13:50:00Z'
     status: To Do
+  - at: '2026-12-29T05:31:00Z'
+    status: In Progress
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
+**This night, from 05:30 on 2026-12-29.** The time is checked after each part. Before 12:00 the next one may begin, after that none does.
+
+- [ ] 1. Small fixes from the design audit (TASK-212): the branch `designAudit` merged, and the six others built. Done: each has a test or a picture before and after, and `dev` passes its checks
+- [ ] 2. The `breaker` on everything about attacks that changed since 2026-12-28, also with lag and two players. Done: clear bugs are fixed, each with a test, and questions of design are written down
+- [ ] 3. Low health at the edge of the screen (TASK-211), only that one. Done: it has a slider, a test and pictures, and never flashes
+- [ ] 4. The big checks, once 1 to 3 are in: all game tests, `npm run perf`, `npm run numbers` with and without `--gear`, and the `proofreader`. Done: failures are fixed or written down
+- [ ] 5. A first look at the ocean liner (TASK-139), on the branch `liner`. Done: the design is up to date, and there are pictures of one or two rooms made of its own pieces, and of its four creatures
+- [ ] 6. The two outfits at 6, for Ferocity and Tempo. Done: they can be worn, on every body, in one contact sheet
+- [ ] 7. More looks for the picture, on the branch `serious`. Done: a contact sheet, sorted into those for every day and those for moments
+- [ ] 8. Balance numbers up to level 20. Done: a table to discuss, as the numbers of new levels are a decision
+
+Stays out: the new weapons, which are designed with the user. Pictures of items, as drawing them takes the PC and the user's yes. The other twelve outfits, until the user has seen the first two. The boss of the liner.
+
 The user, 2026-12-28: collect what the lead developer does in one night while nobody plays. Each part is committed by itself.
 
 How a night goes, when it ends and when to stop early is in the skill that starts it, `/grave-shift`.

@@ -47,7 +47,7 @@ The new outfits, settled with the user on 2026-12-28. Falconer's is their favour
 
 Each has an outline of its own, as from the game's camera that is most of what one sees.
 
-**Falconer's can be worn** on the branch `falconer`, on every body, and waits for the user's eye. It gives evasion and Ferocity. It drops nowhere, as rifts end at 10. What item level 12 still needs:
+**Falconer's can be worn,** on every body, and is in `dev`: "Falconer's amazing" (the user, 2026-12-29), who had the hat made smaller and the glove less in the way. It gives evasion and Ferocity. It drops nowhere, as rifts end at 10. What item level 12 still needs:
 
 - `HIGHEST_ITEM_LEVEL`, which also limits `give`, the item workshop and the tiers of affixes, and the highest level of rifts and players
 - A third tier of rewards in `collectionTable.ts`
@@ -55,7 +55,6 @@ Each has an outline of its own, as from the game's camera that is most of what o
 
 Open, with the user:
 
-- Whether the hat may lead, as from the game's camera it is the largest shape and hides much of the mantle
 - Whether an empty left hand stays in front with this glove on. It rests behind the back otherwise, and the glove with it
 - An implicit. The first enemy that one hits is struck by the falcon too, or it strikes with each heavy attack and has to come back to the glove before the next
 

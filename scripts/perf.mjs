@@ -6,6 +6,7 @@
 //          --anyway to measure while someone is playing, which it refuses otherwise, as both would
 //          slow down
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
+//          --tune picture.look=9 for a value of the terminal's `tune`, or several with commas between
 //          --query wet, added to the game's address
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -41,6 +42,7 @@ const { values } = parseArgs({
         // One that people play. `player` is only for tests.
         class: { type: 'string', default: 'warden' },
         weapon: { type: 'string' },
+        tune: { type: 'string', default: '' },
         anyway: { type: 'boolean', default: false },
         query: { type: 'string', default: '' },
     },
@@ -58,6 +60,16 @@ if (!values.anyway && isSomeonePlaying()) {
 
 const held = values.weapon?.split(',') ?? [];
 for (const kind of held) if (!content.items[kind]) throw new Error(`There is no item ${kind}`);
+
+const tuned = JSON.stringify(
+    Object.fromEntries(
+        values.tune
+            .split(',')
+            .filter(Boolean)
+            .map((one) => one.split('='))
+            .map(([name, value]) => [name, Number(value)]),
+    ),
+);
 
 const budget = 1000 / (Number(values.hz) * 0.8);
 
@@ -112,13 +124,14 @@ try {
         deviceScaleFactor: Number(values.ratio),
     });
     await page.addInitScript(
-        ({ url, webgpu, kind }) => {
+        ({ url, webgpu, kind, tuned }) => {
             window.gameConfig = { server: url };
             // Otherwise the game starts by asking.
             localStorage.setItem('entailorment-class', kind);
+            localStorage.setItem('entailorment-tuning', tuned);
             if (!webgpu) Object.defineProperty(navigator, 'gpu', { value: undefined });
         },
-        { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu, kind: values.class },
+        { url: `ws://127.0.0.1:${server.port}`, webgpu: values.webgpu, kind: values.class, tuned },
     );
     await page.goto(`http://localhost:${PORT}/${values.query ? `?${values.query}` : ''}`);
     await page.locator('body[data-ready="true"]').waitFor({ state: 'attached' });

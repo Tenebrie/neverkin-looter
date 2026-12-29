@@ -167,7 +167,8 @@ south only, as the heap has to lie in the west.
 ##########++####
 ```
 
-`S`: the staircase, which nobody can climb.
+`S`: the staircase, which nobody can climb. A red velvet rope between brass posts closes its open side, along the edge of what is
+solid, and behind it lies a slide of luggage and chairs that came down the steps.
 
 **A ring.** One can run around the stairs, lead enemies in a circle, or split up and meet on the far side. They turn once and end
 in a solid wall. From above it is a fan of burgundy steps in a brass rail, unlike anything else in the ship. It is in every
@@ -319,8 +320,11 @@ bright red gown with a slate-blue half. Its blows are quick, without a warning.
 - **Special: May I.** They bow to each other for 0.9 s, and a lane of 8 × 2.5 m shows on the floor. Then they whirl along it, and
   take whoever they touch to its other end. It hurts little, and parts friends. Step aside, and their backs are turned.
 
-**The Waiter** stays behind the others, tall and upright, with the brightest top of all: a red crab over a white shirt. His role
-is to make players leave the brawl for a moment and fetch him. How he attacks is open.
+**The Waiter** stays behind the others. He is one creature, a crab who is a waiter: his broad shell is his head and his body, with
+a white shirt, a bow tie and a tailcoat on its lower half. One claw holds the tray up high, which is the brightest thing about
+him from above, and the other has the cloth over it. He walks on six thin legs in polished shoes, sideways or at least with a
+shoulder ahead, his eyes on whoever he serves and his tray away from them, and faces them to throw. His role is to make players
+leave the brawl for a moment and fetch him. How he attacks is open.
 
 - **Special: Service.** He lifts his tray for 1.5 s, in full view, and then every friend within 6 m gets a barrier. Any push or
   stagger spills the tray, and he has to pick up the cups.

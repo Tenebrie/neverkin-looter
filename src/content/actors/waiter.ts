@@ -1,7 +1,7 @@
 import { keepDistance } from '../../sim/api.ts';
 import { defineActor } from '../defineActor.ts';
 
-/** Someone from the dining saloon, with a crab for a head. He keeps out of the fight, and serves from there. */
+/** A crab from the dining saloon, dressed for the evening. He keeps out of the fight, and serves from there. */
 export const waiter = defineActor({
     name: 'The Waiter',
     model: { name: 'waiter', color: 0xf0402a, height: 2.45 },

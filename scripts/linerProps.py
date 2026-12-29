@@ -17,7 +17,7 @@ from linerWalls import (
 )
 from slackwaterConduit import Nest
 from slackwaterInnsmouth import lathe
-from slackwaterKit import box, cylinder, line, ring
+from slackwaterKit import box, cylinder, line, ring, sag
 from wetfieldWalls import split
 
 GLASS = 0xFFF2DC
@@ -25,6 +25,9 @@ VELVET = BURGUNDY
 CHINA = (0.72, 0.68, 0.60)
 LEATHER = ((0.46, 0.20, 0.21), (0.40, 0.29, 0.25), (0.24, 0.34, 0.36), (0.52, 0.40, 0.27), (0.35, 0.22, 0.29))
 SCRATCH = (0.60, 0.50, 0.42)
+# Luggage that is seen in front of burgundy, and a rope that is seen in front of parquet.
+PALE = (0.76, 0.69, 0.57)
+ROPE = (0.72, 0.13, 0.17)
 FLAT = 0.012
 
 
@@ -285,11 +288,11 @@ def build_velvet_sofa():
 # Luggage.
 
 
-def add_case(piece, at, size, turn=0.0, tone=0, straps=2, tilt=0.0):
-    """A suitcase or a trunk with brass corners and leather straps, standing on what `at` says."""
+def add_case(piece, at, size, turn=0.0, tone=0, straps=2, tilt=0.0, color=None):
+    """A suitcase or a trunk with brass corners and leather straps, standing on what `at` says. `color` instead of a tone."""
     wide, tall, deep = size
     nest = Nest(piece, at, (turn, 0, tilt))
-    nest.add(box(wide, tall, deep, chamfer=0.02), LEATHER[tone % 5], at=(0, tall / 2, 0), vary=0.08)
+    nest.add(box(wide, tall, deep, chamfer=0.02), color or LEATHER[tone % 5], at=(0, tall / 2, 0), vary=0.08)
     # The seam where it opens, and the corners.
     nest.add(box(wide + 0.028, 0.035, deep + 0.028, chamfer=0), BRASS[2], at=(0, tall * 0.68, 0), vary=0.05, info=METAL)
     for x in (-1, 1):
@@ -302,9 +305,9 @@ def add_case(piece, at, size, turn=0.0, tone=0, straps=2, tilt=0.0):
     return nest
 
 
-def add_hat_box(piece, at, radius, tall, tone):
+def add_hat_box(piece, at, radius, tall, tone, color=None):
     x, y, z = at
-    piece.add(cylinder(radius, radius, tall, 10), LEATHER[tone], at=(x, y + tall / 2, z), vary=0.04)
+    piece.add(cylinder(radius, radius, tall, 10), color or LEATHER[tone], at=(x, y + tall / 2, z), vary=0.04)
     piece.add(cylinder(radius + 0.02, radius + 0.02, tall * 0.3, 10), LEATHER[(tone + 1) % 5], at=(x, y + tall * 0.87, z), vary=0.04)
     for i, turn in enumerate((0.5, 0.5 + math.pi / 2)):
         ribbon = box(0.06, 0.02, radius * 2.0, chamfer=0)
@@ -448,9 +451,49 @@ def build_crystal_drops():
 # The landmark.
 
 
+def add_rope(piece, places, high):
+    """A thick velvet rope from one place to the next, each (x, z), with a brass post at all but the first and the last."""
+    for x, z in places[1:-1]:
+        piece.add(lathe(((0.27, 0), (0.27, 0.05), (0.1, 0.13), (0.05, 0.22), (0.05, high - 0.08), (0.14, high), (0.06, high + 0.09), (0.12, high + 0.17), (0.0, high + 0.29)), 8), BRASS[1], at=(x, 0, z), vary=0, info={"brass": 0.0})
+    for (x0, z0), (x1, z1) in zip(places, places[1:]):
+        ends = (x0, high, z0), (x1, high, z1)
+        piece.add(line(sag(*ends, 0.38, 9), 0.08, 6), ROPE, vary=0, info=CLEAN)
+        # A brass sleeve near either end.
+        along = sag(*ends, 0.38, 20)
+        for start, end in ((along[1], along[3]), (along[-4], along[-2])):
+            piece.add(line([start, end], 0.105, 6), BRASS[3], vary=0, info={"brass": 0.0})
+
+
+def add_luggage_slide(piece, height):
+    """What came down the stairs and stuck at their foot. `height` says how high the steps are at a place."""
+
+    def on(x, z, more=0.0):
+        return (x, height(x, z) + more, z)
+
+    add_trunk(piece, on(-1.15, 3.35), 0.45, 1, 1.25)
+    add_case(piece, on(-3.2, 4.55), (1.7, 0.8, 1.05), 0.75, 2, 2, 0.06)
+    add_case(piece, on(-0.35, 4.75), (1.5, 0.62, 0.95), -0.25, 3)
+    add_case(piece, on(-2.55, 4.1, 0.78), (1.25, 0.42, 0.85), 0.2, 0, 2, 0.2, color=PALE)
+    add_case(piece, on(-1.0, 4.3, 0.95), (1.1, 0.36, 0.7), -0.5, 1, 1, -0.3)
+    add_case(piece, on(1.05, 3.6), (1.2, 0.5, 0.8), 0.9, 0, 2, 0.05, color=PALE)
+    add_hat_box(piece, on(0.75, 2.35), 0.4, 0.42, 2, color=PALE)
+    add_hat_box(piece, on(-2.35, 2.75), 0.36, 0.36, 3)
+    add_case(piece, on(2.1, 4.75), (1.0, 0.36, 0.6), 0.35, 2, 1)
+    # What got as far as the floor.
+    add_case(piece, on(-4.15, 2.6), (1.05, 0.44, 0.65), 0.5, 1)
+    add_case(piece, on(-3.35, 1.35), (0.85, 0.3, 0.55), -0.45, 3, 1)
+    add_hat_box(piece, on(-4.3, 1.1), 0.34, 0.34, 2, color=PALE)
+    for x, z, more, turn in (
+        (-1.75, 1.95, 0, (0.7, 1.75, 0.25)), (-4.6, 4.0, 0, (2.2, -math.pi / 2, 0.1)), (0.55, 4.6, 0.25, (0.5, 2.6, 0.5)),
+        (-1.7, 3.6, 1.15, (-0.6, 2.75, -0.35)), (2.35, 3.7, 0, (-0.9, math.pi / 2, 0.15)),
+    ):
+        drop_chair(piece, on(x, z, more), turn, 1)
+
+
 def build_grand_staircase():
     """12 m of stairs that turn once around their middle and end in a solid wall: the whale knew the sound of feet going up,
-    and never heard where they went. The first steps are at the front, and the last ones at the back."""
+    and never heard where they went. The first steps are at the front, and the last ones at the back. A rope and a slide of luggage
+    say that nobody goes up."""
     piece = new_piece("grandStaircase")
     piece.ground = 0.0
     edge, high = 5.75, 2.25
@@ -579,6 +622,14 @@ def build_grand_staircase():
         nest = Nest(piece, (0, high + 1.8, 0), (turn, math.pi / 2, 0))
         nest.add(ring(0.47, 0.025, 12, 3), BRASS[3], vary=0, info=METAL)
     piece.mark("light", (0, high + 1.7, 0))
+    # A rope around all of it that is open, and what came down behind it: nobody goes up here.
+    add_rope(piece, ((-5.5, 5.36), (-5.5, 3.1), (-5.5, 0.45), (-5.5, -2.1)), 0.95)
+
+    def height(x, z):
+        a = (math.atan2(-z, x) - first) % math.tau
+        return rise * (int(a / sweep * count) + 1) if a < sweep else 0.0
+
+    add_luggage_slide(piece, height)
     return piece
 
 

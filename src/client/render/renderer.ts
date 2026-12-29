@@ -214,6 +214,8 @@ export const EFFECT_SECONDS = {
     lightning: 0.9,
     /** Heals rather than hurts. */
     bloom: 1.2,
+    /** The same, all at once and from above. */
+    sapStrike: 2.4,
     /** Around someone whom a hit healed instead. */
     mend: 0.7,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */

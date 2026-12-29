@@ -82,6 +82,7 @@ import {
     createShed,
 } from './effects/ribbonEffects.ts';
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
+import { createSapStrike } from './effects/sapStrikeEffect.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
 import { createBlare } from './effects/blareEffect.ts';
@@ -233,6 +234,7 @@ export function createEffects(
         hooves: createHooves(stage),
         boxing: createBoxing(stage, looks),
         bloom: createBloom(stage),
+        sapStrike: createSapStrike(stage),
         mend: createMend(stage, looks),
         leech: createLeech(stage),
         impact: createImpact(stage, looks),

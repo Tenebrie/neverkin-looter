@@ -201,6 +201,8 @@ export interface SkillVfx {
         | 'curse'
         | 'moonburst'
         | 'bloom'
+        /** Sap that strikes down into someone and heals them. */
+        | 'sapStrike'
         | 'lightning'
         | 'shatter'
         | 'slam'

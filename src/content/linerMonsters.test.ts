@@ -13,11 +13,11 @@ describe('the monsters of the liner', () => {
         expect(await run(12, () => someone.health < health)).toBe(true);
     });
 
-    it('live nowhere yet', () => {
-        const living = Object.values(places).flatMap(({ monsters }) =>
-            monsters.flat().map(({ kind }) => kind as string),
-        );
-        for (const kind of LINER) expect(living).not.toContain(kind);
+    it('live on the liner, and nowhere else', () => {
+        for (const [name, { monsters }] of Object.entries(places)) {
+            const living = monsters.flat().map(({ kind }) => kind as string);
+            for (const kind of LINER) expect(living.includes(kind)).toBe(name === 'longWaltz');
+        }
     });
 
     it('has a Trunk that passes for luggage until someone is close', async () => {

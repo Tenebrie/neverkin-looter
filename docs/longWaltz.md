@@ -5,8 +5,8 @@ A first design of a new place for rifts: a sunken ocean liner. It follows the co
 `harbourMonsters.md`. **[new]** marks what the game can't do yet.
 
 **A first look of it is built** (2026-12-29), to judge how it looks. Nothing in it is final. **To see it:** `rift 5 --in longWaltz`
-or `gym longWaltz` in the game's terminal, or Long Waltz in the rift workshop. It doesn't come up by chance. Its monsters and its boss are
-borrowed from the harbour, and stand in for those below. "What is built" at the end says how it differs from this design.
+or `gym longWaltz` in the game's terminal, or Long Waltz in the rift workshop. It doesn't come up by chance. Its four
+monsters live there, with borrowed attacks, and its boss is the harbour's. "What is built" at the end says how it differs from this design.
 
 ## The idea
 
@@ -490,4 +490,6 @@ window with a shoal behind it, a sofa, a pair of shoes, a fallen chandelier and 
 - **The staircase fills a square** rather than a circle, as what is solid is made of cells.
 - **A chandelier that hangs** is a pool of pale light with a few crystals below it. One that fell is solid, and still burns.
 - **Side lamps have a shape of their own,** low and round, for whoever doesn't see their colour, as in Wetfield.
+- **Its monsters have bodies and ways of moving of their own,** and borrow their attacks: `spit`, `bagSwing`, `bite` and `bagBump`. A sleeping Trunk stands among luggage, and Footsteps
+  beside the shoes that somebody left.
 - **There are seven rooms on the way,** not ten: the boarding hall, two others, the staircase, one more, the music room and the end.

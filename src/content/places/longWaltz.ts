@@ -227,8 +227,18 @@ export const longWaltz = {
                 ({ name, columns: 1, rows: 1, piece: { prop, fills: 'spot' } }) as const,
         ),
     ],
-    // Placeholders, all of them: whoever lives in the harbour stands in for the four of docs/longWaltz.md, and its boss as well.
-    monsters: drownedHarbour.monsters,
+    monsters: [
+        [
+            { kind: 'couple', role: 'melee' },
+            { kind: 'waiter', role: 'ranged' },
+            { kind: 'footsteps', role: 'melee', standsAmong: ['eveningShoes'] },
+            {
+                ...{ kind: 'steamerTrunk', role: 'melee', isAlone: true },
+                standsAmong: ['luggageStack', 'steamerTrunk', 'droppedLuggage'],
+            },
+        ],
+    ],
+    // A placeholder: the harbour's stands in for its own, see docs/longWaltz.md.
     boss: drownedHarbour.boss,
     victory: 'The ship is quiet again',
     opens: 'whenAsked',

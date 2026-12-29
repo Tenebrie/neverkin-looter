@@ -22,7 +22,6 @@ from deckShapes import (
     OVER,
     PAINT,
     RUSTED,
-    SEAM,
     Age,
     Deck,
     add_bed,
@@ -49,6 +48,7 @@ from deckShapes import (
     moved,
     open_below,
     paint_deck,
+    shade_of,
     stencil,
     to_line,
     worn_ring,
@@ -149,7 +149,7 @@ def add_opening(piece, area):
     info = {"plate": ((left + right) / 2, (top + bottom) / 2, right - left, bottom - top)}
     piece.plates.append((area, start, info))
     piece.add(plate, STEEL_PAINTS[0], vary=0, info=info, surface="metal")
-    add_paint(piece, holed(area, x, z, radius), SEAM, y=-0.035)
+    add_paint(piece, holed(area, x, z, radius), shade_of(STEEL_PAINTS), y=-0.035)
     segments = 32
     wall = bmesh.new()
     for i in range(segments):
@@ -222,7 +222,7 @@ def build_square_deck():
             if (column, row) == (1, 1):
                 add_opening(piece, area)
                 continue
-            add_bed(piece, [(left - 0.2, right + 0.2, top - 0.2, bottom + 0.2)])
+            add_bed(piece, [(left - 0.2, right + 0.2, top - 0.2, bottom + 0.2)], shade_of(STEEL_PAINTS))
             lay_plate(piece, area, repainted.get((column, row)) or rng.choice(STEEL_PAINTS), bent=bent.get((column, row)))
             if (column, row) not in bent:
                 lay_bolts(piece, [(x, z) for x in (left + 0.12, right - 0.12) for z in (top + 0.12, bottom - 0.12)], (0.34, 0.33, 0.31))
@@ -312,7 +312,7 @@ def build_ferry_deck():
     for column, (left, right) in enumerate(zip(columns, columns[1:])):
         for row, (top, bottom) in enumerate(zip(rows[column], rows[column][1:])):
             area = (left, right, top, bottom)
-            add_bed(piece, [(left - 0.2, right + 0.2, top - 0.2, bottom + 0.2)], color=(0.10, 0.12, 0.15))
+            add_bed(piece, [(left - 0.2, right + 0.2, top - 0.2, bottom + 0.2)], shade_of(FERRY_BLUES))
             lay_plate(piece, area, odd.get((column, row)) or rng.choice(FERRY_BLUES), bent=bent.get((column, row)))
     # Paint that tyres wore through, down to an older, paler coat.
     for z in (0.05, 0.75, 2.45, 3.85):
@@ -328,7 +328,7 @@ def build_ferry_deck():
     bays = (-6 + edge, -2.0, 2.0, 6 - edge)
     for top, bottom in zip(bays, bays[1:]):
         area = (ramp_at, 6.5 - edge, top, bottom)
-        add_bed(piece, [area], color=(0.12, 0.15, 0.19))
+        add_bed(piece, [area], shade_of(FERRY_BLUES))
         lay_plate(piece, area, (0.47, 0.53, 0.58), gap=0.03)
         for x in (5.45, 5.65, 5.85, 6.05):
             add_thick(piece, x, (top + bottom) / 2, 0.05, bottom - top - 0.3, (0.58, 0.64, 0.68), 0.022, surface="metal", tall=0.03)
@@ -355,7 +355,7 @@ def build_ferry_deck():
 
 
 TARRED = ((0.54, 0.58, 0.70), (0.58, 0.61, 0.71), (0.51, 0.55, 0.67), (0.60, 0.61, 0.69))
-FRESH_TAR = (0.27, 0.28, 0.33)
+FRESH_TAR = (0.34, 0.36, 0.45)
 YARD_PUDDLES = ((-3.8, 2.6, 0.7), (0.6, -0.4, 0.6), (-1.6, 4.9, 0.5), (4.6, -3.6, 0.5))
 SLIP = (3.3, 1.5)  # The middle of the slip's rails, and how far they are apart.
 
@@ -418,8 +418,8 @@ def build_yard_deck():
     middle, apart = SLIP
     rails = (middle - apart / 2, middle + apart / 2)
     slip_top = -1.4
-    look = {"along_x": True, "width": (0.4, 0.52), "length": (2.6, 4.6), "gap": 0.016}
-    add_bed(piece, [(-5.99, 5.99, -5.99, 5.99)], color=(0.10, 0.10, 0.13))
+    look = {"along_x": True, "width": (0.4, 0.52), "length": (2.6, 4.6), "gap": 0.01}
+    add_bed(piece, [(-5.99, 5.99, -5.99, 5.99)], shade_of(TARRED))
     lay_boards(piece, (-inner, inner, -inner, slip_top), TARRED, **look)
     lay_boards(piece, (-inner, rails[0] - 0.09, slip_top, inner), TARRED, **look)
     lay_boards(piece, (rails[1] + 0.09, inner, slip_top, inner), TARRED, **look)
@@ -599,10 +599,10 @@ def build_market_deck():
     edge = 0.28
     left, right, top, bottom = -6 + edge, 6 - edge, -4 + edge, 4 - edge
     # Also under the rim, or the sea would show through its joints.
-    add_bed(piece, [(-5.99, 5.99, -3.99, 3.99)], color=(0.17, 0.16, 0.15))
+    add_bed(piece, [(-5.99, 5.99, -3.99, 3.99)], shade_of(TRODDEN))
     piece.paint = paint_market
     piece.weathering = weather_market
-    lay_boards(piece, (left, right, top, bottom), SCRUBBED, width=(0.25, 0.31), length=(2.4, 4.4), gap=0.013, tones=TRODDEN)
+    lay_boards(piece, (left, right, top, bottom), SCRUBBED, width=(0.25, 0.31), length=(2.4, 4.4), gap=0.009, tones=TRODDEN)
     # Two iron straps that hold it together, flush with the wood.
     for x in (-2.02, 2.02):
         lay_board(piece, x, 0, 0.1, bottom - top, (0.50, 0.53, 0.55), y=0.008, surface="metal")
@@ -671,12 +671,12 @@ def build_home_deck():
     let_age(piece, HOME_AGE)
     edge = 0.3
     left, right, top, bottom = -6 + edge, 6 - edge, -4.5 + edge, 4.5 - edge
-    add_bed(piece, [(-5.99, 5.99, -4.49, 4.49)], color=(0.13, 0.12, 0.12))
     greyed = ((0.57, 0.56, 0.55), (0.55, 0.54, 0.53), (0.59, 0.57, 0.55))
     honey = ((0.66, 0.54, 0.40), (0.63, 0.51, 0.38), (0.69, 0.57, 0.42))
     washed = ((0.48, 0.61, 0.68), (0.52, 0.64, 0.69), (0.46, 0.59, 0.66))
     dusky = ((0.51, 0.49, 0.50), (0.53, 0.51, 0.51), (0.49, 0.47, 0.49))
-    quiet = {"length": (2.2, 4.2), "gap": 0.014}
+    quiet = {"length": (2.2, 4.2), "gap": 0.01}
+    add_bed(piece, [(-5.99, 5.99, -4.49, 4.49)], shade_of(honey + dusky))
     lay_boards(piece, (left, -1.9, top, -0.6), greyed, width=(0.3, 0.38), **quiet)
     lay_boards(piece, (1.3, right, top, -1.0), honey, width=(0.32, 0.4), along_x=True, **quiet)
     lay_boards(piece, (left, -2.9, -0.6, bottom), washed, width=(0.34, 0.42), along_x=True, **quiet)

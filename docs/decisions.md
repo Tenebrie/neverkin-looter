@@ -176,6 +176,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Each rift is in a mood,** which the world rolls as it opens, so that everyone sees the same: `Rift.mood`, one of `TilesetDef.moods`. It grades
   the whole picture in `postProcessing.ts`, apart from what shines in a strong colour of its own, such as warnings and elements. Every place has
   three or more, by its type and a test, and the user likes them loud. Its name goes before that of the place. The gym is in the first.
+  The town has one too, whose `sky` lights the deepest shade: the tone mapping turns dark paint black however much light falls on it.
 - **Which place a rift is, is one roll,** in `placeChoice.ts`: one that nobody has seen yet, or any but the last. `World.riftPlaces` has those
   that were seen. It isn't saved, so after a restart the first rifts show every place again. Only
   places that open `byChance` take part. Others come up when someone asks for them, with `rift --in <place>`.

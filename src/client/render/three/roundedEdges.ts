@@ -5,10 +5,10 @@ import { ramp } from './colorRamp.ts';
 /** How wide the rounded edge of a board is, in metres of a kit. Wider than a real one, or nobody would see it. */
 const ROUND = 0.024;
 /** How far it leans out. 1 is 45 degrees. */
-const LEAN = 0.95;
-/** Feet and weather rub the corner pale where it begins, and it gets dark right at the gap. */
+const LEAN = 0.8;
+/** Feet and weather rub the corner pale where it begins, and it gets a little darker right at the gap. */
 const RIM = 0.3;
-const GAP = { dark: 0.5, wide: 0.008 };
+const GAP = { dark: 0.25, wide: 0.006 };
 
 /**
  * What a flat board lacks to look like a thick one: edges that lean out into the gap beside it, rubbed pale, and dark along

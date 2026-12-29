@@ -260,7 +260,7 @@ export const town = {
     height: 46,
     ambience: 'harbourTown',
     // Lamplight at home, and the night over the sea around it.
-    mood: { shade: 0x4a6a96, light: 0xffe9cf, purity: 1.04, contrast: 1 },
+    mood: { shade: 0x4a6a96, light: 0xffe9cf, purity: 1.04, contrast: 1, sky: 0x19232c },
     // The seams come last, so that a step sounds like the deck wherever there is one.
     ...layDecks(
         [square, ferry, yard, market, home, tailor, extra, gangway, ...seams],

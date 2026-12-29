@@ -5,7 +5,6 @@ import math
 from deckShapes import (
     CREAM,
     KEEL,
-    SEAM,
     Age,
     Deck,
     add_bed,
@@ -17,6 +16,7 @@ from deckShapes import (
     lay_edge_bolts,
     lay_rim,
     let_age,
+    shade_of,
     worn_strip,
 )
 
@@ -43,8 +43,8 @@ def build_choir_raft():
     rng = piece.random
     edge = 0.24
     left, right, top, bottom = -4.3 + edge, 4.3 - edge, -2 + edge, 2 - edge
-    add_bed(piece, [(-4.29, 4.29, -1.99, 1.99)], color=SEAM)
-    lay_boards(piece, (left, right, top, bottom), GREENISH, width=(0.27, 0.34), length=(1.8, 3.4), gap=0.014, along_x=True)
+    add_bed(piece, [(-4.29, 4.29, -1.99, 1.99)], shade_of(GREENISH))
+    lay_boards(piece, (left, right, top, bottom), GREENISH, width=(0.27, 0.34), length=(1.8, 3.4), gap=0.01, along_x=True)
     first, last, middle, apart = -2.4, 4.0, 0.55, 0.17
     for i in range(5):
         z = middle + (i - 2) * apart

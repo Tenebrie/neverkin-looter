@@ -35,7 +35,6 @@ PAINT = 0.003
 # Boards aren't level, so what is painted on them lies higher, and so does what is painted over other paint.
 ON_BOARDS = 0.01
 OVER = 0.0022
-SEAM = (0.13, 0.12, 0.12)
 RUSTED = (0.42, 0.31, 0.26)
 CREAM = (0.74, 0.73, 0.68)
 MUSTARD = (0.66, 0.62, 0.48)
@@ -243,8 +242,14 @@ def anywhere(_face):
     return True
 
 
-def add_bed(piece, areas, color=SEAM, y=-0.035):
-    """What shows in the seams of a deck."""
+def shade_of(colors):
+    """What shows between boards or plates of these colours: a deeper shade of the same deck, as black lines would be the first
+    thing one sees of a floor."""
+    return tuple(0.64 * sum(rgb(color)[i] for color in colors) / len(colors) for i in range(3))
+
+
+def add_bed(piece, areas, color, y=-0.035):
+    """What shows in the seams of a deck, see `shade_of`."""
     add_paint(
         piece,
         [[(left, top), (right, top), (right, bottom), (left, bottom)] for left, right, top, bottom in areas],

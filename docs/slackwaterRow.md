@@ -105,7 +105,7 @@ whoever is close on every player's own screen, so the server knows nothing about
   surface. The market, the tailor's barge, all
   buildings and the city around use this. `wornShapes.py` has what stalls share: crooked poles, uneven boards and awnings that sag.
 - **Floors are flat and calm,** so that people, loot and effects stand out. A board is one strip without sides, from `lay_boards` in
-  `deckShapes.py`, over dark ground that shows in the gaps. The game rounds off its edges in light, see `roundedEdges.ts`. Boards are cut only
+  `deckShapes.py`, over ground in a deeper shade of their own colour that shows in the gaps, see `shade_of`, as black lines are too harsh. The game rounds off its edges in light, see `roundedEdges.ts`. Boards are cut only
   where their colour would show a step. A steel plate is one quiet colour that shifts over its whole length, with rust only in its seams, as
   blotches all over a floor look like camouflage and hide what lies on it. Real shapes go where a deck has a story and nobody fights over small things: a rim that broke, a
   board that came up, ropes where decks are joined.

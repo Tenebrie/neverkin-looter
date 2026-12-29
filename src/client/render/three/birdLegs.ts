@@ -13,7 +13,7 @@ import {
 } from './loftShapes.ts';
 import type { Anatomy } from './personShapes.ts';
 import { JOINTS } from './personShapes.ts';
-import { ANKLE, bendToe, getDroop, JOINT, TOES } from './birdToes.ts';
+import { ANKLE, bendToe, JOINT, TOES } from './birdToes.ts';
 
 // The legs of a bird person: a strong feathered thigh, a heel that bends backwards where a human has a knee, a scaled
 // shank and talons.
@@ -203,6 +203,5 @@ export const growTalons =
                 base.rotation.set(0, -bend.angle, -bend.ankle);
                 outer.rotation.z = -bend.joint;
             }
-            return getDroop(pose);
         };
     };

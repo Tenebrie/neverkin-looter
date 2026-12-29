@@ -8,6 +8,8 @@ import { createMoveScene, createMovingBody, isDeer, RUN, VIEWS } from './moveSce
 /** Pixels of one moment. */
 const TILE = { width: 230, height: 210 };
 const STEP = 1 / 120;
+/** How fast someone speeds up and slows down, in metres a second for every second. */
+const QUICK = { up: 45, down: 80 };
 /** Someone stands still for this long first, so that everything about them has settled. */
 const SETTLE = 1.2;
 /** Bodies with four legs need more room. */
@@ -58,6 +60,7 @@ export async function drawMove({
                     index * STEP < (part.stopsAt ?? Infinity)
                         ? (part.speed ?? (part.isRunning ? RUN : 0))
                         : 0,
+                way: part.way,
                 isLast,
             }));
         const made = [];
@@ -100,10 +103,16 @@ export async function drawMove({
     );
     const captions = [];
     const position = { x: 0, y: 0 };
+    let going = 0;
+    let heading = 0;
     let clock = 0;
-    for (const [index, { pose, speed, facing = 0 }] of all.entries()) {
+    for (const [index, { pose, speed, way, facing = 0 }] of all.entries()) {
         clock += STEP;
-        position.x += speed * STEP;
+        const change = speed > going ? QUICK.up * STEP : QUICK.down * STEP;
+        going += Math.max(-change, Math.min(change, speed - going));
+        heading = way ?? heading;
+        position.x += Math.cos(heading) * going * STEP;
+        position.y += Math.sin(heading) * going * STEP;
         const given = pose && { ...pose, lasts };
         placeBody(model, position, facing, 0.5, given);
         model.sway?.(clock, STEP, 0, given, 1, 1);

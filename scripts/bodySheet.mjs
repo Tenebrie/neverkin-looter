@@ -9,7 +9,8 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
-import { serveMovePage, unpackGame } from './movePageServer.mjs';
+import { serveMovePage } from './movePageServer.mjs';
+import { unpackGame } from './unpackGame.ts';
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,

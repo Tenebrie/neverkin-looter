@@ -7,6 +7,9 @@ What each is for. Its options are in the comment at the top of its script, which
   Its sliders try other timings, and F8 reports what is seen there, as in the game.
 - `npm run moves:sheet -- <moves>`: a picture of moves in eight moments each, by weapon and body, also from
   one move into another. Use it to check a move without the game.
+- `npm run moves:measure -- <moves>`: how moves and ways of walking go in numbers, also compared with a commit: how fast
+  each part of the body is and when, which starts and settles first, and whether feet slide over the ground. Run it with
+  `--feet` after changing how someone walks.
 - `npm run bodies:sheet -- <bodies>`: the same for bodies and what they wear, close up and from all sides.
 - `npm run icons`: icons as they look on skill and buff tiles.
 - `npm run images -- [item kinds]`: item images from a local model, or with `--pc` on the user's PC, which is faster. The `illustrator` agent runs it.

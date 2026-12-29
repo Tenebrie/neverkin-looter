@@ -20,11 +20,17 @@ const TRANSITION = [0, 0.06, 0.12, 0.18, 0.25, 0.35, 0.55, 0.85];
 /** How many moments are drawn that are as far apart as `--every` says. */
 const EVENLY = 12;
 
-/** What is drawn like a move, and is none: someone who stands there, walks, runs, sets off and stops, or spins around quickly by half a circle, back and forth. */
+/**
+ * What is drawn like a move, and is none: someone who stands there, walks, runs, goes as fast as most skills let them, also
+ * backwards and to the right, sets off and stops, or spins around quickly by half a circle, back and forth.
+ */
 const WITHOUT_MOVE = {
     stand: { seconds: 1 },
     run: { seconds: 1, isRunning: true },
     walk: { seconds: 1, speed: 2 },
+    jog: { seconds: 1, speed: 3.5 },
+    backwards: { seconds: 1, speed: 3.5, way: Math.PI },
+    aside: { seconds: 1, speed: 3.5, way: Math.PI / 2 },
     startAndStop: { seconds: 1.5, isRunning: true, stopsAt: 0.8 },
     turn: { seconds: 1, isTurning: true },
 } as const;
@@ -38,6 +44,8 @@ export type MovePart =
           seconds: number;
           isRunning?: boolean;
           speed?: number;
+          /** Where they go, in radians from where they look to their right. */
+          way?: number;
           stopsAt?: number;
           isTurning?: boolean;
       };

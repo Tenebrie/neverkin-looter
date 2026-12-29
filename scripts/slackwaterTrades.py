@@ -1,4 +1,4 @@
-"""The trades of Slackwater Row: the workshop, the tailor's barge, the market stalls and the curio
+"""The trades of Slackwater Row: the workshop, the tailor's barge, two of the market stalls and the curio
 stall. Built with the shapes of `slackwaterKit.py`, by `npm run models:slackwater`.
 
 The game's camera looks down steeply from the south, so roofs and awnings stay over the northern part
@@ -919,92 +919,10 @@ def add_counter(piece, color, front_color, width=2.5, depth=0.76):
         piece.add(box(0.05, tall, depth - 0.1), front_color, at=at, vary=0.1)
 
 
-def add_gull(piece, at, yaw=0.0):
-    x, y, z = at
-    white, grey, orange = 0xD8D8D2, 0x8E98A0, 0xD89030
-    facing = Vector((math.cos(yaw), 0, -math.sin(yaw)))
-    body = [(-0.2, 0.02, 0.02, 0.03), (-0.1, 0.0, 0.07, 0.08), (0.05, 0.0, 0.09, 0.095), (0.15, 0.04, 0.05, 0.05)]
-    wings = [(-0.27, 0.05, 0.012, 0.03), (-0.1, 0.045, 0.05, 0.095), (0.06, 0.04, 0.06, 0.1)]
-    piece.add(loft(body, 7), white, at=(x, y + 0.18, z), turn=(yaw, 0, 0))
-    piece.add(loft(wings, 7), grey, at=(x, y + 0.185, z), turn=(yaw, 0, 0))
-    head = Vector((x, y + 0.31, z)) + facing * 0.16
-    piece.add(ball(0.065), white, at=head)
-    piece.add(cylinder(0.024, 0.0, 0.1, 4, chamfer=0), orange, at=head + facing * 0.1, turn=(yaw, 0, -math.pi / 2))
-    for dz in (-0.03, 0.03):
-        piece.add(line([(x, y + 0.12, z + dz), (x, y, z + dz)], 0.008, 3), orange)
-
-
 def fish(length):
     """Flat, facing +z, its head to the west."""
     outline = [(-0.5, 0.0), (-0.25, 0.15), (0.15, 0.12), (0.32, 0.03), (0.5, 0.15), (0.46, -0.14), (0.32, -0.03), (0.1, -0.13), (-0.25, -0.13)]
     return slab([(x * length, y * length) for x, y in outline], 0.03)
-
-
-def add_pot(piece, x, z):
-    """Soup, on a drum with a fire in it."""
-    piece.add(cylinder(0.33, 0.33, 0.2, 10), 0x6A6460, at=(x, COUNTER + 0.1, z))
-    for i in range(5):
-        a = -0.9 + i * 0.45
-        hole = box(0.08, 0.09, 0.03, chamfer=0)
-        at = (x + math.sin(a) * 0.325, COUNTER + 0.1, z + math.cos(a) * 0.325)
-        piece.add(hole, 0xFF7A30, at=at, turn=(a, 0, 0), glow=2)
-    rim = COUNTER + 0.58
-    piece.add(cylinder(0.34, 0.41, 0.38, 12), 0x9AA6A8, at=(x, rim - 0.19, z))
-    piece.add(ring(0.4, 0.03, 12, 4), 0xB8C2C2, at=(x, rim, z))
-    piece.add(cylinder(0.375, 0.375, 0.03, 12, chamfer=0), 0xD88438, at=(x, rim - 0.005, z))
-    for i, color in enumerate((0xE8D8A0, 0x7FA050, 0xC8503C, 0xE8D8A0, 0x7FA050, 0xE0A050, 0xC8503C)):
-        a, away = i * 2.4, 0.08 + 0.035 * i
-        at = (x + math.cos(a) * away, rim + 0.015, z + math.sin(a) * away)
-        piece.add(box(0.08, 0.03, 0.07, chamfer=0), color, at=at, turn=(a, 0, 0))
-    for side in (-1, 1):
-        piece.add(ring(0.07, 0.018, 6, 4), IRON, at=(x + 0.44 * side, rim - 0.1, z), turn=(0, math.pi / 2, 0))
-    tube(piece, [(x + 0.1, rim - 0.03, z + 0.05), (x + 0.4, rim + 0.34, z + 0.2)], 0.018, PALE_WOOD, sides=4)
-    piece.mark("steam", (x, rim - 0.05, z))
-
-
-def add_drying_things(piece, y, z):
-    """Fish, peppers and garlic on a string along the edge of the awning, above the keeper."""
-    string = sag((-1.22, y, z), (1.22, y, z), 0.07, 12)
-    piece.add(line(string, 0.012, 3), ROPE)
-    for i, (x, high, _) in enumerate(string[1:-1]):
-        swing = Sway((x, high, z), 0.08, 0.7)
-        if i % 3 == 0:
-            piece.add(fish(0.44), 0xD0A870, at=(x, high - 0.22, z), turn=(0, 0, math.pi / 2), sway=swing)
-        elif i % 3 == 1:
-            for j in range(6):
-                at = (x + (j % 2 - 0.5) * 0.09, high - 0.08 - j * 0.055, z + (j % 3 - 1) * 0.02)
-                pepper = cylinder(0.0, 0.036, 0.15, 4)
-                piece.add(pepper, 0xD04030, at=at, sway=swing, turn=(0, 0, (j % 2 - 0.5) * 0.9))
-        else:
-            for j in range(4):
-                at = (x + (j % 2 - 0.5) * 0.07, high - 0.08 - j * 0.085, z)
-                piece.add(ball(0.06), 0xE4DCC8, at=at, sway=swing)
-
-
-def build_market_stall_food():
-    """Soup from a big pot, things that dry on a string, and a gull with an eye on them."""
-    piece = new_piece("marketStallFood")
-    red = 0xC05A48
-    add_frame(piece, 2.75, 2.45)
-    awning = add_awning(piece, red, 2.75, 2.45)
-    add_counter(piece, PALE_WOOD, 0xC07C5C)
-    add_pot(piece, 0.72, COUNTER_Z)
-    add_drying_things(piece, 2.36, AWNING[1] + 0.06)
-    # Bowls, a board with a fish and a knife, and one bowl put aside for somebody, with a lid on.
-    for i, color in enumerate((0x6E98A8, CREAM, 0xC87858, CREAM)):
-        at = (0.06 + piece.jitter(0.01), COUNTER + 0.03 + i * 0.045, COUNTER_Z + 0.16)
-        piece.add(cylinder(0.07, 0.13, 0.06, 9, chamfer=0.008), color, at=at)
-    piece.add(box(0.66, 0.04, 0.38), 0xC4AC80, at=(-0.55, COUNTER + 0.02, COUNTER_Z + 0.08), turn=(0.1, 0, 0))
-    piece.add(fish(0.54), 0x7FA8C0, at=(-0.57, COUNTER + 0.06, COUNTER_Z + 0.04), turn=(0.15, -math.pi / 2, 0))
-    piece.add(box(0.2, 0.012, 0.05, chamfer=0), 0xC8CED0, at=(-0.42, COUNTER + 0.05, COUNTER_Z + 0.21), turn=(0.4, 0, 0))
-    piece.add(box(0.12, 0.03, 0.035, chamfer=0), DARK_WOOD, at=(-0.57, COUNTER + 0.055, COUNTER_Z + 0.275), turn=(0.4, 0, 0))
-    piece.add(cylinder(0.08, 0.13, 0.08, 9), 0x5078A8, at=(0.1, COUNTER + 0.04, COUNTER_Z - 0.2))
-    piece.add(cylinder(0.14, 0.03, 0.05, 9), 0x5078A8, at=(0.1, COUNTER + 0.105, COUNTER_Z - 0.2))
-    add_gull(piece, awning(0.72, 0.6), -2.4)
-    add_bulb(piece, (1.08, 2.42, -0.42))
-    piece.mark("light", (0, 2.0, 0))
-    piece.mark("person", (-0.3, 0, KEEPER))
-    return piece
 
 
 def add_coil(piece, at, radius, turns, color, turn=(0, 0, 0), thick=0.028, sway=None):
@@ -1402,7 +1320,6 @@ def build_curio_stall():
 PIECES = [
     build_workshop,
     build_tailor_barge,
-    build_market_stall_food,
     build_market_stall_parts,
     build_market_stall_greens,
     build_curio_stall,

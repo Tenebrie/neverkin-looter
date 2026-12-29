@@ -64,9 +64,9 @@ def flat(polygons):
     return bm
 
 
-def add_paint(piece, polygons, color, y=PAINT, vary=0.0, at=(0, 0), turn=0.0):
+def add_paint(piece, polygons, color, y=PAINT, vary=0.0, at=(0, 0), turn=0.0, info=None):
     if polygons:
-        piece.add(flat(polygons), color, at=(at[0], y, at[1]), turn=(turn, 0, 0), vary=vary)
+        piece.add(flat(polygons), color, at=(at[0], y, at[1]), turn=(turn, 0, 0), vary=vary, info=info)
 
 
 def blot(rng, x, z, radius_x, radius_z, sides=8, turn=0.0):
@@ -352,8 +352,9 @@ def add_seam_rust(piece, start, end, count, size=(0.12, 0.5), color=RUSTED):
     add_paint(piece, shapes, color, vary=0.05)
 
 
-def add_hull(piece, color, stripe, trim, stripe_y=-0.32, inset=0.07, trim_width=0.34, trim_height=0.03):
-    """The sides of a deck down into the sea, a painted stripe, a rub rail, and the trim along the edge."""
+def add_hull(piece, color, stripe, trim, stripe_y=-0.32, inset=0.07, trim_width=0.34, trim_height=0.03, south=None, mitred=False):
+    """The sides of a deck down into the sea, a painted stripe, a rub rail, and the trim along the edge. `south` puts the trim
+    in the south down instead. With `mitred`, everything ends where they meet the next, rather than inside of it."""
     half_x, half_z = piece.half
     for x, z, along_x, long in (
         (0, half_z, True, half_x),
@@ -370,10 +371,14 @@ def add_hull(piece, color, stripe, trim, stripe_y=-0.32, inset=0.07, trim_width=
             at = (x, y, z - math.copysign(shift, z)) if along_x else (x - math.copysign(shift, x), y, z)
             piece.add(shape, shade, at=at, vary=vary, info=info)
 
-        place(inset, (KEEL - 0.06) / 2, 0.08, -KEEL - 0.06, color, short=inset, info={"hull": True}, chamfer=0)
-        place(inset - 0.012, stripe_y, 0.03, 0.1, stripe, short=inset - 0.012, chamfer=0.005)
-        place(0, -0.15, 0.1, 0.11, trim)
+        ends = mitred and not along_x
+        place(inset, (KEEL - 0.06) / 2, 0.08, -KEEL - 0.06, color, short=inset + 0.08 if ends else inset, info={"hull": True}, chamfer=0)
+        place(inset - 0.012, stripe_y, 0.03, 0.1, stripe, short=inset + 0.018 if ends else inset - 0.012, chamfer=0.005)
+        place(0, -0.15, 0.1, 0.11, trim, short=0.1 if ends else 0)
         # Mitred by letting the sides stop short.
+        if south and z > 0:
+            south()
+            continue
         place(0, trim_height - 0.05, trim_width, 0.1, trim, short=0 if along_x else trim_width)
 
 
@@ -734,8 +739,131 @@ def add_hopscotch(piece, x, z, turn):
         a = math.tau * i / 7
         near, far = 0.21, 0.32
         shapes += worn_strip(rng, (sun[0] + math.cos(a) * near, sun[1] + math.sin(a) * near), (sun[0] + math.cos(a) * far, sun[1] + math.sin(a) * far), 0.03, wear=0)
-    add_paint(piece, shapes, CHALK, at=(x, z), turn=turn)
-    piece.add(ball(0.05), (0.42, 0.44, 0.47), at=(x + 0.1, 0.03, z - 1.1))
+    # Above boards that aren't quite level.
+    add_paint(piece, shapes, CHALK, y=0.007, at=(x, z), turn=turn, info={"lies": True})
+    # Its shade would fall on one of two lines that share a place, and not on the other.
+    piece.add(ball(0.05), (0.42, 0.44, 0.47), at=(x + 0.1, 0.03, z - 1.1), info={"lies": True})
+
+
+# The planks around the food stall are made of the shared surfaces, and everything else on the deck isn't yet. From one to the
+# other, the surface fades out and the colours meet, so that there is no line between them.
+TRODDEN = ((0.46, 0.41, 0.35), (0.40, 0.36, 0.31), (0.48, 0.42, 0.35), (0.42, 0.39, 0.35), (0.44, 0.37, 0.30))
+STALL = (-0.75, 2.75)
+# Where feet go: along the counter, and from there to the gangway and the middle of the deck.
+WAYS = (((0.9, 1.25), (-1.9, 1.35)), ((-1.9, 1.35), (-3.5, 2.6)), ((-3.5, 2.6), (-4.1, 4.0)), ((-0.6, 1.3), (-0.4, -0.6)))
+POT_AT = (-1.3, 2.13)
+
+
+def to_line(at, start, end):
+    """How far a point is from a line between two others, seen from above."""
+    x, z = end[0] - start[0], end[1] - start[1]
+    t = min(1, max(0, ((at.x - start[0]) * x + (at.z - start[1]) * z) / (x * x + z * z)))
+    return math.hypot(at.x - start[0] - x * t, at.z - start[1] - z * t)
+
+
+def around_stall(at):
+    """1 around the food stall, and 0 from about a plank's length further out."""
+    away = math.hypot((at.x - STALL[0]) / 1.25, at.z - STALL[1])
+    return ramp(3.3, 2.1, away + 0.35 * value_noise(at, 0.8, 31))
+
+
+def dampness(at):
+    """Along the water, further in here and there, and in the shade under the awning."""
+    from_edge = 4 - at.z
+    tongues = 0.75 + 0.75 * value_noise(Vector((at.x, 0, 0)), 0.9, 17) + 0.2 * value_noise(at, 1.9, 5)
+    return ramp(tongues + 0.35, tongues - 0.25, from_edge)
+
+
+def paint_market(piece, part, at, normal, color, middle):
+    color = paint_deck(piece, part, at, normal, color, middle)
+    worn = piece.infos[part].get("trodden")
+    if worn is None:
+        return color
+    shade = 1 + 0.18 * value_noise(at, 0.7, 41)
+    # Feet rub planks pale, and dirt stays where nobody walks.
+    trodden = max(ramp(0.75, 0.1, to_line(at, *way)) for way in WAYS)
+    shade *= 0.84 + 0.22 * trodden
+    old = mix(worn, (0.66, 0.61, 0.53), 0.8 * trodden)
+    under = ramp(1.5, 0.9, abs(at.x - STALL[0] - 0.15)) * ramp(0.6, 0.15, abs(at.z - 2.2))
+    shade *= 1 - 0.26 * under
+    spilled = ramp(0.75, 0.2, math.hypot(at.x - POT_AT[0], at.z - POT_AT[1]) + 0.25 * value_noise(at, 2.2, 8))
+    old = mix(old, (0.24, 0.17, 0.12), 0.45 * spilled)
+    damp = dampness(at)
+    old = mix(old, (0.27, 0.30, 0.28), 0.55 * damp)
+    return mix(color, tuple(c * shade for c in wear_edges(old, normal, 0.1)), around_stall(at))
+
+
+def weather_market(_piece, _part, at, _normal):
+    near = around_stall(at)
+    return near, near * dampness(at)
+
+
+def add_trodden_planks(piece, area, width, length, gap):
+    """As `add_planks`, along z, but whatever lies close to the stall is worn: ends that were never straight, wider seams, and
+    here and there a board that sank or was let in later."""
+    rng = piece.random
+    left, right, top, bottom = area
+    side = left
+    while side < right - 0.02:
+        wide = rng.uniform(*width)
+        if right - side - wide < width[0] * 0.7:
+            wide = right - side
+        at = top
+        while at < bottom - 0.02:
+            long = rng.uniform(*length) * (rng.uniform(0.35, 1) if at == top else 1)
+            if bottom - at - long < 0.8:
+                long = bottom - at
+            x, z = side + wide / 2, at + long / 2
+            color = rng.choice(SCRUBBED)
+            ends = [Vector((x, 0, z + t * long)) for t in (-0.5, -0.25, 0, 0.25, 0.5)]
+            if max(around_stall(end) for end in ends) > 0:
+                add_trodden_board(piece, x, z, wide - gap, long - gap, color)
+            else:
+                add_board(piece, x, z, wide - gap, long - gap, color, vary=0.025, worn=0.08)
+            at += long
+        side += wide
+
+
+def add_trodden_board(piece, x, z, width, length, color):
+    # Apart from the piece's own numbers, so that the rest of the deck stays as it was.
+    rng = random.Random(f"{x:.2f} {z:.2f}")
+    near = around_stall(Vector((x, 0, z)))
+    board = keep_top(box(width - rng.uniform(0, 0.014) * near, 0.05, length, chamfer=0.01))
+    cut(board, 2, steps(-length / 2, length / 2, 0.24), anywhere)
+    cut(board, 0, [rng.uniform(-0.1, 0.1) * width], anywhere)
+    skews = [rng.uniform(-0.13, 0.13) for _ in range(2)]
+    short = [rng.uniform(0, 0.02) for _ in range(2)]
+    bend = rng.uniform(-0.006, 0.006)
+    for vert in board.verts:
+        end = 0 if vert.co.z < 0 else 1
+        if abs(vert.co.z) > length / 2 - 0.03:
+            way = 1 if end else -1
+            here = around_stall(Vector((x, 0, z + vert.co.z)))
+            inward = short[end] + abs(skews[end]) * width / 2 + skews[end] * vert.co.x
+            # The deck's own edge covers the last ones.
+            vert.co.z -= way * here * max(0, inward)
+        vert.co.x += bend * math.cos(math.pi * vert.co.z / length) * near
+    info = {"x": x, "z": z, "yaw": 0, "width": width, "length": length, "worn": 0.08, "grain": [(-width / 2, 1), (width / 2, 1)]}
+    tone = rng.choice(TRODDEN)
+    # One in six comes from another boat, and is much darker.
+    dark = 0.7 if rng.random() < 0.17 else rng.uniform(0.92, 1.1)
+    sunk = -0.006 * near if rng.random() < 0.25 else 0
+    piece.add(
+        board,
+        color,
+        at=(x, -0.025 + sunk + rng.uniform(-0.002, 0.002), z),
+        turn=(rng.uniform(-0.003, 0.003) * near, 0, rng.uniform(-0.012, 0.012) * near),
+        vary=0.025,
+        info={"plank": info, "trodden": tuple(c * dark for c in tone)},
+        surface="wood",
+    )
+    for end in (-1, 1):
+        at = Vector((x, 0, z + end * (length / 2 - 0.09)))
+        if around_stall(at) < 0.5 or abs(at.z) > 3.6:
+            continue
+        for across in (-0.27, 0.27):
+            nail = (x + across * width, 0.0035 + sunk, at.z + rng.uniform(-0.012, 0.012))
+            piece.add(disc(0.013, 0.013, 5, 0), (0.20, 0.17, 0.15), at=nail, vary=0.1, info={"lies": True})
 
 
 def build_market_deck():
@@ -746,17 +874,30 @@ def build_market_deck():
     edge = 0.28
     left, right, top, bottom = -6 + edge, 6 - edge, -4 + edge, 4 - edge
     add_bed(piece, [(left, right, top, bottom)], color=(0.25, 0.24, 0.23))
-    add_planks(piece, (left, right, top, bottom), SCRUBBED, width=(0.25, 0.31), length=(2.4, 4.4), gap=0.013, vary=0.025, worn=0.08)
+    piece.paint = paint_market
+    piece.weathering = weather_market
+    add_trodden_planks(piece, (left, right, top, bottom), width=(0.25, 0.31), length=(2.4, 4.4), gap=0.013)
     # Two iron straps that hold it together, flush with the wood.
     for x in (-2.02, 2.02):
-        piece.add(open_below(box(0.1, 0.014, bottom - top, chamfer=0.004)), (0.55, 0.58, 0.61), at=(x, 0.002, 0), vary=0.02)
+        piece.add(open_below(box(0.1, 0.014, bottom - top, chamfer=0.004)), (0.55, 0.58, 0.61), at=(x, 0.002, 0), vary=0.02, info={"lies": True})
         add_bolts(piece, [(x, 0.012, z) for z in steps(top, bottom, 0.8)], color=0x4A4C50, size=0.04)
     add_hopscotch(piece, -3.4, 0.7, 0.09)
     # Planks from somewhere else, still in their old paint.
-    for x, z, long, color in ((-5.35, 2.5, 1.7, (0.46, 0.58, 0.60)), (0.9, 3.0, 1.2, (0.64, 0.54, 0.55)), (3.0, -2.9, 1.4, (0.46, 0.58, 0.60))):
-        piece.add(open_below(box(0.27, 0.02, long, chamfer=0.006)), color, at=(x, 0.002, z), vary=0.02)
+    for x, z, long, color in ((-5.35, 2.5, 1.7, (0.46, 0.58, 0.60)), (0.9, 3.0, 1.2, (0.48, 0.40, 0.40)), (3.0, -2.9, 1.4, (0.46, 0.58, 0.60))):
+        near = around_stall(Vector((x, 0, z))) > 0.5
+        piece.add(open_below(box(0.27, 0.02, long, chamfer=0.006)), color, at=(x, 0.002, z), vary=0.02, info={"lies": True}, surface="wood" if near else None)
         add_bolts(piece, [(x + dx, 0.014, z + dz * (long / 2 - 0.08)) for dx in (-0.08, 0.08) for dz in (-1, 1)], color=0x55504C, size=0.025)
-    add_hull(piece, (0.36, 0.54, 0.55), (0.70, 0.66, 0.58), (0.54, 0.51, 0.47), trim_width=edge)
+    trim = (0.54, 0.51, 0.47)
+
+    def add_south_trim():
+        """Of three beams where the others have one, as this side takes the most weather."""
+        for start, end in ((-6, -2.62), (-2.6, 0.93), (0.95, 6)):
+            beam = box(end - start, 0.1, edge, chamfer=0.02)
+            cut(beam, 0, steps(-(end - start) / 2, (end - start) / 2, 0.3), anywhere)
+            tilt = 0.006 if start == -2.6 else 0
+            piece.add(beam, trim, at=((start + end) / 2, -0.02 - tilt, 4 - edge / 2), vary=0.03, info={"trodden": (0.42, 0.37, 0.32)}, surface="wood")
+
+    add_hull(piece, (0.36, 0.54, 0.55), (0.70, 0.66, 0.58), trim, trim_width=edge, south=add_south_trim, mitred=True)
     add_edge_bolts(piece, 0.14, 1.5, color=0x5A5652)
     for x, z, along_x in ((-5.86, -1.6, False), (5.86, 1.0, False), (-3.4, 3.86, True), (1.8, 3.86, True)):
         add_cleat(piece, x, z, along_x)

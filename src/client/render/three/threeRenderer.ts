@@ -25,6 +25,7 @@ import { createLightPool } from './lightPool.ts';
 import { useOnlyLitLights } from './lighting.ts';
 import { loadModelFiles } from './modelFiles.ts';
 import { createPlaces } from './places.ts';
+import { loadSurfacePictures } from './surfacePictures.ts';
 import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
 import { listMixes } from '../mixes.ts';
@@ -77,12 +78,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
 
     const scene = new THREE.Scene();
     useOnlyLitLights(renderer, scene);
-    const places = createPlaces(
-        scene,
-        content,
-        await loadModelFiles(content),
-        { isWet },
-        (object) => friendlyOutline.forget(object),
+    const [files, surfaces] = await Promise.all([loadModelFiles(content), loadSurfacePictures()]);
+    const places = createPlaces(scene, content, files, surfaces, { isWet }, (object) =>
+        friendlyOutline.forget(object),
     );
     const lightPool = createLightPool(scene);
     const { glow, createMaterial } = places;

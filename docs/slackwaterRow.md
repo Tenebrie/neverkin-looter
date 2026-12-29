@@ -97,6 +97,13 @@ whoever is close on every player's own screen, so the server knows nothing about
   floats beside a deck reaches down to the sea at -0.6.
 - **Triangles:** up to 9000 for Innsmouth and the conduit, 5000 for other buildings and boats, 600 for a
   prop. Spend them on the outline and on what the camera sees.
+- **What it is made of:** `piece.add(..., surface="wood")` covers a part in worn wood, `"metal"` in aged metal and `"canvas"`
+  in sailcloth. The part keeps its colour. The grain runs along its longest side, so give it to a shape before that is turned. `smooth=True` rounds off
+  gentle folds, for cloth. `piece.weathering` says for each place how strongly the surface shows and how damp it is, such as next to
+  the water, and `info={"lies": True}` keeps flat things from darkening what they lie on. So far only the food stall and the
+  planks around it use this, as a trial.
+- **Model what changes the outline or casts a shadow,** and leave the rest to the surface. Large, soft changes belong in the
+  colours that `piece.paint` gives, such as paths, damp and grime.
 - **People are 1.7 m tall,** and Briar about 2.2 m with her antlers, in the world's metres. Doors are
   2.2 m in the kit's.
 - **Judge from the game's camera, in the game's light.** `npm run models:sheet` first, then a photo in

@@ -42,6 +42,7 @@
     "models:sheet": "node scripts/modelSheet.mjs",
     "models:flicker": "node scripts/modelFlicker.ts",
     "models:fix": "node scripts/modelFix.mjs",
+    "models:surfaces": "node --no-warnings scripts/makeSurfaces.ts",
     "models:slackwater": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/slackwater",
     "models:harbour": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/harbour",
     "models:wetfield": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/wetfield",

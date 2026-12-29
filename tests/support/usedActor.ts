@@ -9,6 +9,7 @@ export const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> =>
     gender: 'nonbinary',
     velocity: { x: 1, y: 2 },
     facing: 1,
+    turnRate: 0.5,
     respawnIn: 5,
     action: { skill: 'jab', elapsed: 1, executed: false, aim: { x: 1, y: 0 } },
     cooldowns: { jab: 5 },

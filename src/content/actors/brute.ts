@@ -1,5 +1,6 @@
-import { chase } from '../../sim/api.ts';
+import { brawl, chase } from '../../sim/api.ts';
 import { defineActor } from '../defineActor.ts';
+import { toRadians } from '../defineSkill.ts';
 
 /** Slow, large, and hardly impressed by being pushed. */
 export const brute = defineActor({
@@ -10,15 +11,18 @@ export const brute = defineActor({
     radius: 0.85,
     moveSpeed: 3.3,
     acceleration: 25,
-    // Heavy, so it comes round more slowly than the rest.
-    turnSpeed: 4,
+    // Half a turn takes it 1.5 s, and it swings at whoever is roughly ahead.
+    turnSpeed: {
+        ...{ most: toRadians(165), gathers: toRadians(290), brakes: toRadians(340) },
+        strikesWithin: toRadians(25),
+    },
     maxHealth: 210,
     types: { kinetic: 1 },
     // Plated: small hits barely scratch it.
     stats: { armor: 12 },
-    skills: ['smash'],
+    skills: ['smash', 'backfist'],
     spreads: true,
     heavy: true,
     stamina: { amount: 13, regainedPerSecond: 0.5, broken: 'broken' },
-    think: chase,
+    think: brawl(chase, 'backfist'),
 });

@@ -16,6 +16,7 @@ import {
     FLOOR_MODEL_LEGS,
     getFloorModelShapes,
 } from './floorModelShapes.ts';
+import { followTurning } from './turningWeight.ts';
 
 /** How far back it leans when it has reared up, in radians. */
 const REARS = 0.95;
@@ -62,6 +63,7 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
     const seed = Math.random() * 100;
     // Short legs, so many steps.
     const walkOn = followWalk(body, 1.1);
+    const turnOn = followTurning(body);
     let swing = 0;
     let swingSpeed = 0;
     return {
@@ -70,6 +72,9 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
         sway(clock, step, flash, pose) {
             const { phase, gait } = walkOn(step);
             const { up, out, jolt } = getUnfolding(pose);
+            const { legs, drag } = turnOn(step);
+            // All that is on top of its legs comes round late, and tips outwards.
+            const loose = (1 - up) * (1 - out);
             const breath = Math.sin(clock * 1.3 + seed);
             // Every now and then it lets out its air, as one does who has stood all day.
             const sigh = clamp(Math.sin(clock * 0.45 + seed) * 6 - 5) * (1 - gait) * (1 - up);
@@ -82,8 +87,8 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
             frame.position.y =
                 height + Math.abs(Math.sin(phase)) * 0.05 * gait - 0.035 * sigh - 0.07 * jolt;
             frame.rotation.set(
-                waddle,
-                Math.cos(phase) * 0.09 * gait,
+                waddle + 0.045 * drag * loose,
+                Math.cos(phase) * 0.09 * gait + 0.45 * legs * loose,
                 Math.sin(phase * 2) * 0.03 * gait,
             );
             back.rotation.z =
@@ -92,6 +97,7 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
                 0.22 * jolt +
                 0.05 * sigh +
                 0.05 * gait * Math.sin(phase * 2);
+            back.rotation.x = 0.05 * drag * loose;
             back.scale.set(1 + 0.03 * breath, 1 - 0.05 * sigh, 1);
 
             // It gapes as it rears up, and all of it comes out on the way down.
@@ -118,7 +124,12 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
             }
 
             // The tag swings after it.
-            const wanted = Math.cos(phase) * 0.4 * gait + up * 0.6 - jolt * 0.9 + flash * 0.7;
+            const wanted =
+                Math.cos(phase) * 0.4 * gait +
+                up * 0.6 -
+                jolt * 0.9 +
+                flash * 0.7 -
+                0.3 * drag * loose;
             swingSpeed += ((wanted - swing) * 90 - swingSpeed * 5) * Math.min(step, 0.03);
             swing += swingSpeed * Math.min(step, 0.03);
             tag.rotation.set(-0.1 - waddle, 0, swing - heels.rotation.z);

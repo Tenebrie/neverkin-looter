@@ -7,6 +7,7 @@ import type { SkillArea } from './area.ts';
 import type { Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { EventOf } from './events.ts';
+import { getHeavyTurn, getHeavyTurnTo } from './heavyTurns.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
 import { getSkillChoice, isOpenSlot } from './skillChoice.ts';
@@ -435,10 +436,15 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
         ? { x: position.x + move.x, y: position.y + move.y }
         : { ...(place ?? input.aim) };
     const isAimed = !goesAhead && !place;
-    const isSlow = getActorDef(content, actor).turnSpeed !== undefined;
-    if (isSlow && !hitsAllAround && getTurnTo(actor, aim) > FACING_SLACK) return;
+    const user = getActorDef(content, actor);
+    const heavy = getHeavyTurn(user);
+    const isSlow = user.turnSpeed !== undefined;
+    const isFacing = heavy
+        ? getHeavyTurnTo(actor, aim, heavy) <= heavy.strikesWithin
+        : !isSlow || getTurnTo(actor, aim) <= FACING_SLACK;
+    if (!hitsAllAround && !isFacing) return;
     const isSideways = goesSideways(def);
-    if (!isSlow || !hitsAllAround) aimActor(actor, isSideways ? input.aim : aim);
+    if (!heavy && (!isSlow || !hitsAllAround)) aimActor(actor, isSideways ? input.aim : aim);
     const [x, y] = [aim.x - position.x, aim.y - position.y];
     // Aiming at one's own feet has no direction, so it goes where they face.
     const heading = Math.hypot(x, y) > 0.01 ? Math.atan2(y, x) : actor.facing;

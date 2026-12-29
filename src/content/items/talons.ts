@@ -13,7 +13,10 @@ export const talons = defineItem({
         'M21 11 Q20 5 25 1 Q29 6 27 11 Z M35 15 Q38 9 46 9 Q45 16 40 19 Z ' +
         'M13 15 L8 19 Q3 16 2 9 Q10 9 13 15 Z M21 39 L27 39 Q28 44 23 47 Q20 44 21 39 Z',
     image: {
-        alt: 'A single foot of a large bird of prey, seen from above: thick yellow-grey scaly skin, three strong toes spread out ahead and one pointing back, each ending in a long, curved, glossy black claw.',
+        alt: 'The foot of an eagle, seen from the side: a sturdy upper leg covered in smooth brown feathers that lie flat over each other and taper down to the ankle, below it grey-yellow scaly skin, three strong toes spread out ahead to the left and one single toe pointing back to the right, each ending in a long, curved, glossy black claw.',
+        style: 'facetedFantasy',
+        seed: 12,
+        size: 512,
     },
     stats: { movementSpeed: FEET_SPEED, attackDamage: 1 },
     flavor: 'Unlike others, you don’t wear shoes. That does not mean you don’t have feet',

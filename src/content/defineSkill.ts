@@ -28,13 +28,16 @@ export const LONGEST_BASIC_WINDUP = 0.25;
 
 /**
  * How fast monsters go on turning towards their target while an attack winds up, in degrees per second (the user). A shot from
- * afar only needs a little. Up close, someone passes that in a blink, so what lands right in front turns faster.
+ * afar only needs a little. Up close, someone passes that in a blink, so what lands right in front turns faster. A heavy
+ * blow hardly turns: whoever begins one goes through with it.
  */
-export const TURNING = { shot: 20, strike: 60 } as const;
+export const TURNING = { shot: 20, strike: 60, heavyStrike: 17 } as const;
+/** The last part of its wind-up in which a heavy blow holds still. */
+const HEAVY_HOLDS = 1 / 3;
 
 /**
- * How an attack finds its target: a `shot`, or whatever else goes far, and a `strike` right in front, turn along as `TURNING`
- * says, or as many degrees per second as one says instead. What comes down on a `spot` that was aimed at stays there. With
+ * How an attack finds its target: a `shot`, or whatever else goes far, a `strike` right in front and a `heavyStrike` turn along as
+ * `TURNING` says, or as many degrees per second as one says instead. What comes down on a `spot` that was aimed at stays there. With
  * `again`, it lets go several times, see `TrackingDef`.
  */
 type Aims = Turning | 'spot' | { by: Turning; again: readonly number[] };
@@ -44,21 +47,25 @@ type Turning = keyof typeof TURNING | { degrees: number };
 type Aimed = { hitsAllAround: true; aims?: undefined } | { hitsAllAround?: undefined; aims: Aims };
 
 /** See `Aims`. */
-export function toTracking(aims: Exclude<Aims, 'spot'>): TrackingDef {
+export function toTracking(aims: Exclude<Aims, 'spot'>, windup = 0): TrackingDef {
     const { by, again } =
         typeof aims === 'object' && 'by' in aims ? aims : { by: aims, again: undefined };
     const degrees = typeof by === 'string' ? TURNING[by] : by.degrees;
-    return { speed: toRadians(degrees), ...(again && { again }) };
+    return {
+        speed: toRadians(degrees),
+        ...(by === 'heavyStrike' && { holds: windup * HEAVY_HOLDS }),
+        ...(again && { again }),
+    };
 }
 
 /** The same skill, with what its `aims` come to. */
-function aim<Def extends object>({
+function aim<Def extends Pick<SkillDef, 'windup'>>({
     aims,
     ...def
 }: Def & Aimed): Omit<Def, 'aims'> & Pick<SkillDef, 'tracks'> {
     return {
         ...def,
-        ...(aims !== undefined && aims !== 'spot' && { tracks: toTracking(aims) }),
+        ...(aims !== undefined && aims !== 'spot' && { tracks: toTracking(aims, def.windup) }),
     };
 }
 

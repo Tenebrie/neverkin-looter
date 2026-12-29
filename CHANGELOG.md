@@ -17,6 +17,7 @@ What is a surprise isn't in here.
 - **Sapflow:** Now strikes you and the ally closest to the cursor at once, hurt ones first, and never misses (previously thrown at the ground)
   - Try: `friend`, then use Sapflow while you aim anywhere
 - **Sapflow:** Now restores 20% of maximum health at once and 10% over 6 s (previously 9% and 21%)
+- **Sapflow:** No longer has a cooldown (previously 1 s)
 
 #### Hexdealer
 
@@ -27,6 +28,10 @@ What is a surprise isn't in here.
 
 - **Hits:** Feel heavier. You and whoever you hit are held for a moment, bodies fold around the blow, and only then does the push let go
   - Try: Kill something with a maul in the `gym`, and press F2 to compare it with how it was
+- **Brute, Floor Model and Steamer Trunk:** Now turn with their weight. They start slowly, gather speed and can't stop at once, so you have a moment at their back
+  - Try: `spawn brute`, then run around it
+- **Brute and Floor Model:** Hardly turn any more once they raise themselves for a blow, so walking aside in time is enough
+- **Brute:** Now waits for you if you run in circles around it, and swings all the way round if you stay at its back
 - **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.
   - Try: `rift --mood candy`, then `rift --mood stormy`
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
@@ -42,6 +47,7 @@ What is a surprise isn't in here.
   - Try: Hold Shift over a two-handed weapon while you hold two others
 - **Comparing items:** Arrows and other signs no longer appear in tooltips
 - **Tooltips of items:** Numbers now stand on one line, and sections are further apart
+- **Talons:** Have a picture
 - **Silver Needle:** Its tooltip now shows its Weak Physical Alignment
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
 - **Alignment:** Items list it above the status buildup that comes with it

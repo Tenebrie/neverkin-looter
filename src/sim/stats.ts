@@ -337,7 +337,7 @@ const bareCache = new WeakMap<Content, WeakMap<object, ByDef>>();
 /** What the class, the items it wears and their affixes that always hold add up to. */
 function getBareStats(
     content: Content,
-    actor: Wearer,
+    actor: Wielder,
     worn: Inventory['worn'],
     def: ActorDef,
 ): Stats {
@@ -356,6 +356,28 @@ function getBareStats(
     const stats = sum as unknown as Stats;
     byDef.set(def, stats);
     return stats;
+}
+
+/**
+ * What the class, the items it wears and their affixes that always hold add up to, whatever else is true of it now, and
+ * these lines on top, such as those of conditions that its gear alone decides. Without buffs, and as plain numbers.
+ */
+export function getGearStats(
+    content: Content,
+    actor: Wielder,
+    more: readonly StatLine[],
+): Readonly<Record<StatName, number>> {
+    const worn = actor.inventory?.worn ?? NOTHING_WORN;
+    const sum = copyStats(getBareStats(content, actor, worn, getActorDef(content, actor)));
+    for (const line of more) addStats(sum, line);
+    return sum as Record<StatName, number>;
+}
+
+/** Several lines in one, which add up as they do in everyone's stats. */
+export function sumStatLines(lines: readonly StatLine[]): StatLine {
+    const sum: Record<string, number> = { ...ZERO };
+    for (const line of lines) addStats(sum, line);
+    return Object.fromEntries(Object.entries(sum).filter(([, value]) => value !== 0));
 }
 
 function hasBuffStats(content: Content, { buffs }: Pick<Actor, 'buffs'>): boolean {

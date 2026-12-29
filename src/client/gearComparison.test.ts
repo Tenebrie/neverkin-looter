@@ -1,10 +1,11 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { AffixDef } from '../sim/affixes.ts';
 import { defineAffix } from '../sim/affixes.ts';
 import type { ActorDef, Content } from '../sim/content.ts';
 import type { Item, ItemDef, SlotDef } from '../sim/items.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
-import type { GearComparison } from './gearComparison.ts';
+import { getAttackDamage, getStats, getWeaponSpeed } from '../sim/stats.ts';
+import { describeGearChanges } from './gearChangeText.ts';
 import { compareGear } from './gearComparison.ts';
 
 const slot = (name: string, takes = name): SlotDef => ({
@@ -40,7 +41,19 @@ const hero: ActorDef = {
 
 const content: Content = {
     room: { width: 10, height: 10 },
-    skills: {},
+    skills: {
+        slash: {
+            windup: 1,
+            moveFactor: 1,
+            recovery: 1,
+            twoWeapons: 'inTurn',
+            scales: { damage: 'attack' },
+            values: { damage: 1 },
+            area: { range: 1, width: 1 },
+            execute: () => undefined,
+        },
+    },
+    buffs: { braced: { strongestStays: true } },
     actors: { hero, other: hero },
     items: {
         sword: weapon(8, 12),
@@ -57,6 +70,7 @@ const content: Content = {
         warmCoat: thing('torso', { stats: { armor: 10, health: 5 } }),
         cloak: thing('torso', { stats: { barrier: 20 } }),
         gloves: thing('hands'),
+        belt: thing('belt'),
         ring: thing('hands', { effect: 'Glows' }),
         shyRing: thing('hands', {
             effect: 'Glows alone',
@@ -65,35 +79,68 @@ const content: Content = {
         smithsHat: thing('head', { outfit: 'Smith’s', implicit: { id: 'smiths', value: 3 } }),
         smithsCoat: thing('torso', { outfit: 'Smith’s' }),
         smithsGloves: thing('hands', { outfit: 'Smith’s' }),
+        beesHat: thing('head', { outfit: 'Smith’s', implicit: { id: 'bees', value: 3 } }),
     },
-    implicits: { smiths: { name: 'Smith’s Hat', stats: (value) => ({ armor: value }) } },
+    implicits: {
+        smiths: { name: 'Smith’s Hat', stats: (value) => ({ armor: value }) },
+        bees: { name: 'Bees’ Hat', describe: (value) => `Sting ${value} times` },
+    },
     affixes: {
-        tough: affix('tough'),
-        hardy: affix('hardy'),
-        quick: affix('quick'),
-        // One family, of which one only goes on weapons for two hands and reads the same.
-        warm: affix('warm', { family: 'weather' }),
-        cool: affix('cool', { family: 'weather' }),
-        coolSuffix: affix('coolest', { family: 'weather', kind: 'suffix' }),
-        mighty: affix('Mighty', { family: 'might' }),
-        mightyTwoHanded: affix('Mighty', { family: 'might' }),
-        fiery: affix('fiery', { family: 'type', types: () => ({ fire: 0.3 }) }),
-        icy: affix('icy', { family: 'type', types: () => ({ cold: 0.3 }) }),
-        foreign: affix('foreign', { onlyFor: 'other' }),
+        tough: affix('tough', { stats: (value) => ({ armor: value }) }),
+        healthy: affix('healthy', { stats: (value) => ({ health: value }) }),
+        mighty: affix('Mighty', { stats: (value) => ({ might: value }) }),
+        mightyTwoHanded: affix('Mighty', { stats: (value) => ({ might: value }) }),
+        hasty: affix('hasty', { stats: (value) => ({ haste: value }) }),
+        lined: affix('lined', { stats: (value) => ({ coldResistance: value }) }),
+        stubborn: affix('stubborn', { stats: (value) => ({ fortitude: value / 100 }) }),
+        careful: affix('careful', { stats: (value) => ({ lowHealthMargin: value / 100 }) }),
+        exploiting: affix('exploiting', { stats: (value) => ({ moreDamage: value / 10 }) }),
+        fiery: affix('fiery', { types: () => ({ fire: 0.3 }) }),
+        foreign: affix('foreign', { onlyFor: 'other', stats: (value) => ({ armor: value }) }),
         alone: affix('alone', {
             when: {
-                text: '{stat} alone',
+                text: 'Alone: {stat}',
                 holds: ({ isSingleWielding }) => isSingleWielding,
-                stats: (value) => ({ armor: value }),
+                stats: (value) => ({ haste: value }),
             },
         }),
         desperate: affix('desperate', {
             when: {
-                text: '{stat} on low health',
+                text: '{stat} while on [[low health]]',
                 holds: ({ isOnLowHealth }) => isOnLowHealth,
                 stats: (value) => ({ armor: value }),
             },
         }),
+        aloneAndDesperate: affix('aloneAndDesperate', {
+            when: {
+                text: '{stat} while alone and desperate',
+                holds: ({ isOnLowHealth, isSingleWielding }) => isOnLowHealth && isSingleWielding,
+                stats: (value) => ({ armor: value }),
+            },
+        }),
+        fireman: affix('fireman', {
+            against: {
+                text: '{stat} against [[Burning]] enemies',
+                holds: (target) => target.has('burning'),
+                stats: (value) => ({ might: value }),
+            },
+        }),
+        nimble: affix('nimble', {
+            afterDodge: {
+                ...{ text: '{stat} for 2 s after dodging', seconds: 2 },
+                stats: (value) => ({ might: value }),
+            },
+        }),
+        learned: affix('learned', {
+            state: { hits: 4 },
+            stats: (value, state) => ({ precision: value * Number(state.hits) }),
+        }),
+        harvest: affix('harvest', { describe: (value) => `Restore ${value} health after a kill` }),
+        bracing: affix('bracing', {
+            ownBuffs: ['braced'],
+            describe: (value) => `Deal another ${value} damage after a hit`,
+        }),
+        honse: affix('honse', { describe: () => 'Honse' }),
         strong: affix('strong', {
             power: [{ text: '{power}', to: ['hands'], share: (value) => value / 10 }],
         }),
@@ -101,259 +148,232 @@ const content: Content = {
 };
 
 let nextId = 1;
-const make = (kind: string, affixes: Record<string, number> = {}, level = 1): Item => ({
-    ...{ id: nextId++, kind, level },
+const make = (kind: string, affixes: Record<string, number> = {}): Item => ({
+    ...{ id: nextId++, kind, level: 1 },
     affixes: Object.entries(affixes).map(([id, value]) => ({ id, value })),
 });
-const compare = (before: Record<string, Item>, after: Record<string, Item>): GearComparison =>
-    compareGear(content, { kind: 'hero', inventory: { bag: [], worn: before } }, after);
-/** The signs of the lines of one item, by those lines, without `affix:`. */
-const signsOn = ({ lines }: GearComparison, { id }: Item) =>
-    Object.fromEntries(
-        lines
-            .filter(({ item }) => item.id === id)
-            .map(({ line, sign }) => [line.replace('affix:', ''), sign]),
+type Worn = Readonly<Record<string, Item>>;
+const wear = (worn: Worn) => ({ kind: 'hero', buffs: {}, inventory: { bag: [], worn } });
+/** The list that someone reads, line by line. */
+const list = (before: Worn, after: Worn): string[] =>
+    describeGearChanges(content, compareGear(content, wear(before), after).changes).map(
+        ({ amount, name, condition }) => [amount, name, condition].filter(Boolean).join(' '),
     );
-const arrowsOn = ({ stats }: GearComparison, { id }: Item) =>
-    Object.fromEntries(
-        stats.filter(({ item }) => item.id === id).map(({ stat, sign }) => [stat, sign]),
-    );
-/** The signs on two pairs of gloves with these affixes, first on those that come off. */
-const swapGloves = (
-    before: Record<string, number>,
-    after: Record<string, number>,
-    levels: readonly [number, number] = [1, 1],
-) => {
-    const [old, now] = [make('gloves', before, levels[0]), make('gloves', after, levels[1])];
-    const found = compare({ hands: old }, { hands: now });
-    return [signsOn(found, old), signsOn(found, now)];
-};
+const swapGloves = (before: Record<string, number>, after: Record<string, number>) =>
+    list({ hands: make('gloves', before) }, { hands: make('gloves', after) });
+const swap = (slotName: string, before: Item, after: Item) =>
+    list({ [slotName]: before }, { [slotName]: after });
+const inBoth = (item: Item) => ({ main: item, off: item });
 
-it('has an arrow up or down for the same affix with another roll, and nothing for an equal one', () => {
-    expect(swapGloves({ tough: 3 }, { tough: 4 })).toEqual([{}, { tough: 'better' }]);
-    expect(swapGloves({ tough: 4 }, { tough: 3 })).toEqual([{}, { tough: 'worse' }]);
-    expect(swapGloves({ tough: 4 }, { tough: 4 })).toEqual([{}, {}]);
-});
-
-it('has a slanted arrow for another affix of the family, by its tier', () => {
-    expect(swapGloves({ warm: 5 }, { cool: 6 })).toEqual([{}, { cool: 'higherTier' }]);
-    expect(swapGloves({ warm: 6 }, { cool: 5 })).toEqual([{}, { cool: 'lowerTier' }]);
-    // Whatever it rolled within that.
-    expect(swapGloves({ warm: 6 }, { cool: 10 })).toEqual([{}, { cool: 'sameTier' }]);
-});
-
-it('takes a prefix and a suffix for two families, as no winding key turns one into the other', () => {
-    expect(swapGloves({ warm: 5 }, { coolSuffix: 5 })).toEqual([
-        { warm: 'swapped' },
-        { coolSuffix: 'swapped' },
-    ]);
-});
-
-it('compares tiers of items of different levels on one scale', () => {
-    const grown: Content['affixes'] = {
-        warm: affix('warm', {
-            family: 'weather',
-            grows: true,
-            tiers: [{ level: 1, min: 3, max: 5 }],
-        }),
-        cool: affix('cool', {
-            family: 'weather',
-            grows: true,
-            tiers: [{ level: 1, min: 3, max: 5 }],
-        }),
-    };
-    const [old, now] = [make('gloves', { warm: 5 }, 1), make('gloves', { cool: 30 }, 30)];
-    const wearer = { kind: 'hero', inventory: { bag: [], worn: { hands: old } } };
-    const found = compareGear({ ...content, affixes: grown }, wearer, { hands: now });
-    // The best of level 1, and one of the worst of level 30.
-    expect(signsOn(found, now)).toEqual({ cool: 'higherTier' });
-});
-
-it('has a plus for what is gained and a minus for what is lost, unless both happen', () => {
-    expect(swapGloves({}, { tough: 3, quick: 3 })).toEqual([
-        {},
-        { tough: 'extra', quick: 'extra' },
-    ]);
-    expect(swapGloves({ tough: 3, quick: 3 }, {})).toEqual([{ tough: 'lost', quick: 'lost' }, {}]);
-    expect(swapGloves({ tough: 3 }, { tough: 4, quick: 3 })).toEqual([
-        {},
-        { tough: 'better', quick: 'extra' },
-    ]);
-    // Nobody can say which of the two that are gained takes the place of the one that is lost.
-    expect(swapGloves({ tough: 3, warm: 3 }, { hardy: 9, quick: 3, cool: 3 })).toEqual([
-        { tough: 'swapped' },
-        { hardy: 'swapped', quick: 'swapped', cool: 'sameTier' },
-    ]);
-});
-
-it('calls no element better than another', () => {
-    expect(swapGloves({ fiery: 1 }, { icy: 9 })).toEqual([
-        { fiery: 'swapped' },
-        { icy: 'swapped' },
-    ]);
-    // It is a matter between those two.
-    expect(swapGloves({ fiery: 1 }, { icy: 9, tough: 3 })[1]).toEqual({
-        icy: 'swapped',
-        tough: 'extra',
+describe('damage per second', () => {
+    it('comes first, as the difference between the numbers on both weapons', () => {
+        // 13 against 10, and 5 at half the speed.
+        expect(list({ main: make('sword') }, inBoth(make('pike', { mighty: 2 })))).toEqual([
+            '+3 DPS',
+            '+2 Might',
+        ]);
+        expect(swap('main', make('sword'), make('club'))).toEqual(['−7.5 DPS']);
+        // It is the weapon's own.
+        expect(swap('main', make('sword', { hasty: 5 }), make('sword', { hasty: 5 }))).toEqual([]);
     });
-    expect(swapGloves({ fiery: 1 }, { fiery: 9 })).toEqual([{}, {}]);
-});
 
-it('says nothing about an affix of another class, whether it comes or goes', () => {
-    expect(swapGloves({ tough: 3 }, { tough: 4, foreign: 5 })).toEqual([{}, { tough: 'better' }]);
-    expect(swapGloves({ foreign: 5 }, { tough: 3 })).toEqual([{}, { tough: 'extra' }]);
-});
+    it('lets two weapons take turns, each as fast as it is, as the simulation does', () => {
+        const [main, off] = [make('sword'), make('club')];
+        // 15 damage in three times as long as one swing of the sword.
+        expect(list({ main }, { main, off })).toEqual(['−5 DPS']);
+        const actor = wear({ main, off });
+        const turns = [0, 1].map((turn) => ({
+            damage: getAttackDamage(content, actor, 0.5, turn, 'slash'),
+            seconds: 1 / getWeaponSpeed(content, actor, 'slash', turn),
+        }));
+        const total = (key: 'damage' | 'seconds') => turns.reduce((sum, one) => sum + one[key], 0);
+        const [{ after } = { after: 0 }] = compareGear(content, wear({ main }), {
+            main,
+            off,
+        }).changes;
+        expect(after).toBeCloseTo(total('damage') / total('seconds'));
+    });
 
-it('counts a condition that waits for its moment, but not one that the gear rules out', () => {
-    expect(swapGloves({}, { desperate: 3, alone: 3 })).toEqual([{}, { desperate: 'extra' }]);
-    const [foil, sword] = [make('foil', { alone: 3 }), make('sword')];
-    // The second weapon ends it, though the first one stays, and halves what that deals.
-    const paired = compare({ main: foil }, { main: foil, off: sword });
-    expect(signsOn(paired, foil)).toEqual({ alone: 'lost', paired: 'worse' });
-    // Each weapon says what becomes of itself: the new one is a gain, and the old one is what loses.
-    expect(arrowsOn(paired, foil)).toEqual({ weaponDamage: 'worse', damagePerSecond: 'worse' });
-    expect(arrowsOn(paired, sword)).toMatchObject({ weaponDamage: 'better' });
-    const alone = compare({ main: foil, off: sword }, { main: foil });
-    expect(signsOn(alone, foil)).toEqual({ alone: 'extra', paired: 'better' });
-});
+    it('counts a two-handed weapon in place of two, and back', () => {
+        const [main, off, pike] = [make('sword'), make('club'), make('pike')];
+        expect(list({ main, off }, inBoth(pike))).toEqual(['+8 DPS']);
+        expect(list(inBoth(pike), { main, off })).toEqual(['−8 DPS']);
+    });
 
-it('compares a one-handed weapon with the one that comes off, and not with the one that stays', () => {
-    const [main, off, now] = [
-        make('sword', { tough: 3 }),
-        make('sword', { quick: 9 }),
-        make('club', { quick: 3 }),
-    ];
-    const found = compare({ main, off }, { main: now, off });
-    expect(found.comesOff).toEqual([main.id]);
-    expect(signsOn(found, now)).toEqual({ quick: 'swapped' });
-    expect(signsOn(found, main)).toEqual({ tough: 'swapped' });
-    expect(signsOn(found, off)).toEqual({});
-    expect(arrowsOn(found, now)).toEqual({
-        ...{ weaponDamage: 'worse', attackSpeed: 'worse', damagePerSecond: 'worse' },
+    it('counts every pellet', () => {
+        // Six of a quarter each.
+        expect(list({ main: make('sword') }, inBoth(make('shotgun')))).toEqual(['+5 DPS']);
+    });
+
+    it('goes by what a weapon that wants the other hand empty deals beside the new one', () => {
+        const [foil, sword] = [make('foil'), make('sword')];
+        // Both deal 10 then.
+        expect(list({ main: foil }, { main: foil, off: sword })).toEqual(['−10 DPS']);
+        expect(list({ main: foil, off: sword }, { main: foil })).toEqual(['+10 DPS']);
+    });
+
+    it('is nothing without a weapon', () => {
+        expect(list({}, { main: make('sword') })).toEqual(['+10 DPS']);
+        expect(list({ torso: make('coat') }, { torso: make('thickCoat') })).toEqual(['+2 Armor']);
     });
 });
 
-it('compares a two-handed weapon with both others: affixes add up, and what they deal is an average', () => {
-    const [main, off] = [
-        make('sword', { mighty: 4, warm: 2 }),
-        make('club', { mighty: 4, cool: 2 }),
-    ];
-    const pike = make('pike', { mightyTwoHanded: 9, tough: 3 });
-    const found = compare({ main, off }, { main: pike, off: pike });
-    expect(found.comesOff).toEqual([main.id, off.id]);
-    // 9 instead of 4 and 4, under the same name.
-    expect(signsOn(found, pike)).toEqual({ mightyTwoHanded: 'better', tough: 'swapped' });
-    expect(signsOn(found, main)).toEqual({ warm: 'swapped' });
-    expect(signsOn(found, off)).toEqual({ cool: 'swapped' });
-    // 13 against 10 and 5, whose sum is more. A speed of 1 against 1 and 0.5.
-    expect(arrowsOn(found, pike)).toEqual({
-        ...{ weaponDamage: 'better', attackSpeed: 'better', damagePerSecond: 'better' },
+describe('stats', () => {
+    it('add up over base and affixes of all that is worn, in one line for each', () => {
+        const [vest, coat] = [make('warmCoat', { healthy: 2 }), make('coat', { healthy: 10 })];
+        expect(swap('torso', coat, vest)).toEqual(['−3 Health']);
+        // As much from the base as from the affix.
+        expect(swap('torso', make('coat', { healthy: 5 }), make('warmCoat'))).toEqual([]);
+        const [main, off] = [make('sword', { mighty: 4 }), make('sword', { mighty: 4 })];
+        expect(list({ main, off }, inBoth(make('pike', { mightyTwoHanded: 9 })))).toEqual([
+            '+3 DPS',
+            '+1 Might',
+        ]);
     });
-    const weak = make('pike', { mightyTwoHanded: 7 });
-    expect(signsOn(compare({ main, off }, { main: weak, off: weak }), weak)).toEqual({
-        mightyTwoHanded: 'worse',
+
+    it('that only the old item has are lost, also base stats beside gains', () => {
+        expect(swap('torso', make('coat'), make('cloak'))).toEqual(['−10 Armor', '+20 Barrier']);
+        expect(swap('torso', make('warmCoat'), make('coat'))).toEqual(['−5 Health']);
+        expect(list(inBoth(make('staff')), { main: make('sword'), off: make('sword') })).toEqual([
+            '+8 DPS',
+            '−16 Spell Power',
+        ]);
+    });
+
+    it('stay losses when an alignment is gained, which isn’t listed', () => {
+        const before = { tough: 3, healthy: 4, mighty: 5, hasty: 6, lined: 7 };
+        expect(swapGloves(before, { fiery: 1 })).toEqual([
+            ...['−5 Might', '−6 Haste', '−4 Health', '−3 Armor', '−7% cold Resistance'],
+        ]);
+        expect(swapGloves({}, { fiery: 1 })).toEqual([]);
+    });
+
+    it('are the difference of what the simulation says', () => {
+        const [before, after] = [
+            { torso: make('warmCoat', { mighty: 3, exploiting: 2 }), hands: make('gloves') },
+            { torso: make('cloak', { exploiting: 5 }), hands: make('gloves', { exploiting: 1 }) },
+        ];
+        const [had, has] = [before, after].map((worn) => getStats(content, wear(worn))) as [
+            ReturnType<typeof getStats>,
+            ReturnType<typeof getStats>,
+        ];
+        const { changes } = compareGear(content, wear(before), after);
+        const found = changes.filter((one) => one.about === 'stat');
+        expect(found.map(({ stat }) => stat)).toEqual([
+            ...['might', 'moreDamage', 'health', 'armor', 'barrier'],
+        ]);
+        for (const { stat, ...one } of found)
+            expect(one).toMatchObject({ before: had[stat], after: has[stat] });
+    });
+
+    it('come to less on something that stays, as what raised it goes', () => {
+        const [hands, belt] = [make('gloves', { tough: 6 }), make('belt', { strong: 5 })];
+        // The Affix Power itself isn't listed.
+        expect(list({ hands, belt }, { hands, belt: make('belt', { healthy: 1 }) })).toEqual([
+            '+1 Health',
+            '−3 Armor',
+        ]);
+    });
+
+    it('of an affix for another class are neither gained nor lost', () => {
+        expect(swapGloves({ foreign: 5 }, { tough: 3 })).toEqual(['+3 Armor']);
+        expect(swapGloves({ tough: 3 }, { tough: 3, foreign: 5 })).toEqual([]);
+    });
+
+    it('count with what an affix remembers now', () => {
+        expect(swapGloves({ learned: 2 }, {})).toEqual(['−8 Precision']);
     });
 });
 
-it('compares two weapons, or one, with the two-handed one that comes off for them', () => {
-    const [main, off] = [make('sword', { mighty: 4 }), make('sword', { mighty: 4 })];
-    const pike = make('pike', { mightyTwoHanded: 7 });
-    const both = compare({ main: pike, off: pike }, { main, off });
-    expect(signsOn(both, main)).toEqual({ mighty: 'better' });
-    expect(signsOn(both, off)).toEqual({ mighty: 'better' });
-    expect(arrowsOn(both, main)).toEqual({ weaponDamage: 'worse', damagePerSecond: 'worse' });
-    const one = compare({ main: pike, off: pike }, { main });
-    expect(signsOn(one, main)).toEqual({ mighty: 'worse' });
+describe('what only counts sometimes', () => {
+    it('has a line of its own after the rest, never added to the plain stat', () => {
+        expect(swapGloves({ tough: 5 }, { desperate: 5, tough: 6, fireman: 3 })).toEqual([
+            '+1 Armor',
+            '+3 Might against [[Burning]] enemies',
+            '+5 Armor while on [[low health]]',
+        ]);
+        expect(swapGloves({ nimble: 2, fireman: 2 }, { nimble: 5, mighty: 1 })).toEqual([
+            ...[
+                '+1 Might',
+                '+3 Might for 2 s after dodging',
+                '−2 Might against [[Burning]] enemies',
+            ],
+        ]);
+    });
+
+    it('is a plain stat if the gear alone decides it, and nothing if that rules it out', () => {
+        const [sword, off, lone] = [make('sword'), make('sword'), make('sword', { alone: 5 })];
+        expect(list({ main: sword }, { main: lone })).toEqual(['+5 Haste']);
+        expect(list({ main: sword, off }, { main: lone, off })).toEqual([]);
+        // A second weapon ends it, though the first one stays.
+        expect(list({ main: lone }, { main: lone, off })).toEqual(['−5 Haste']);
+        const both = make('sword', { aloneAndDesperate: 4 });
+        expect(list({ main: both }, { main: both, off })).toEqual([
+            '−4 Armor while alone and desperate',
+        ]);
+    });
 });
 
-it('counts all pellets of a weapon, and has a sign for them', () => {
-    const [sword, shotgun] = [make('sword'), make('shotgun')];
-    const found = compare({ main: sword }, { main: shotgun, off: shotgun });
-    // As much for each shot, but six of them deal a quarter.
-    expect(arrowsOn(found, shotgun)).toEqual({ damagePerSecond: 'better' });
-    expect(signsOn(found, shotgun)).toEqual({ pellets: 'extra' });
+describe('what no number says', () => {
+    it('is named, for as long as it works', () => {
+        const [ring, shy, plain] = [make('ring'), make('shyRing'), make('gloves')];
+        expect(swap('hands', plain, ring)).toEqual(['+ Effect of hands']);
+        expect(swap('hands', ring, plain)).toEqual(['− Effect of hands']);
+        const [main, off] = [make('sword'), make('sword')];
+        expect(list({ main, off, hands: plain }, { main, off, hands: shy })).toEqual([]);
+        expect(list({ main, hands: plain }, { main, hands: shy })).toEqual(['+ Effect of hands']);
+    });
+
+    it('of an implicit goes with the piece that it needs, as do its numbers', () => {
+        const [torso, hands, plain] = [make('smithsCoat'), make('smithsGloves'), make('gloves')];
+        const [hat, bees] = [make('smithsHat'), make('beesHat')];
+        expect(list({ head: hat, torso, hands }, { head: hat, torso, hands: plain })).toEqual([
+            '−3 Armor',
+        ]);
+        expect(list({ head: bees, torso, hands: plain }, { head: bees, torso, hands })).toEqual([
+            '+ Effect of Bees’ Hat',
+        ]);
+    });
+
+    it('of an affix is its text, for as much as there is more or less of it', () => {
+        expect(swapGloves({}, { harvest: 5 })).toEqual(['+ Restore 5 health after a kill']);
+        expect(swapGloves({ harvest: 5 }, { harvest: 3 })).toEqual([
+            '− Restore 2 health after a kill',
+        ]);
+        expect(swapGloves({ harvest: 5 }, { harvest: 5 })).toEqual([]);
+        expect(swapGloves({ honse: 1 }, { honse: 5 })).toEqual([]);
+        expect(swapGloves({ honse: 1 }, {})).toEqual(['− Honse']);
+    });
+
+    it('adds up over several items, unless only the strongest counts', () => {
+        const [belt, plain] = [make('belt', { harvest: 4, bracing: 6 }), make('gloves')];
+        const hands = make('gloves', { harvest: 3, bracing: 2 });
+        expect(list({ belt, hands: plain }, { belt, hands })).toEqual([
+            '+ Restore 3 health after a kill',
+        ]);
+    });
 });
 
-it('makes no exception for a staff: little damage, and spell power as a gain', () => {
-    const [main, off, staff] = [make('sword'), make('sword'), make('staff')];
+it('reads as gains and losses, with a sign for each and percentages only for what is one by itself', () => {
+    const after = { lined: 1, stubborn: 5, careful: 10 };
+    const { changes } = compareGear(content, wear({ hands: make('gloves', { tough: 1 }) }), {
+        hands: make('gloves', after),
+    });
+    expect(describeGearChanges(content, changes)).toEqual([
+        { is: 'loss', amount: '−1', name: 'Armor' },
+        { is: 'gain', amount: '+5%', name: 'Fortitude' },
+        { is: 'gain', amount: '+1%', name: 'cold Resistance' },
+        { is: 'gain', amount: '+10%', name: 'Low Health Threshold' },
+    ]);
+});
+
+it('says which items come off, and finds nothing to say about wearing the same', () => {
+    const [main, off, pike] = [make('sword', { tough: 3 }), make('foil'), make('pike')];
     const worn = { main, off };
-    const held = { main: staff, off: staff };
-    expect(arrowsOn(compare(worn, held), staff)).toEqual({
-        ...{ weaponDamage: 'worse', damagePerSecond: 'worse', spellPower: 'better' },
-    });
-    const back = compare(held, worn);
-    expect(arrowsOn(back, main)).toEqual({ weaponDamage: 'better', damagePerSecond: 'better' });
-    expect(arrowsOn(back, staff)).toEqual({ spellPower: 'worse' });
-});
-
-it('compares base stats that both have, and calls others a gain only if none is lost for them', () => {
-    const swapCoats = (before: string, after: string) => {
-        const [old, now] = [make(before), make(after)];
-        const found = compare({ torso: old }, { torso: now });
-        return [arrowsOn(found, old), arrowsOn(found, now)];
-    };
-    expect(swapCoats('coat', 'thickCoat')).toEqual([{}, { armor: 'better' }]);
-    expect(swapCoats('thickCoat', 'coat')).toEqual([{}, { armor: 'worse' }]);
-    expect(swapCoats('coat', 'coat')).toEqual([{}, {}]);
-    expect(swapCoats('coat', 'warmCoat')).toEqual([{}, { health: 'better' }]);
-    expect(swapCoats('warmCoat', 'coat')).toEqual([{ health: 'worse' }, {}]);
-    // One in the place of the other.
-    expect(swapCoats('coat', 'cloak')).toEqual([{}, {}]);
-    expect(swapCoats('cloak', 'warmCoat')).toEqual([{}, {}]);
-});
-
-it('calls everything in an empty slot a gain', () => {
-    const [coat, sword, other] = [make('coat', { tough: 3 }), make('sword'), make('club')];
-    const found = compare({ main: sword }, { main: sword, torso: coat });
-    expect(found.comesOff).toEqual([]);
-    expect(signsOn(found, coat)).toEqual({ tough: 'extra' });
-    expect(arrowsOn(found, coat)).toEqual({ armor: 'better' });
-    // Also in a free hand.
-    expect(arrowsOn(compare({ main: sword }, { main: sword, off: other }), other)).toEqual({
-        ...{ weaponDamage: 'better', attackSpeed: 'better', damagePerSecond: 'better' },
-    });
-});
-
-it('loses an implicit that a swap breaks, also on a piece that stays on', () => {
-    const [head, torso, hands] = [make('smithsHat'), make('smithsCoat'), make('smithsGloves')];
-    const [plain, good] = [make('gloves'), make('gloves', { tough: 3 })];
-    const worn = { head, torso, hands };
-    expect(signsOn(compare(worn, { ...worn, hands: plain }), head)).toEqual({
-        'implicit:smiths': 'lost',
-    });
-    const swapped = compare(worn, { ...worn, hands: good });
-    expect(signsOn(swapped, head)).toEqual({ 'implicit:smiths': 'lost' });
-    expect(signsOn(swapped, good)).toEqual({ tough: 'extra' });
-    // The third piece makes it work, and without that, nothing is lost with it.
-    const back = compare({ ...worn, hands: plain }, worn);
-    expect(signsOn(back, head)).toEqual({ 'implicit:smiths': 'extra' });
-    const other = make('coat');
-    expect(compare({ head, torso }, { head, torso: other }).lines).toEqual([]);
-});
-
-it('says when something that stays on comes to less, as what raised it goes', () => {
-    const [gloves, belt] = [make('gloves', { tough: 5 }), make('belt', { strong: 5 })];
-    const belted: Content = { ...content, items: { ...content.items, belt: thing('belt') } };
-    const wearer = { kind: 'hero', inventory: { bag: [], worn: { hands: gloves, belt } } };
-    const found = compareGear(belted, wearer, { hands: gloves });
-    expect(signsOn(found, gloves)).toEqual({ tough: 'worse' });
-    expect(found.lines.find(({ item }) => item.id === gloves.id)?.value).toBe(5);
-});
-
-it('has signs for what a unique does, as long as it does it', () => {
-    const [ring, shy, plain, sword, other] = [
-        ...[make('ring'), make('shyRing'), make('gloves')],
-        ...[make('sword'), make('sword')],
-    ] as [Item, Item, Item, Item, Item];
-    expect(signsOn(compare({ hands: plain }, { hands: ring }), ring)).toEqual({ effect: 'extra' });
-    const armed = { main: sword, off: other };
-    expect(compare({ ...armed, hands: plain }, { ...armed, hands: shy }).lines).toEqual([]);
-    expect(signsOn(compare({ main: sword }, { main: sword, hands: shy }), shy)).toEqual({
-        effect: 'extra',
-    });
-});
-
-it('finds nothing to say about wearing the same', () => {
-    const worn = { main: make('foil', { tough: 3 }), torso: make('coat') };
-    expect(compare(worn, worn)).toEqual({ comesOff: [], lines: [], stats: [] });
+    expect(compareGear(content, wear(worn), worn)).toEqual({ comesOff: [], changes: [] });
+    expect(compareGear(content, wear(worn), inBoth(pike)).comesOff).toEqual([main.id, off.id]);
+    expect(compareGear(content, wear(worn), { main, off: make('sword') }).comesOff).toEqual([
+        off.id,
+    ]);
+    expect(compareGear(content, wear({}), worn).comesOff).toEqual([]);
 });

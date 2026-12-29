@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Content } from '../sim/content.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
-import { listBaseStats } from './statText.ts';
+import { formatChange, listBaseStats } from './statText.ts';
 
 const content: Content = { room: { width: 1, height: 1 }, actors: {}, skills: {} };
 
@@ -67,4 +67,15 @@ it('says what a weapon deals in a second, with all of its pellets, and as it is 
     const inHand = { ...weapon, damage: { min: 12, max: 18 } };
     const halved = listBaseStats(content, { weapon }, inHand);
     expect([halved.main?.value, halved.third?.value]).toEqual(['12–18', '16.9']);
+});
+
+it('says how much more or less there is by the numbers that show, always with a sign', () => {
+    // 5.2 and 11.9, though it is 6.62 before both are rounded.
+    expect(formatChange('damagePerSecond', 5.24, 11.86)).toBe('+6.7');
+    expect(formatChange('armor', 12, 4)).toBe('−8');
+    expect(formatChange('fireResistance', 60, 0)).toBe('−60%');
+    expect(formatChange('vampirism', 0.02, 0.05)).toBe('+3%');
+    expect(formatChange('naturalHealthRecovery', 0, 0.5)).toBe('+0.5/s');
+    expect(formatChange('recentlyLonger', 1, 0.5)).toBe('−0.5 s');
+    expect(formatChange('armor', 1.01, 1.04)).toBeUndefined();
 });

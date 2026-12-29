@@ -18,6 +18,9 @@ What is a surprise isn't in here.
 
 #### Interface
 
+- **Comparing items:** Tooltips now list everything that would change if you wear the item, added up, with DPS first
+  - Try: Point at a two-handed weapon while you hold two others
+- **Comparing items:** Arrows and other signs no longer appear in tooltips
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
 
 #### Sound

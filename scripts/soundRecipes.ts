@@ -27,9 +27,6 @@ const croak = (at: number, note: number, loudness = 0): SoundPart[] => [
     { raw: 'frogRibbit1', at, note, loudness: loudness - 4 },
 ];
 
-/** The loudest part of a gust. */
-const GUST = { raw: 'windGust', cut: { from: 0.52, seconds: 0.45 }, fade: 0.25 } as const;
-
 /** Crisp leaves over a warm swing that is so loud, as all of the leaves is high, which tires. */
 const swingLeaves = (
     leaves: string,
@@ -96,20 +93,7 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'staticShotHeavy-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
-    // The same soft swing, alone and under a whip. The user chose both out of five.
-    'pointSwing-soft': [
-        { raw: 'pointSwing-swingQuick1', cut: { from: 0.1, seconds: 0.35 }, fade: 0.15 },
-    ],
-    'pointSwing-whip': [
-        { raw: 'pointSwing-fencing59422', loudness: -4 },
-        { raw: 'pointSwing-swingQuick1', cut: { from: 0.11, seconds: 0.3 }, fade: 0.15 },
-    ],
-    // A deep breath of cold wind.
-    'coldCast-wind1': [{ ...GUST }],
-    'coldCast-wind2': [{ ...GUST, note: 2 }],
-    'coldCast-wind3': [{ ...GUST, note: -2 }],
     // Heavy ones are lower, and more of them is the swing.
-    'natureCast-leaves2': swingLeaves('cropGrab8', { body: 'acidImpact2', loudness: -4, note: 0 }),
     'natureCast-leaves3': swingLeaves('cropGrab10', { body: 'acidImpact5', loudness: 2, note: 0 }),
     'natureCastHeavy-leaves1': swingLeaves('cropGrab5', {
         ...{ body: 'acidImpact1', loudness: 2, note: -4 },
@@ -119,10 +103,6 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     }),
     'fireCastHeavy-designed3': [{ raw: 'fireCast-designed3', note: -3 }],
     'blast-designed3': [{ raw: 'fireCast-designed3', note: -6 }],
-    // The cast again, short and deep.
-    'fireHit-designed4': [
-        { raw: 'fireCast-designed4', cut: { from: 0, seconds: 0.4 }, fade: 0.2, note: -4 },
-    ],
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Its first boom, without the tail.
     'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],

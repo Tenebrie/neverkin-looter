@@ -96,10 +96,10 @@ const STRIKE_CUES = {
     },
     pointSwing: {
         ...SWING,
-        candidates: ['pointSwing-soft', 'pointSwing-whip'],
+        candidates: ['pointSwing-ownC'],
     },
     pointHit: {
-        candidates: ['pointHit-arrowBody54276', 'pointHit-arrowBody54277'],
+        candidates: ['pointHit-ownB'],
         ...HIT,
     },
     bluntSwing: {
@@ -140,6 +140,9 @@ const STRIKE_CUES = {
 const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>>>) => cues;
 
 const OTHER_CUES = defineCues({
+    /** Thrusts of heavy attacks, see `strikeWeights.ts`. */
+    pointSwingHeavy: { ...SWING, loudness: -5, candidates: ['pointSwing-ownD'] },
+    pointHitHeavy: { ...HIT, loudness: -2, candidates: ['pointHit-ownC'] },
     critical: {
         candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
         ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
@@ -164,21 +167,20 @@ const OTHER_CUES = defineCues({
     staticStrike: { ...ZAP, loudness: -4, candidates: ['staticStrike-lightningCast7'] },
     fireCast: { ...CAST, candidates: ['fireCast-designed4'] },
     fireCastHeavy: { ...CAST, loudness: -1, candidates: ['fireCastHeavy-designed3'] },
-    fireHit: { ...ELEMENT_HIT, candidates: ['fireHit-designed4'] },
+    fireHit: { ...ELEMENT_HIT, candidates: ['fireHit-ownA'] },
     /** Someone catches fire. */
     ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
-    coldCast: {
-        ...CAST,
-        candidates: ['coldCast-wind1', 'coldCast-wind2', 'coldCast-wind3'],
-    },
-    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ice1', 'coldHit-ice2', 'coldHit-ice3'] },
+    coldCast: { ...CAST, candidates: ['coldCast-ownA'] },
+    coldCastHeavy: { ...CAST, loudness: -1, candidates: ['coldCast-ownD'] },
+    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ownB'] },
+    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHit-ownA'] },
     // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.
     natureCast: { ...CAST, candidates: ['natureCast-leaves3'] },
     natureCastHeavy: {
         ...{ ...CAST, loudness: -1 },
         candidates: ['natureCastHeavy-leaves3'],
     },
-    natureHit: { ...ELEMENT_HIT, candidates: ['natureCast-leaves2'] },
+    natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-ownB'] },
     natureHitHeavy: {
         ...{ ...ELEMENT_HIT, loudness: 1 },
         candidates: ['natureCastHeavy-leaves1'],

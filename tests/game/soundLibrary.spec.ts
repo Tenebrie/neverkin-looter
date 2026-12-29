@@ -98,15 +98,21 @@ const SPARES = [
     { sound: 'slam-spareDoor', ...about },
     { sound: 'slam-spareCrate', ...about, problem: 'It is clipped: its peaks are cut off' },
     { sound: 'loot-spareCoin', cue: 'loot', why: 'Too long' },
+    { sound: 'loot-ownPurse', cue: 'loot', why: 'A purse that lands', isOurs: true },
 ];
 
-test('the sound library has the pile at the bottom, to keep or reject what is on it', async ({
+test('the sound library has new sounds at the top and the pile at the bottom, to keep or reject them', async ({
     page,
 }, testInfo) => {
     let pile: unknown = SPARES;
     await page.route('**/sounds/pile/pile.json', (route) => route.fulfill({ json: pile }));
     await page.goto('/sounds#loot');
-    const section = page.locator('.pile');
+    // What we made is apart from what gets a second chance, and comes first.
+    const ours = page.locator('.pile.new');
+    await expect(ours).toContainText('loot-ownPurse');
+    await expect(ours).not.toContainText('spare');
+    const section = page.locator('.pile.second');
+    await expect(section).not.toContainText('ownPurse');
     const door = page.locator('[data-spare=slam-spareDoor]');
     await expect(section.locator('h3')).toHaveText(['blunt slam', 'loot']);
     await expect(door).toContainText('Brighter than the others');
@@ -125,34 +131,35 @@ test('the sound library has the pile at the bottom, to keep or reject what is on
     // Straight from the comment to a button, which stays where it is.
     const comment = page.getByLabel('Comment on slam-spareDoor');
     await comment.pressSequentially('Warm, for a door');
-    await door.getByRole('button', { name: 'Keep' }).click();
+    await door.getByRole('button', { name: 'Great' }).click();
     const coin = page.locator('[data-spare=loot-spareCoin]');
-    await coin.getByRole('button', { name: 'Reject' }).click();
+    await coin.getByRole('button', { name: 'Never' }).click();
     await page.getByRole('button', { name: 'Undo Spare for loot of loot-spareCoin' }).click();
     await expect(coin).toHaveAttribute('data-decision', 'open');
-    await coin.getByRole('button', { name: 'Reject' }).click();
+    await coin.getByRole('button', { name: 'Never' }).click();
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath('pile.png') });
 
     await page.reload();
     await expect(comment).toHaveValue('Warm, for a door');
-    await expect(door).toHaveAttribute('data-decision', 'keep');
-    await page.getByLabel('What this is about').fill('Spare sounds');
-    await page.getByRole('button', { name: 'Send 2' }).click();
-    await expect(page.getByRole('status')).toContainText('Sent: logs/sounds/');
-    const folder = testInfo.outputPath('sounds');
-    const [name = ''] = readdirSync(folder);
-    const read = (file: string) => readFileSync(join(folder, name, file), 'utf8');
-    expect(JSON.parse(read('changes.json'))).toMatchObject({
-        changes: [
-            {
-                ...{ type: 'pile', sound: 'slam-spareDoor', cue: 'bluntSlam' },
-                ...{ decision: 'keep', comment: 'Warm, for a door' },
-            },
-            { type: 'pile', sound: 'loot-spareCoin', cue: 'loot', decision: 'reject', comment: '' },
-        ],
+    await expect(door).toHaveAttribute('data-decision', 'great');
+    // All of it is sent by itself, and nothing waits for a button.
+    await expect(page.getByRole('button', { name: 'Nothing to send' })).toBeDisabled();
+    const verdicts = testInfo.outputPath('spareSounds.jsonl');
+    const readLast = () => {
+        const lines = existsSync(verdicts) ? readFileSync(verdicts, 'utf8').trim().split('\n') : [];
+        return Object.fromEntries(
+            lines
+                .map((line) => JSON.parse(line) as Record<string, string>)
+                .map(({ sound = '', decision, comment }) => [sound, [decision, comment]]),
+        );
+    };
+    await expect.poll(readLast).toEqual({
+        'slam-spareDoor': ['great', 'Warm, for a door'],
+        'loot-spareCoin': ['never', ''],
     });
-    expect(read('changes.md')).toContain('keep, and find it a home: “Warm, for a door”');
+    await page.getByRole('button', { name: 'Undo Spare for loot of loot-spareCoin' }).click();
+    await expect.poll(readLast).toMatchObject({ 'loot-spareCoin': ['open', ''] });
 
     // Once that is applied.
     pile = [];

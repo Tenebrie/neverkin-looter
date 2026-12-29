@@ -22,9 +22,11 @@ export const SOUND_SETTINGS = {
 export type SoundSetting = keyof typeof SOUND_SETTINGS;
 export const SETTING_NAMES = Object.keys(SOUND_SETTINGS) as SoundSetting[];
 
-/** What to do with a sound on the pile: find it a home later, or never use it. `open` is only a comment. */
-const PILE_DECISIONS = ['open', 'keep', 'reject'] as const;
+/** What the user thinks of a spare sound, the best first (their own scale, 2026-12-29). `open` is no vote, but maybe a comment. */
+export const PILE_DECISIONS = ['great', 'okay', 'open', 'meh', 'never'] as const;
 export type PileDecision = (typeof PILE_DECISIONS)[number];
+/** What browsers may still have from when there were only two. */
+const EARLIER: Readonly<Record<string, PileDecision>> = { keep: 'okay', reject: 'never' };
 
 export type SoundChange =
     | { type: 'setting'; cue: string; setting: SoundSetting; from: number; to: number }
@@ -33,7 +35,12 @@ export type SoundChange =
     /** What the user says about a sound on the pile, which was bought for this cue. The comment may be empty. */
     | { type: 'pile'; sound: string; cue: string; decision: PileDecision; comment: string };
 
+/** What the user says about a spare sound. */
+export type SpareVerdict = Extract<SoundChange, { type: 'pile' }>;
+
 export type SoundRequest =
+    /** Verdicts are kept by themselves, as votes are, and the last one about a sound counts. */
+    | { type: 'judge'; id: number; verdicts: readonly SpareVerdict[] }
     | { type: 'send'; id: number; note: string; changes: readonly SoundChange[] }
     | ({ type: 'vote'; id: number; sound: string } & SoundOpinion);
 
@@ -42,6 +49,7 @@ export interface SoundAnswers {
     /** The folder they are kept in, or null if they couldn't be kept. */
     send: { name: string | null };
     vote: { isKept: true };
+    judge: { isKept: boolean };
 }
 
 /** Where the server takes these requests, beside those of players. */
@@ -75,12 +83,20 @@ export function toSoundChange(value: unknown): SoundChange | undefined {
     }
     if (value.type === 'pile' && isSoundName(value.sound) && isName(value.cue)) {
         const { sound, cue, comment } = value;
-        const decision = PILE_DECISIONS.find((one) => one === value.decision);
+        const said = value.decision;
+        const decision =
+            PILE_DECISIONS.find((one) => one === said) ??
+            (typeof said === 'string' && Object.hasOwn(EARLIER, said) ? EARLIER[said] : undefined);
         if (!decision || !isText(comment) || comment.length > MAX_SOUND_COMMENT) return undefined;
         return { type: 'pile', sound, cue, decision, comment };
     }
     return undefined;
 }
+
+const toVerdict = (value: unknown): SpareVerdict | undefined => {
+    const change = toSoundChange(value);
+    return change?.type === 'pile' ? change : undefined;
+};
 
 /** Returns undefined for anything malformed, as anyone could send it. */
 export function parseSoundRequest(data: unknown): SoundRequest | undefined {
@@ -90,6 +106,10 @@ export function parseSoundRequest(data: unknown): SoundRequest | undefined {
     if (type === 'vote' && isSoundName(sound)) {
         const opinion = toSoundOpinion(request);
         return opinion && { type, id, sound, ...opinion };
+    }
+    if (type === 'judge') {
+        const verdicts = toAll(request.verdicts, MAX_CHANGES, toVerdict);
+        return verdicts && verdicts.length > 0 ? { type, id, verdicts } : undefined;
     }
     if (type !== 'send' || !isText(note)) return undefined;
     // All or nothing, as what is left out would never be missed.
@@ -113,9 +133,11 @@ export const describeSetting = (setting: SoundSetting, value: number): string =>
     SETTING_TEXTS[setting].describe(value);
 
 const DECISION_TEXTS: Readonly<Record<PileDecision, string>> = {
-    open: 'not decided',
-    keep: 'keep, and find it a home',
-    reject: 'reject',
+    great: 'great',
+    okay: 'okay',
+    open: 'no vote',
+    meh: 'meh',
+    never: 'never',
 };
 
 /** What a change is about, and what it changes, in words. */

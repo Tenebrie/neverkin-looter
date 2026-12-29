@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { isRecord } from '../src/net/messageChecks.ts';
 import { readBoughtSounds } from './boughtSounds.ts';
+import type { SpareSound } from '../src/soundLibrary/soundPile.ts';
 import type { Standing } from './soundStandings.ts';
-import { findStandingProblem, isSaid } from './soundStandings.ts';
+import { findStandingProblem, isSaid, listPile } from './soundStandings.ts';
 
 // What `docs/madeSounds.json` says about every sound that is our own, so that we may pass it on.
 
@@ -57,3 +58,9 @@ export function readAllSounds(): Readonly<Record<string, Standing>> {
     if (twice !== undefined) throw new Error(`${twice} is bought and made`);
     return { ...bought, ...made };
 }
+
+/** All that isn't in the game and may still come into it: what we made first, and then what was bought. */
+export const listSpareSounds = (): SpareSound[] => [
+    ...listPile(readMadeSounds()).map((spare) => ({ ...spare, isOurs: true as const })),
+    ...listPile(readBoughtSounds()),
+];

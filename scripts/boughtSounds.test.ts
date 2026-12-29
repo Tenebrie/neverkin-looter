@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { CUES } from '../src/client/sound/cues.ts';
 import { findCue } from '../src/soundLibrary/soundDraft.ts';
 import { ALLOWANCE, countCreditsLeft, readBoughtSounds, toBoughtSounds } from './boughtSounds.ts';
-import { readAllSounds, toMadeSounds } from './madeSounds.ts';
+import { listSpareSounds, toMadeSounds } from './madeSounds.ts';
 import { listInUse, listPile } from './soundStandings.ts';
 
 const about = { file: 'a.wav', maker: 'Someone', page: 'https://example.com', id: '1' };
@@ -39,7 +39,7 @@ it('refuses a sound in two places, or on the pile without its cue or the reason'
 });
 
 it('has only sounds on the pile that the workshop can show', () => {
-    for (const { sound, cue } of listPile(readAllSounds())) {
+    for (const { sound, cue } of listSpareSounds()) {
         expect(sound).toMatch(/^[a-z][a-zA-Z]*-[a-zA-Z0-9]+$/);
         expect(findCue(CUES, cue), `the cue ${cue} of ${sound}`).toBeDefined();
     }

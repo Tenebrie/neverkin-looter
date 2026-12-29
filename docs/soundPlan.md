@@ -92,8 +92,10 @@ model was told.
 - **From descriptions,** with MOSS-SoundEffect 2 (Apache 2.0) on this Mac: about 20 seconds for each. It barks like a dog, but most
   short sounds come out as rumble or almost silent. That isn't the Mac's fault, as the processor alone makes the same. The 100 steps and 30 seconds that its makers
   recommend weren't tried, as each sound would take minutes. `npm run sounds:make`.
-- **Stable Audio 3** (small-sfx) hasn't been tried. Its licence is free for us and leaves the sounds to us, but forbids using them to train other large models. WTFPL allows everything, so they
-  couldn't be passed on under it without a note. One has to accept its terms with an account to download it.
+- **Parts from descriptions,** with Stable Audio 3 (small-sfx) on this Mac, since the user accepted its terms (2026-12-29): under a second for each, so one makes 24 and keeps the best by likeness and measurements.
+  Branches, leaves, vines, frost and footsteps are good, and flames and magic aren't. It makes the parts of a design, not whole sounds. `docs/soundDesigns/grownParts.json` says how those in the pack `grown` were made.
+  Its licence leaves the sounds to us, but forbids using them to train other large models. WTFPL allows everything, so before such sounds go into the public repository, they need a note.
+  It can also vary a sound that there is, for siblings: only our own and free ones, never bought ones, as Splice forbids that.
 
 **What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
 user hears one.
@@ -208,15 +210,26 @@ whether the method works, before there is any system to regret.
 - `tune sound.` lists what else can be tried while playing: the compressor, and `sound.ducking`, which is how much
   warnings, slams and critical hits turn everything else down.
 - `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
-  heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
+  heard in several situations and adjusted. `docs/workshops.md` says how to apply what the user sends. Votes there
   count as those with F7 do.
-- **The pile** is what was bought and didn't fit, and what we made and the user hasn't judged, for the user to hear at the bottom of the sound workshop. Its raw file goes into
+- **The sound workshop has two places for sounds that the game doesn't use.** "New sounds", at the top, are those that we made for a cue: probably good enough, and
+  waiting for the user's ears. "Second chances", at the bottom, are the pile: what was bought and was bad where it was tried. Both are the same in the files. Its raw file goes into
   `sounds/pile`, and its entry in `boughtSounds.json` or `madeSounds.json` says `"pile": { "cue": "hit", "why": "Too bright" }`. `dev` and `play` serve it, but
-  no build has it. What the user says comes with the workshop's other changes: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry.
+  no build has it. What the user says comes by itself into `logs/spareSounds.jsonl`: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry. Only the user throws a bought sound
+  out, and only from the pile: "in case they're bad for the chosen case, but good for something else" (2026-12-29). What they vote out in the game goes on the pile.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
   counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. The menu's settings set the loudness of everything, of effects and of the surroundings, and `volume` in the terminal that of everything. Music gets a slider once the game plays any.
 - The `soundEngineer` agent measures the mix.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
+
+## Tools
+
+- `npm run sounds:alike -- <new.wav> <liked.wav>...`: whether a sound belongs to those that the user likes, by a local model that listens.
+  Run it on every variation before the user hears it, and leave what doesn't belong on the pile. "Borrowed ears" says what such models may hear, and how well they do.
+- `npm run sounds:alike -- --kinds <wavs>`: what sounds are, such as a whoosh or a footstep. Believe it where it is sure. It doesn't know magic.
+- `npm run sounds:design -- <name>`: builds the sounds of `docs/soundDesigns/<name>.sfx.json` from layers and free recordings, in a second, and puts each
+  where `docs/madeSounds.json` says, such as on the pile of the sound workshop. The `sound-effects` skill says how to design them. Such sounds are ours, and may be passed on.
+- `npm run sounds:make -- <file>`: the same from descriptions, with a model on this Mac. Not good enough yet, see "Our own sounds".
 
 ## To decide
 

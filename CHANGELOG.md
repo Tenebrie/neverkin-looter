@@ -21,7 +21,10 @@ What is a surprise isn't in here.
 
 #### Sound
 
-- **Rapiers and spears:** Thrusts sound softer and deeper
+- **Rapiers, spears and needles:** Thrusts and their hits have new sounds, and heavy attacks have their own
+- **Cold:** Has new sounds, and heavy attacks have their own
+- **Fire and nature:** Hits have new sounds
+  - Try: a heavy attack with cold damage, beside a light one
 
 ### 2026-12-28
 

@@ -14,6 +14,7 @@ What is a surprise isn't in here.
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
 - **Mist:** Drifts through the town and the harbour
 - **Bird people:** Have calmer necks, heads and feathers
+- **White flashes:** No longer appear for a moment on edges
 
 #### Interface
 

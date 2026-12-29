@@ -1,5 +1,6 @@
 import { describeAffix, splitLines } from '../client/statText.ts';
 import { readTemplate } from '../net/lineTemplate.ts';
+import { outfits } from '../content/allOutfits.ts';
 import type { Change, FieldValue, Subject } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import type { Content, GlossaryEntry } from '../sim/content.ts';
@@ -9,6 +10,8 @@ import { createFamilyFinder } from './affixFamilies.ts';
 import type { Definition } from './definitionFields.ts';
 import { findDef, isSameValue, readField, withField } from './definitionFields.ts';
 import { getChangeKey } from './draft.ts';
+import type { Outfits } from './implicitWords.ts';
+import { isSameImplicit, readImplicit, withImplicit } from './implicitWords.ts';
 import { getLineShape, retellLine, toTemplate } from './lineWording.ts';
 
 /** How a change relates to the game as it is now, which may have gone on since it was made. */
@@ -79,7 +82,11 @@ const createAffix = (text: string): AffixDef => ({
 
 const NEW_WORD: ItemTagDef & GlossaryEntry = { name: '', description: '' };
 
-export function applyDraft(base: Content, changes: readonly Change[]): DraftedContent {
+export function applyDraft(
+    base: Content,
+    changes: readonly Change[],
+    allOutfits: Outfits = outfits,
+): DraftedContent {
     const items: Record<string, ItemDef> = { ...base.items };
     const affixes: Record<string, AffixDef> = { ...base.affixes };
     const itemTags: Record<string, ItemTagDef> = { ...base.itemTags };
@@ -87,6 +94,7 @@ export function applyDraft(base: Content, changes: readonly Change[]): DraftedCo
     const all: Record<Subject['type'], Record<string, Definition>> = {
         ...{ item: items, affix: affixes, tag: itemTags, keyword: glossary },
     };
+    let { implicits = {} } = base;
     const toFamily = createFamilyFinder(base);
     const states = new Map<string, ChangeState>();
     const texts = new Map<string, Extract<Change, { type: 'text' }>[]>();
@@ -98,6 +106,21 @@ export function applyDraft(base: Content, changes: readonly Change[]): DraftedCo
 
     const apply = (change: Change): ChangeState => {
         if (change.type === 'note' && change.about.type === 'place') return 'open';
+        if (change.about.type === 'outfit') {
+            const outfit = Object.hasOwn(allOutfits, change.about.id)
+                ? allOutfits[change.about.id]
+                : undefined;
+            if (!outfit) return 'gone';
+            if (change.type !== 'implicit') return 'open';
+            const { from, to } = change;
+            if (to.on !== null && !outfit.kinds.includes(to.on)) return 'gone';
+            const now = readImplicit(base, outfit);
+            if (isSameImplicit(now, to)) return 'done';
+            const told = withImplicit({ items, implicits }, outfit, to);
+            Object.assign(items, told.items);
+            ({ implicits } = told);
+            return isSameImplicit(now, from) ? 'open' : 'moved';
+        }
         const about = change.about as Subject;
         const known = findDef(base, about);
         if (change.type === 'add') {
@@ -166,7 +189,7 @@ export function applyDraft(base: Content, changes: readonly Change[]): DraftedCo
         states.set(getChangeKey(change), apply(change));
 
     return {
-        content: { ...base, items, affixes, itemTags, glossary },
+        content: { ...base, items, affixes, itemTags, glossary, implicits },
         states,
         describeLines: (content, item, rolled) =>
             describeAffix(content, item, rolled).flatMap((line) => {

@@ -16,6 +16,10 @@ it('leads back to what was open', () => {
         wanted: ['sturdy', 'nimble'],
         on: 'coat',
         sort: '-armor',
+        having: ['armor', 'might'],
+        implicit: 'missing',
+        from: 3,
+        to: 12,
     };
     expect(parseAddress(formatAddress(open))).toEqual(open);
 });

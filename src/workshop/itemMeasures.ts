@@ -84,9 +84,15 @@ const WORTH: Readonly<Record<Exclude<BaseStat, `${string}Resistance`>, number>> 
 };
 const RESISTANCE_WORTH = 0.6;
 
+/** What so much of one stat is worth. */
+export function getWorthOf(stat: StatName, value: number): number {
+    const known = (WORTH as Partial<Record<StatName, number>>)[stat];
+    return value * (known ?? (stat.endsWith('Resistance') ? RESISTANCE_WORTH : 0));
+}
+
 /** What its stats are worth together, without a weapon's damage. */
 export const getStatWorth = ({ stats }: Pick<ItemMeasures, 'stats'>): number =>
-    (Object.entries(stats) as [StatName, number][]).reduce((sum, [stat, value]) => {
-        const known = (WORTH as Partial<Record<StatName, number>>)[stat];
-        return sum + value * (known ?? (stat.endsWith('Resistance') ? RESISTANCE_WORTH : 0));
-    }, 0);
+    (Object.entries(stats) as [StatName, number][]).reduce(
+        (sum, [stat, value]) => sum + getWorthOf(stat, value),
+        0,
+    );

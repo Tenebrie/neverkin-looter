@@ -1,14 +1,19 @@
 import type { AffixDef, AffixKind } from '../sim/affixes.ts';
 import { getRollRange, isUnique, listAffixesFor } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
-import { getOutfitItems } from '../content/defineOutfit.ts';
+import { findStatRank } from '../client/statOrder.ts';
+import type { Outfit } from '../content/defineOutfit.ts';
+import { glossary } from '../content/glossary.ts';
 import { outfits } from '../content/allOutfits.ts';
 import { getLowerBase } from '../content/defineHigherBase.ts';
 import { describeLevels, toWords } from '../net/workshopChangeText.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { isOwnFamily } from './affixFamilies.ts';
+import type { Outfits } from './implicitWords.ts';
 import { getReach } from './reachableAffixes.ts';
 import { getDropWeight } from '../sim/items.ts';
+import type { StatName } from '../sim/stats.ts';
+import { HARMFUL_TYPES, resistanceOf } from '../sim/stats.ts';
 import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
 
 // How the workshop sorts items and affixes. Which affixes an item can have, only `src/sim/affixes.ts`
@@ -34,9 +39,27 @@ export function listPlaces(content: Pick<Content, 'items' | 'bodies'>): string[]
     return [...new Set([...onBodies, ...worn])].filter((place) => worn.has(place));
 }
 
-/** The name of the outfit that an item is a piece of. */
-export const findOutfit = (id: string): string | undefined =>
-    Object.values(outfits).find((outfit) => Object.hasOwn(getOutfitItems({ outfit }), id))?.name;
+/** An outfit by its name in the code. */
+export const findOutfitById = (id: string): Outfit<string> | undefined =>
+    Object.hasOwn(outfits, id) ? (outfits as Outfits)[id] : undefined;
+
+/** The outfit that an item is a piece of. */
+export const findOutfitOf = (item: string): Named<Outfit<string>> | undefined =>
+    Object.entries<Outfit<string>>(outfits).find(([, outfit]) => Object.hasOwn(outfit.items, item));
+
+/** The same, by what players call it. */
+export const findOutfit = (item: string): string | undefined => findOutfitOf(item)?.[1].name;
+
+/**
+ * The stats that a base can have, which are those whose tooltip has an icon for them, in the order of the character sheet.
+ * What a weapon says about itself has an icon too, and no place there.
+ */
+export const BASE_STATS: readonly StatName[] = [
+    ...Object.entries(glossary)
+        .filter(([name, entry]) => 'icon' in entry && findStatRank(name as StatName) !== undefined)
+        .map(([name]) => name as StatName),
+    ...HARMFUL_TYPES.map(resistanceOf),
+].toSorted((a, b) => (findStatRank(a) ?? 0) - (findStatRank(b) ?? 0));
 
 /** Every level that an item can have. */
 export const LEVELS: readonly number[] = Array.from(

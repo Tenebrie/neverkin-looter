@@ -27,12 +27,8 @@ const croak = (at: number, note: number, loudness = 0): SoundPart[] => [
     { raw: 'frogRibbit1', at, note, loudness: loudness - 4 },
 ];
 
-/** The loudest part of a gust, and what is in it. */
-const carryOnWind = (note: number, carried: SoundPart): SoundPart[] => [
-    { raw: 'windGust', cut: { from: 0.52, seconds: 0.45 }, fade: 0.25, note },
-    { at: 0.03, loudness: -6, fade: 0.12, ...carried },
-];
-const LEAVES = { raw: 'leavesGrab1', note: -4, below: 3800, highs: -3, loudness: -3 } as const;
+/** The loudest part of a gust. */
+const GUST = { raw: 'windGust', cut: { from: 0.52, seconds: 0.45 }, fade: 0.25 } as const;
 
 /**
  * Sounds that are put together from raw files. Any other is a raw file of the same name. Raw files that
@@ -106,13 +102,14 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'magicSwing-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
-    // A deep breath of wind that carries snow, and one that carries leaves. Their highs are taken off, as they tire at every attack.
-    'coldCast-snowWind1': carryOnWind(0, { raw: 'snowImpact59733', note: -4, below: 3500 }),
-    'coldCast-snowWind2': carryOnWind(2, { raw: 'snowImpact59733', note: -7, below: 3500 }),
-    'coldCast-snowWind3': carryOnWind(-2, { raw: 'snowImpact59733', note: -2, below: 3000 }),
-    'natureCast-leafWind1': carryOnWind(4, { ...LEAVES, cut: { from: 0.2, seconds: 0.24 } }),
-    'natureCast-leafWind2': carryOnWind(6, { ...LEAVES, cut: { from: 0.58, seconds: 0.2 } }),
-    'natureCast-leafWind3': carryOnWind(3, { ...LEAVES, cut: { from: 0.82, seconds: 0.22 } }),
+    // A deep breath of cold wind.
+    'coldCast-wind1': [{ ...GUST }],
+    'coldCast-wind2': [{ ...GUST, note: 2 }],
+    'coldCast-wind3': [{ ...GUST, note: -2 }],
+    // Three of one family, which sound like a swing with leaves. Only the swing, without the drips after it.
+    'natureCast-leafSwing1': [{ raw: 'acidImpact1', cut: { from: 0, seconds: 0.55 }, fade: 0.2 }],
+    'natureCast-leafSwing2': [{ raw: 'acidImpact2' }],
+    'natureCast-leafSwing3': [{ raw: 'acidImpact3', cut: { from: 0, seconds: 0.55 }, fade: 0.2 }],
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Its first boom, without the tail.
     'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],

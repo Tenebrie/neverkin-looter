@@ -207,7 +207,7 @@ What is a surprise isn't in here.
 
 #### Sound
 
-- **Cold and nature:** Attacks now sound of snow and leaves in the wind (previously cracking ice and acid)
+- **Cold and nature:** Attacks now sound of cold wind and of swinging leaves (previously cracking ice and acid)
 - **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
   - Try: A fire weapon, then a cold one, and then a staff
 - **Nature Reserve:** Now sounds like bark that grows

@@ -70,7 +70,9 @@ they may sort and warn, never decide.
 user hears one.
 
 **Finding variations** (the user, 2026-12-29): start from one sound that the user likes, buy one candidate at a time, compare it, and reject it if it is clearly unlike. The user only
-hears those that are left. This is an experiment, and credits may be spent on it.
+hears those that are left. The first try, with one
+leaf swing, found two more in five purchases. One of the others was almost as alike, but nearly all of it was high, so both measures are
+needed. What is left over goes on the pile.
 
 ### 4. Sounds as formulas
 

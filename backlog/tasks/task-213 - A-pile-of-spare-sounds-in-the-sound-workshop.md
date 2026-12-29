@@ -1,10 +1,10 @@
 ---
 id: TASK-213
 title: A pile of spare sounds in the sound workshop
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-29T02:19:00Z'
-updated_date: '2026-12-29T02:19:00Z'
+updated_date: '2026-12-29T02:32:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60213
 workflow_history:
   - at: '2026-12-29T02:19:00Z'
     status: In Progress
+  - at: '2026-12-29T02:32:00Z'
+    status: Acceptance
 ---
 
 ## Description

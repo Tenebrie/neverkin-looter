@@ -1,3 +1,4 @@
+import { getClothTint, tintCloth } from './clothTint.ts';
 import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
@@ -134,9 +135,6 @@ function findTakenMix(
     return isEnemy(content, kind) && getMainType(mix) === 'physical' ? undefined : mix;
 }
 
-/** Types that leave cloth in its own colours: nothing shines in physical, and moonlight is as pale as silk is. */
-const LEAVES_CLOTH: ReadonlySet<DamageType> = new Set(['physical', 'astral']);
-
 /**
  * What a skill shows when used by this kind of actor. See `SkillVfx.variants` for the variant. A skill
  * that takes its type from what its user wears takes that type's theme and look, by `turn` with a weapon that isn't the
@@ -164,9 +162,9 @@ export function getSkillVfx(
     const dress = getMixDress(content, mix, kind);
     if (changed?.theme) return { ...own, ...colorOver(dress, changed.theme) };
     const taken = { ...own, ...dress };
-    // Cloth is as colourful as it was, unless it is made of something else as well.
-    const isPlain = LEAVES_CLOTH.has(getMainType(mix)) && !getMainPair(mix);
-    return own.isCloth && isPlain ? { ...taken, theme } : taken;
+    // Cloth keeps its own colours more or less, unless it is made of something else as well.
+    const tint = own.isCloth && !getMainPair(mix) ? getClothTint(getMainType(mix)) : undefined;
+    return tint === undefined ? taken : { ...taken, theme: tintCloth(theme, taken.theme, tint) };
 }
 
 /**

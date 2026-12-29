@@ -14,12 +14,14 @@ const [own, words, wine, fire, nature, card] = [1, 2, 3, 4, 5, 6].map(color) as 
     ...[Theme, Theme, Theme, Theme, Theme, Theme],
 ];
 type Theme = ReturnType<typeof color>;
+/** `own` is nearly black, so half of the way to this is about half of it. */
+const moon = color(0x404080);
 
 const types: Partial<Record<string, DamageTypeDef>> = {
     physical: { name: 'Physical', theme: words, vfx: { look: 'physical', theme: wine } },
     fire: { name: 'Fire', theme: fire, vfx: { look: 'fire' } },
     nature: { name: 'Nature', theme: nature },
-    astral: { name: 'Astral', theme: words, vfx: { look: 'astral' } },
+    astral: { name: 'Astral', theme: moon, vfx: { look: 'astral' } },
 };
 const skill = (vfx: SkillVfx, rest: Partial<SkillDef> = {}): SkillDef => ({
     ...{ theme: own, vfx, windup: 0, recovery: 0.5, moveFactor: 1, area: { range: 10, arc: 1 } },
@@ -90,9 +92,10 @@ describe('what a skill is made of', () => {
         expect(lookOf('volley', 'hero')).toEqual({ theme: wine, look: 'physical' });
     });
 
-    it('leaves cloth in its own colours with physical damage and with Astral', () => {
+    it('leaves cloth in its own colours with physical damage, and only tints it with Astral', () => {
         expect(lookOf('lash', 'hero')).toEqual({ theme: own, look: 'physical' });
-        expect(lookOf('lash', 'hero', 'moonGloves')).toEqual({ theme: own, look: 'astral' });
+        const tinted = color(0x202041);
+        expect(lookOf('lash', 'hero', 'moonGloves')).toEqual({ theme: tinted, look: 'astral' });
         expect(lookOf('lash', 'hero', 'fireGloves')).toEqual({ theme: fire, look: 'fire' });
     });
 

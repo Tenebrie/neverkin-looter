@@ -4,7 +4,7 @@ title: 'Looks for the whole picture'
 status: Ideas
 assignee: []
 created_date: '2026-12-29T06:16:00Z'
-updated_date: '2026-12-29T06:16:00Z'
+updated_date: '2026-12-29T06:44:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -34,5 +34,6 @@ Open, with the user:
 Known:
 
 - Warnings are hard to see in `woodcut` and `blueprint`, and people in `glass` and `handheld`. So these don't suit fights yet
-- What they cost per frame isn't measured, neither here nor at 4K. `glass` and `paint` read the picture most often
+- On the Mac none of the 18 makes a fight with 150 enemies slower, as the processor is what limits it. With an empty town at more than 4K, `paint` takes 1.6 ms more, and `glass` and `moonlit` next to nothing. The other
+  15 weren't measured alone there, and none on the user's PC or in Firefox
 <!-- SECTION:DESCRIPTION:END -->

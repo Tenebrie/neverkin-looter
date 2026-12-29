@@ -1,0 +1,34 @@
+---
+id: TASK-222
+title: 'Low Tide'
+status: Ideas
+assignee: []
+created_date: '2026-12-29T20:57:00Z'
+updated_date: '2026-12-29T20:57:00Z'
+labels: []
+dependencies: []
+priority: high
+type: feature
+ordinal: 60222
+workflow_history:
+  - at: '2026-12-29T20:57:00Z'
+    status: Ideas
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A game mode beside rifts, one answer to TASK-221. The lead developer suggested going outside at low tide, onto the drained sea floor beyond the Barges, to gather materials. The user made a mode of it, 2026-12-29:
+
+- **A map of the region** shows where the tide is at a suitable point now: 3 or 4 icons, each with a biome, a difficulty and how many enemies are there.
+- **Many enemies** mean lots of fighting, and few mean little or none. "Both cases focus on time pressure. This is where you test your build for being fast enough. Both in movement and in killing if needed."
+- **The timer starts** on arrival. The place is more open than a rift, with plenty of things to gather, or plenty of monsters.
+- **Perhaps it is a contract:** kill this many enemies in time, or gather this much, for a bonus reward on return, together with whatever one packed.
+- **No teleporting out and back in:** whoever leaves by portal ends the run.
+
+Suggested by the lead developer, not agreed:
+
+- The water itself is the timer: it comes in from the edges, and the outermost places, which are worth most, drown first.
+- Whatever one packed is only safe back on the pier, and riding is how one is fast enough.
+- Places without enemies give no experience, and their tide is slower, for evenings without pressure.
+<!-- SECTION:DESCRIPTION:END -->

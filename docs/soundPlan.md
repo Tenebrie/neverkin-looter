@@ -208,15 +208,25 @@ whether the method works, before there is any system to regret.
 - `tune sound.` lists what else can be tried while playing: the compressor, and `sound.ducking`, which is how much
   warnings, slams and critical hits turn everything else down.
 - `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
-  heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
+  heard in several situations and adjusted. `docs/workshops.md` says how to apply what the user sends. Votes there
   count as those with F7 do.
 - **The pile** is what was bought and didn't fit, and what we made and the user hasn't judged, for the user to hear at the bottom of the sound workshop. Its raw file goes into
   `sounds/pile`, and its entry in `boughtSounds.json` or `madeSounds.json` says `"pile": { "cue": "hit", "why": "Too bright" }`. `dev` and `play` serve it, but
-  no build has it. What the user says comes with the workshop's other changes: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry.
+  no build has it. What the user says comes with the workshop's other changes: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry. Only the user throws a bought sound
+  out, and only from the pile: "in case they're bad for the chosen case, but good for something else" (2026-12-29). What they vote out in the game goes on the pile.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
   counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. The menu's settings set the loudness of everything, of effects and of the surroundings, and `volume` in the terminal that of everything. Music gets a slider once the game plays any.
 - The `soundEngineer` agent measures the mix.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
+
+## Tools
+
+- `npm run sounds:alike -- <new.wav> <liked.wav>...`: whether a sound belongs to those that the user likes, by a local model that listens.
+  Run it on every variation before the user hears it, and leave what doesn't belong on the pile. "Borrowed ears" says what such models may hear, and how well they do.
+- `npm run sounds:alike -- --kinds <wavs>`: what sounds are, such as a whoosh or a footstep. Believe it where it is sure. It doesn't know magic.
+- `npm run sounds:design -- <name>`: builds the sounds of `docs/soundDesigns/<name>.sfx.json` from layers and free recordings, in a second, and puts each
+  where `docs/madeSounds.json` says, such as on the pile of the sound workshop. The `sound-effects` skill says how to design them. Such sounds are ours, and may be passed on.
+- `npm run sounds:make -- <file>`: the same from descriptions, with a model on this Mac. Not good enough yet, see "Our own sounds".
 
 ## To decide
 

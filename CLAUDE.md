@@ -18,14 +18,9 @@ What each is for. Its options are in the comment at the top of its script, which
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
-- `itemworkshop` (`/workshop`), `soundworkshop` (`/sounds`), `riftworkshop` (`/rifts`) and `numberworkshop` (`/numbers`) in the
-  game's terminal: pages for items and affixes, for sounds, for drawing and trying rooms, and for graphs of what
-  `npm run numbers` measured last, see `docs/balance.md`. F8 works there too. In the item workshop, its reports have the draft instead of a world.
-- No workshop changes source files. What the user sends becomes a folder in `logs/workshop/`, `logs/sounds/` or
-  `logs/rooms/`. Apply rooms with `npm run rooms:apply -- <folder>`, which refuses those that have problems, and the others at
-  the source, from `changes.json`, which is exact, or `changes.md`, which is readable. For sounds that is `src/client/sound/cues.ts`. The sliders of the
-  sound workshop are heard in the game at once, in the same browser.
-- F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
+- `itemworkshop`, `soundworkshop`, `riftworkshop` and `numberworkshop` in the game's terminal: development pages. No workshop changes source files:
+  what the user sends becomes a folder in `logs/workshop/`, `logs/sounds/` or `logs/rooms/`, and votes with F7 go to `logs/soundVotes.jsonl`.
+  Read `docs/workshops.md` before applying any of it.
 - `debug`, `profiler`, `collection` and `analytics` in the game's terminal: overlays such as `debug collision`, where the
   time of each frame goes, changing your collection, and logging how that player plays to `logs/analytics/`. `help <command>`
   explains each. In code, `profiler.time` gives something a line of its own.
@@ -76,31 +71,15 @@ What each is for. Its options are in the comment at the top of its script, which
 ### Pictures and models
 
 - `npm run photograph -- <scene.mjs>`: pictures of the game. The `photographer` agent writes scenes.
-- `npm run moves:show`: a page where every move plays live, with any weapon, on several bodies side by side.
-  Its sliders try other timings, and F8 reports what is seen there, as in the game.
-- `npm run moves:sheet -- <moves>`: a picture of moves in eight moments each, by weapon and body, also from
-  one move into another. Use it to check a move without the game.
-- `npm run bodies:sheet -- <bodies>`: the same for bodies and what they wear, close up and from all sides.
-- `npm run icons`: icons as they look on skill and buff tiles.
-- `npm run images -- [item kinds]`: item images from a local model, or with `--pc` on the user's PC, which is faster. The `illustrator` agent runs it.
-- `npm run concepts -- <file with prompts>`: concept art of places, monsters and bosses, whole pictures
-  from the same local model, or with `--pc` on the user's PC.
-- `npm run images:choose -- <runs>`: a page where the user chooses between old and new pictures.
-- `npm run models:sheet -- <glb files>`: how 3D models look in the game, and what is wrong with their
-  meshes. Use `--inspect` on generated ones.
-- `npm run models:flicker -- [glb files]`: where our own models flicker, as two of their surfaces lie in
-  the same plane. Run it on every piece that you build.
-- `npm run models:fix -- <glb files>`: repairs generated models to fit the props.
-- `npm run models:slackwater`, `models:harbour`, `models:wetfield` and `models:liner`: build a kit of props in Blender.
+- Read `docs/pictureTools.md` before making or checking pictures, moves, bodies or models. It has `moves:show`, `moves:sheet`, `bodies:sheet`,
+  `icons`, `images`, `images:choose`, `concepts`, `models:sheet`, `models:flicker`, `models:fix` and the kits.
+- Run `npm run models:flicker` on every piece that you build.
 
 ### Sounds
 
-- `npm run sounds:alike -- <new.wav> <liked.wav>...`: whether a sound belongs to those that the user likes, by a local model that listens.
-  Run it on every variation before the user hears it, and put what doesn't belong on the pile at the bottom of the sound workshop. `docs/soundPlan.md` says what such models may hear, and how well they do.
-- `npm run sounds:alike -- --kinds <wavs>`: what sounds are, such as a whoosh or a footstep. Believe it where it is sure. It doesn't know magic.
-- `npm run sounds:design -- <name>`: builds the sounds of `docs/soundDesigns/<name>.sfx.json` from layers and free recordings, in a second, and puts each
-  where `docs/madeSounds.json` says, such as on the pile of the sound workshop. The `sound-effects` skill says how to design them. Such sounds are ours, and may be passed on.
-- `npm run sounds:make -- <file>`: the same from descriptions, with a model on this Mac. Not good enough yet, see `docs/soundPlan.md`.
+- Read "Tools" in `docs/soundPlan.md` before choosing, buying or making sounds. It has `sounds:alike`, `sounds:design` and `sounds:make`.
+- Every bought sound that the game doesn't use lies on the pile of the sound workshop, until the user throws it out there: what is bad for one thing
+  may be good for another.
 - `npm run sounds:credits`: how much of the allowance for buying sounds is left. Mark what you buy from it with `"allowance": true` in
   `docs/boughtSounds.json` right away, if Splice's answer says `Credit Spent: yes`.
 

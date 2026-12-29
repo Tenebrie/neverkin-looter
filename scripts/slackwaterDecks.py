@@ -255,7 +255,7 @@ def build_square_deck():
 
 
 # Under the terrace's warm lamps, worn cream looks like bare steel.
-FRESH_CREAM = (0.93, 0.89, 0.76)
+FRESH_CREAM = (0.80, 0.77, 0.67)
 FERRY_BLUES = ((0.44, 0.60, 0.75), (0.47, 0.63, 0.76), (0.42, 0.58, 0.73))
 FERRY_PUDDLES = ((-3.6, 3.4, 0.7), (2.6, 0.8, 0.6), (4.2, 4.6, 0.5), (-5.0, -1.6, 0.5))
 
@@ -732,6 +732,12 @@ SEAM_BOARDS = ((0.66, 0.58, 0.47), (0.57, 0.49, 0.41), (0.70, 0.63, 0.51), (0.55
 SEAM_STEEL = ((0.42, 0.51, 0.58), (0.52, 0.56, 0.56), (0.36, 0.47, 0.57), (0.58, 0.49, 0.37))
 
 
+# How high what lies across a gap is, and how thick. Its sides end above the rims of both decks, as anything that ended where a
+# rim does would flicker against it.
+ACROSS = 0.07
+THICK = ACROSS - 0.036
+
+
 def start_seam(name, width, depth):
     """A strip between decks, which everybody walks over all day, from one end to the other."""
     piece = Deck(name, width, depth)
@@ -757,7 +763,7 @@ def add_seam(piece, half, pick):
         wide, middle = rng.uniform(1.35, 1.7), z + long / 2
         x = piece.jitter(0.07)
         if kind == "steel":
-            add_thick(piece, x, middle, wide, long - 0.03, rng.choice(SEAM_STEEL), 0.07, surface="metal")
+            add_thick(piece, x, middle, wide, long - 0.03, rng.choice(SEAM_STEEL), ACROSS, surface="metal", tall=THICK)
             along = steps(z + 0.14, z + long - 0.14, 0.7)
             lay_bolts(piece, [(x + side * (wide / 2 - 0.1), at) for side in (-1, 1) for at in along], (0.36, 0.34, 0.32), size=0.045, y=0.0735)
         else:
@@ -765,7 +771,7 @@ def add_seam(piece, half, pick):
             for i in range(count):
                 deep = long / count
                 at = z + (i + 0.5) * deep
-                add_thick(piece, x + piece.jitter(0.05), at, deep - 0.02, wide - rng.uniform(0, 0.22), rng.choice(SEAM_BOARDS), 0.07 + piece.jitter(0.004), along_x=True, turn=piece.jitter(0.025))
+                add_thick(piece, x + piece.jitter(0.05), at, deep - 0.02, wide - rng.uniform(0, 0.22), rng.choice(SEAM_BOARDS), ACROSS + 0.003 * (i % 2), along_x=True, turn=piece.jitter(0.025), tall=THICK)
         z += long
 
 

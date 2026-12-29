@@ -34,6 +34,7 @@ from wornBuildings import (
 from wornShapes import add_lashing, crooked
 
 BRASS = (0.74, 0.58, 0.32)
+TARNISH = (0.36, 0.46, 0.41)
 # Every shade of rose, and those that turned up in between.
 ROSES = ((0.86, 0.60, 0.64), (0.74, 0.43, 0.50), (0.92, 0.83, 0.76), (0.80, 0.51, 0.57), (0.85, 0.67, 0.68))
 TEAL = (0.42, 0.62, 0.64)
@@ -398,14 +399,15 @@ def add_glasshouse(piece):
 
 
 def add_key(piece, x, y, z):
-    """The largest one they ever found, which fits none of the doors, and shows where the wind comes from."""
+    """The largest one they ever found, which fits none of the doors, and shows where the wind comes from. It has gone green, as gold
+    is what loot looks like."""
     bar(piece, (x, y, z), (x + 0.03, y + 0.72, z), 0.018, IRON, sides=5)
     key = Nest(piece, (x + 0.03, y + 0.74, z), (0.35, -0.35, 0.04))
-    gold = {"surface": "metal", "info": {"strength": 0.35}}
-    key.add(line([(-0.28, 0, 0), (0.36, 0, 0)], 0.028, 6), BRASS, **gold)
-    key.add(ring(0.12, 0.03, 10, 5), BRASS, at=(-0.4, 0, 0), turn=FLAT, **gold)
+    old = {"surface": "metal", "info": {"strength": 0.35}}
+    key.add(line([(-0.28, 0, 0), (0.36, 0, 0)], 0.028, 6), TARNISH, **old)
+    key.add(ring(0.12, 0.03, 10, 5), TARNISH, at=(-0.4, 0, 0), turn=FLAT, **old)
     for dx, tall in ((0.32, 0.15), (0.22, 0.1), (0.13, 0.13)):
-        key.add(block(0.055, tall, 0.036), BRASS, at=(dx, -tall / 2, 0), **gold)
+        key.add(block(0.055, tall, 0.036), TARNISH, at=(dx, -tall / 2, 0), **old)
 
 
 def add_chimney(piece, at):

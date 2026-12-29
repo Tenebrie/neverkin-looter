@@ -34,7 +34,7 @@ OTHER_BLUE = (0.25, 0.38, 0.44)
 PIPE = (0.42, 0.45, 0.48)
 COUPLING = (0.52, 0.42, 0.30)
 STEEL = (0.50, 0.54, 0.57)
-PLATING = ((0.44, 0.58, 0.70), (0.38, 0.52, 0.65), (0.50, 0.61, 0.70))
+PLATING = ((0.50, 0.66, 0.80), (0.44, 0.60, 0.75), (0.56, 0.69, 0.79))
 ENAMEL = (0.66, 0.65, 0.60)
 TAPE = (0.64, 0.66, 0.67)
 COPPER = (0.62, 0.38, 0.25)
@@ -68,14 +68,14 @@ def paint(piece, part, at, normal, color, middle):
         # It runs off on both sides.
         color = age_cloth(color, at, abs(2 * v - 1))
         # Someone has reached up with black hands.
-        return mix(color, OIL, 0.3 * ramp(0.12, 0.4, value_noise(at, 2.6, 14)) * ramp(0.75, 1.0, v))
+        return mix(color, OIL, 0.12 * ramp(0.12, 0.4, value_noise(at, 2.6, 14)) * ramp(0.75, 1.0, v))
     color = weather(piece, part, at, normal, color, middle)
     if info.get("copper"):
         # Green where water stays.
         color = mix(color, VERDIGRIS, 0.6 * ramp(0.05, 0.35, value_noise(at, 5.5, 33)))
     if info.get("oily"):
-        color = mix(color, OIL, 0.75 * oil_at(at))
-    return add_grime(color, at)
+        color = mix(color, OIL, 0.4 * oil_at(at))
+    return add_grime(color, at, 0.3, 0.26)
 
 
 # Where oil was spilled on the counter, and runs down its front.
@@ -182,14 +182,14 @@ def add_counter(piece, width=2.5, depth=0.76):
             add_washing_machine(piece, middle, wide - 0.02, high, z)
             continue
         plate = dented(wide + 0.02, high - low, 0.02, rng, 0.012, 4, 5)
-        info = {"rust": 0.32, "oily": True}
+        info = {"rust": 0.2, "oily": True, "strength": 0.6}
         piece.add(plate, PLATING[i % 3], at=(middle, (low + high) / 2, z), turn=(0, 0, piece.jitter(0.012)), vary=0.08, info=info, surface="metal")
         for dx in (-wide / 2 + 0.05, wide / 2 - 0.05):
             for y in (low + 0.07, high - 0.1):
                 piece.add(cylinder(0.014, 0.014, 0.012, 5, chamfer=0), (0.36, 0.33, 0.31), at=(middle + dx, y, z + 0.014), turn=(0, math.pi / 2, 0), info={"lies": True})
     for side in (-1, 1):
         plate = dented(depth - 0.1, COUNTER - 0.1, 0.03, rng, 0.008, 3, 4)
-        piece.add(plate, PLATING[1], at=(side * (width / 2 - 0.03), COUNTER / 2, COUNTER_Z), turn=(side * math.pi / 2, 0, 0), vary=0.1, info={"rust": 0.36}, surface="metal")
+        piece.add(plate, PLATING[1], at=(side * (width / 2 - 0.03), COUNTER / 2, COUNTER_Z), turn=(side * math.pi / 2, 0, 0), vary=0.1, info={"rust": 0.24, "strength": 0.6}, surface="metal")
     # A plank to put things down on, behind it.
     piece.add(board(width - 0.2, 0.035, 0.42, rng), MENDED, at=(0, 0.42, COUNTER_Z - 0.05), surface="wood")
 
@@ -323,6 +323,8 @@ def build_market_stall_parts():
     piece.paint = paint
     piece.weathering = weathering
     piece.face_variation = 0.015
+    # Its awning already keeps the light off, so what stands under it isn't darkened much more.
+    piece.occlusion = 0.35
     add_frame(piece)
     add_awning(piece)
     add_counter(piece)

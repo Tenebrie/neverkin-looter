@@ -421,7 +421,7 @@ def build_container_home():
 OCHRE = (0.88, 0.66, 0.33)
 TRIM = (0.80, 0.75, 0.62)
 OXBLOOD = (0.54, 0.33, 0.27)
-SCRUBBED = (0.72, 0.78, 0.73)
+SCRUBBED = (0.56, 0.62, 0.60)
 ROOF_TOP = 2.45
 
 
@@ -436,7 +436,7 @@ def paint_deckhouse(piece, part, at, normal, color, _middle):
     if kind == "roof":
         # Trodden from the ladder to the hatch and to the warm pipe.
         path = min(abs(at.z - 0.55) + 0.4 * max(0, abs(at.x) - 1.2), math.hypot(at.x - 0.6, at.z + 0.1))
-        color = mix(color, (0.84, 0.79, 0.68), 0.6 * ramp(0.7, 0.1, path + 0.2 * value_noise(at, 1.6, 3)))
+        color = mix(color, (0.66, 0.63, 0.55), 0.6 * ramp(0.7, 0.1, path + 0.2 * value_noise(at, 1.6, 3)))
         edge = min(1.79 - abs(at.x), 1.24 + at.z, 1.14 - at.z)
         return mix(tuple(min(1, c * (1.07 + 0.07 * value_noise(at, 1.1, 9))) for c in color), GRIME, 0.1 * ramp(0.4, 0.0, edge))
     if kind == "door":
@@ -484,14 +484,15 @@ def add_porthole(piece, at, size, turn, glow=1.3):
 
 
 def add_deck_cloths(piece):
-    """Sailcloth over the steel, a strip at a time, each lapped over the last, and patched where the hatch was dragged across."""
+    """Sailcloth over the steel, a strip at a time, each lapped over the last, and patched where the hatch was dragged across. It has
+    greyed, as a white roof is the first thing that one sees from above, before anyone who stands beside it."""
     rng = piece.random
     y = ROOF_TOP + 0.012
     for i, (z, long, x) in enumerate(((-0.95, 3.46, 0.02), (-0.42, 3.56, 0.0), (0.12, 3.44, 0.05), (0.66, 3.2, 0.08))):
         strip = warped(0.62, 0.02, long, rng, 0.05, 0.0, 0.035, 2, 6)
         for vert in strip.verts:
             vert.co.y += 0.014 * math.sin(vert.co.z * 4.3 + i * 1.7) + 0.014
-        color = ((0.76, 0.84, 0.82), (0.84, 0.87, 0.82), (0.74, 0.86, 0.86), (0.82, 0.86, 0.83))[i]
+        color = ((0.55, 0.63, 0.63), (0.61, 0.65, 0.62), (0.53, 0.64, 0.66), (0.59, 0.64, 0.63))[i]
         piece.add(strip, color, at=(x, y + 0.012 * (i % 2), z), turn=(math.pi / 2 + piece.jitter(0.014), 0, 0), info={"kind": "roof"}, surface="canvas")
     for x, z, size, color, yaw in ((0.95, 0.66, 0.42, (0.42, 0.62, 0.62), 0.2), (-1.42, -0.32, 0.36, (0.86, 0.66, 0.36), -0.25), (-0.62, 0.86, 0.32, (0.80, 0.46, 0.36), 0.1)):
         piece.add(warped(size, 0.014, size * 0.8, rng, 0.02), color, at=(x, y + 0.06, z), turn=(yaw, 0, 0), info={"lies": True}, surface="canvas")

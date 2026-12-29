@@ -96,7 +96,7 @@ whoever is close on every player's own screen, so the server knows nothing about
 - The front faces south (+z). The origin is in the middle of its footprint, on the deck at y = 0. What
   floats beside a deck reaches down to the sea at -0.6.
 - **Triangles:** up to 15000 for Innsmouth, 10000 for the conduit, 9000 for each home, the workshop and the luggage office, 8500 for the stalls and the
-  tailor's barge, 8000 for the rift gate and for each part of the city around, 5000 for other boats, 600 for a prop. Use what it takes to see at once that something
+  tailor's barge, 8000 for the rift gate and for each part of the city around, 5000 for other boats, 450 to 1900 for a prop. Use what it takes to see at once that something
   is old, crooked, repaired and lived in. Spend it on the outline and on what the camera sees, which is roofs before fronts.
 - **What it is made of:** `piece.add(..., surface="wood")` covers a part in worn wood, `"metal"` in aged metal and `"canvas"`
   in sailcloth. The part keeps its colour. The grain runs along its longest side, so give it to a shape before that is turned. `smooth=True` rounds off

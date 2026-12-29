@@ -142,13 +142,13 @@ export const slackwaterProps = {
     /** Where one of the two masts of the terrace's lights stands. */
     mastFoot: { solid: 0.25 },
     terraceLights: {
-        model: { ...kit('terraceLights'), light: { color: 0xffcc98, intensity: 65, range: 11 } },
+        model: { ...kit('terraceLights'), light: { color: 0xffcc98, intensity: 42, range: 11 } },
     },
     /** The players' storage. */
     luggageOffice: {
         isTall: true,
         solid: { width: 3.7, depth: 1.9 },
-        model: { ...kit('luggageOffice'), light: { color: 0xe0f0b0, intensity: 30, range: 7 } },
+        model: { ...kit('luggageOffice'), light: { color: 0xe0f0b0, intensity: 17, range: 7 } },
     },
     deckhouse: { isTall: true, solid: CABIN, model: { ...kit('deckhouse'), light: warmWindows } },
     containerHome: {

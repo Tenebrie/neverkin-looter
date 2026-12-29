@@ -28,7 +28,7 @@ YELLOW = (0.76, 0.61, 0.29)
 COPPER = (0.70, 0.45, 0.31)
 BRASS = (0.68, 0.55, 0.33)
 IRON_GREY = (0.47, 0.51, 0.53)
-OIL = (0.35, 0.33, 0.31)
+OIL = (0.41, 0.39, 0.36)
 DECK = ((0.50, 0.48, 0.45), (0.47, 0.46, 0.43), (0.53, 0.50, 0.46), (0.49, 0.46, 0.42))
 
 
@@ -81,7 +81,7 @@ def add_trawler(piece):
         spill = disc(size, size * 0.62, 9, 0.024)
         for vert in spill.verts:
             vert.co.x *= piece.random.uniform(0.75, 1.1)
-        piece.add(spill, OIL, at=(x, 0, z), info={"lies": True, "strength": 0.2}, vary=0, surface="metal")
+        piece.add(spill, OIL, at=(x, 0, z), info={"lies": True, "strength": 0.4}, vary=0, surface="wood")
     for side in (-1, 1):
 
         def wall(u, v, side=side):
@@ -202,7 +202,7 @@ def add_scrap(piece):
         a = i * 1.3
         top = Vector((-3.05 + math.cos(a) * 0.26, 1.15 + 0.12 * (i % 3), -1.72 + math.sin(a) * 0.2))
         piece.add(line([(-3.05 + math.cos(a) * 0.1, 0.7, -1.72), top], 0.022, 4), (COPPER, IRON_GREY, RED, BRASS, IRON_GREY)[i])
-    piece.add(gear(0.42), (0.66, 0.44, 0.32), at=(0.62, 0.46, -1.62), turn=(0.12, -0.2, 0.1), surface="metal", info={"strength": 0.7})
+    piece.add(gear(0.42), (0.50, 0.43, 0.38), at=(0.62, 0.46, -1.62), turn=(0.12, -0.2, 0.1), surface="metal", info={"strength": 0.7})
     # An engine on a pallet, that ran until it was taken apart.
     for i in range(3):
         piece.add(block(0.13, 0.06, 0.62), OAK[i], at=(-2.6 + 0.28 * i, 0.08, -1.74), turn=(piece.jitter(0.05), 0, 0), **wood)

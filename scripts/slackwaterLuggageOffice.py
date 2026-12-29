@@ -337,7 +337,7 @@ def add_station_clock(piece, foot):
     hang = arm - Vector((0.02, 0.32, 0))
     piece.add(line([arm, hang + Vector((0, 0.2, 0))], 0.018, 4), green)
     count = len(piece.bm.verts)
-    for shape, color, dz, glow in ((pin(0.27, 0.13, 14), green, 0, 0), (pin(0.23, 0.02, 14), 0xFFF0CC, 0.07, 0.9)):
+    for shape, color, dz, glow in ((pin(0.27, 0.13, 14), green, 0, 0), (pin(0.23, 0.02, 14), 0xC8BC9C, 0.07, 0.25)):
         look = {"glow": glow} if glow else iron
         piece.add(shape, color, at=(0, 0, dz), turn=(0, math.pi / 2, 0), vary=0, **look)
     piece.add(ring(0.25, 0.025, 14, 4), BRASS, at=(0, 0, 0.075), turn=(0, math.pi / 2, 0))

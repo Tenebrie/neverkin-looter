@@ -295,7 +295,8 @@ def add_house(piece, x, z, width, depth, y, storeys, color, roof, turn=0.0, both
 
 
 def add_flat_roof(top, width, depth, color):
-    """Tarred sheets behind a low edge, where people keep what has no other place."""
+    """Tarred sheets behind a low edge, where people keep what has no other place. They are the largest flat things in sight, so
+    they stay darker and calmer than any floor in town."""
     slab = block(width + 0.16, 0.08, depth + 0.16)
     cut(slab, 0, steps(-width / 2, width / 2, 1.7), facing_up)
     cut(slab, 2, [0], facing_up)
@@ -304,8 +305,8 @@ def add_flat_roof(top, width, depth, color):
     count = max(2, round(width / 1.15))
     for i in range(count):
         strip = open_below(warped(width / count + 0.1, 0.022, depth + rng.uniform(-0.12, 0.02), rng, 0.09, 0.0, 0.03, 1, 3))
-        shade = brighten(color, rng.uniform(1.05, 1.3)) if rng.random() < 0.75 else rng.choice((TEAL, MOSS, SAND))
-        top.add(strip, shade, at=(width * ((i + 0.5) / count - 0.5), 0.1 + 0.052 * (i % 2), 0), turn=(rng.uniform(-0.02, 0.02), 0, 0), info={"wall": -9}, surface=get_cover(color))
+        shade = brighten(color, rng.uniform(0.8, 0.98)) if rng.random() < 0.75 else brighten(rng.choice((TEAL, MOSS, SAND)), 0.8)
+        top.add(strip, shade, at=(width * ((i + 0.5) / count - 0.5), 0.1 + 0.052 * (i % 2), 0), turn=(rng.uniform(-0.02, 0.02), 0, 0), info={"wall": -9, "strength": 0.25}, surface=get_cover(color))
     for side in (-1, 1):
         # A low edge of whatever boards there were.
         share = rng.uniform(0.35, 0.65)

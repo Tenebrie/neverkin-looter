@@ -432,7 +432,7 @@ def lay_rim(piece, edge, height, color, info, cuts=None, broken=None, surface="w
             # Where it broke, it did so along its grain.
             torn = [any(at == one for gap in gaps for one in gap) for at in (start, end)]
             x, z = ((start + end) / 2, middle) if along_x else (middle, (start + end) / 2)
-            y = height - 0.004 * (i % 2)
+            y = height - 0.008 * (i % 2)
             skews = [rng.choice((-1, 1)) * rng.uniform(0.5, 0.9) if one else 0 for one in torn]
             lay_board(piece, x, z, edge, end - start - 0.016, color, along_x, y=y, skews=skews, info=info, surface=surface)
             reach = [start + 0.008, end - 0.008]

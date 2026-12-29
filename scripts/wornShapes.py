@@ -67,9 +67,9 @@ def age_cloth(color, at, down):
     return tuple(c * value for c in color)
 
 
-def add_grime(color, at):
+def add_grime(color, at, most=0.55, high=0.42):
     """It creeps up from the deck."""
-    return mix(color, GRIME, 0.55 * ramp(0.42, 0.0, at.y + 0.12 * value_noise(at, 3, 5)))
+    return mix(color, GRIME, most * ramp(high, 0.0, at.y + 0.12 * value_noise(at, 3, 5)))
 
 
 def pick_stripe(info, middle):

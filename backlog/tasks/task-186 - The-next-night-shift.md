@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: To Do
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T05:26:00Z'
+updated_date: '2026-12-29T05:27:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -29,6 +29,8 @@ Before the night, with the user:
 - [ ] The new weapons at 11 and 16
 - [ ] All pictures, as the PC is off at night: drawn during the day in small runs, so that the user can have it back
 
+The night that begins on 2026-12-29, agreed with the user: check the time after each part. Before 12:00, the next one may begin, if the lead developer wants to. After that, none does.
+
 In the night, in this order:
 
 - [x] `main.ts` is split (TASK-176), done by day on 2026-12-28
@@ -40,6 +42,8 @@ In the night, in this order:
 - [ ] The `proofreader` on all texts that are new since 2026-12-28
 - [ ] Small fixes from the design audit (TASK-212). The first two change the client, so they go in before the game tests
 - [ ] Low health at the edge of the screen (TASK-211), with a slider, for the user to try. Only that one
+- [ ] A first look at the ocean liner (TASK-139), on a branch of its own, for the user to judge in the morning. `docs/longWaltz.md` is brought up to date first, as places and drawn rooms exist by now. Then the first pieces of
+  the kit, one or two of its rooms made of them, and the bodies of its four creatures, standing and walking. Its boss stays out of it, and so do its details in the report. Names and taste wait for the user
 - [ ] The two outfits at 6 for Ferocity and Tempo, from definition to picture and model, as a pattern for the others
 - [ ] Models of the outfits at 11 and 16: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
 - [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning

@@ -1,0 +1,818 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "spirit_cast_a",
+            "category": "magic",
+            "notes": "A cloak that moves, and a breath that goes in instead of out.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.2596,
+                        "cents": -700,
+                        "reverse": true
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.15000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.2331,
+                        "cents": -760,
+                        "reverse": true
+                    },
+                    "start": 0.0,
+                    "length": 0.22,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.16999999999999998, 1, "cos"],
+                        [0.22, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.09, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 630.0, "exp"],
+                            [0.3, 252.0]
+                        ],
+                        "q": 0.9
+                    },
+                    "tremolo": {
+                        "rate_hz": 19,
+                        "depth": 0.55
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.15
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1],
+                        [0.11200000000000002, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.24,
+                        "cents": -300
+                    },
+                    "start": 0.01,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3200,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45
+                }
+            }
+        },
+        {
+            "id": "spirit_cast_b",
+            "category": "magic",
+            "notes": "Cloth pulled away, with a low breath close behind it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.27,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.26,
+                        "cents": -1000,
+                        "reverse": true
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.19, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.2355,
+                        "cents": -910,
+                        "reverse": true
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.19, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 570.0, "exp"],
+                            [0.3, 228.0]
+                        ],
+                        "q": 0.9
+                    },
+                    "tremolo": {
+                        "rate_hz": 23,
+                        "depth": 0.55
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45
+                }
+            }
+        },
+        {
+            "id": "spirit_cast_heavy_a",
+            "category": "magic",
+            "notes": "A large cloak, and two breaths drawn in together, not quite in step.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.2488,
+                        "cents": -1000,
+                        "reverse": true
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.23000000000000004, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.2264,
+                        "cents": -1090,
+                        "reverse": true
+                    },
+                    "start": 0.03,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.27, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.46,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.138, 1, "cos"],
+                        [0.46, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 495.0, "exp"],
+                            [0.46, 198.0]
+                        ],
+                        "q": 0.9
+                    },
+                    "tremolo": {
+                        "rate_hz": 15,
+                        "depth": 0.55
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.13,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1],
+                        [0.16799999999999998, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.25,
+                        "cents": -700
+                    },
+                    "start": 0.06,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.03, 1],
+                        [0.136, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45
+                }
+            }
+        },
+        {
+            "id": "spirit_hit_a",
+            "category": "impact",
+            "notes": "A muffled blow into cloth that knocks the breath out.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "389999",
+                        "offset": 0.869,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.064, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-5",
+                        "offset": 0.206
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.138,
+                        "cents": -600
+                    },
+                    "start": 0.002,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.138,
+                        "cents": -690
+                    },
+                    "start": 0.03,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.355
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.048, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2200,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -8,
+                    "pitch": [
+                        [0, 125, "exp"],
+                        [0.08, 58]
+                    ]
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "high_cut_hz": 7000
+                }
+            }
+        },
+        {
+            "id": "spirit_hit_b",
+            "category": "impact",
+            "notes": "A muffled blow, and the breath is taken away right after it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "389999",
+                        "offset": 0.869,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.05600000000000001, 1, "cos"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-5",
+                        "offset": 0.206
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.064, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.355
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.048, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2200,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.2431,
+                        "cents": -500,
+                        "reverse": true
+                    },
+                    "start": 0.05,
+                    "length": 0.19,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.14, 1, "cos"],
+                        [0.19, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": -8,
+                    "pitch": [
+                        [0, 125, "exp"],
+                        [0.08, 58]
+                    ]
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "high_cut_hz": 7000
+                }
+            }
+        },
+        {
+            "id": "spirit_hit_heavy_a",
+            "category": "impact",
+            "notes": "A deep blow into heavy cloth: the breath is knocked out, and something draws it in.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "389999",
+                        "offset": 0.869,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.206,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.136, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-5",
+                        "offset": 0.206,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.138,
+                        "cents": -900
+                    },
+                    "start": 0.002,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.2488,
+                        "cents": -1000,
+                        "reverse": true
+                    },
+                    "start": 0.1,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.19, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.355,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.064, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": 6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2000,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.25,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.25, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 112, "exp"],
+                        [0.08, 50]
+                    ]
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "high_cut_hz": 7000
+                }
+            }
+        }
+    ],
+    "variants": 1,
+    "level": {
+        "mode": "match",
+        "ceiling_dbtp": -1,
+        "limit_db": 3
+    }
+}

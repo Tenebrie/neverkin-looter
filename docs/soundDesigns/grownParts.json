@@ -48,5 +48,25 @@
         "prompt": "Air is sucked into a large hollow pipe and stops abruptly, low, close, dry",
         "seconds": 1.0,
         "seeds": [1, 7, 12]
+    },
+    "cloak": {
+        "prompt": "A heavy woollen cloak is swung around once, soft low cloth movement, close, dry",
+        "seconds": 1.0,
+        "seeds": [5, 17]
+    },
+    "shroud": {
+        "prompt": "A linen sheet is pulled quickly off a table, soft cloth rustle, close, dry",
+        "seconds": 1.0,
+        "seeds": [14, 23]
+    },
+    "heart": {
+        "prompt": "A single human heartbeat, lub dub, deep and warm, close, dry",
+        "seconds": 1.0,
+        "seeds": [1, 10]
+    },
+    "wings": {
+        "prompt": "A large bird opens its wings and beats them once, soft feathers, close, dry",
+        "seconds": 1.0,
+        "seeds": [2, 12, 14, 15]
     }
 }

@@ -47,7 +47,11 @@ export const ELEMENT_SOUNDS: Readonly<Record<DamageType, ElementSound>> = {
         hit: { light: 'forceHit', heavy: 'forceHitHeavy' },
         burst: 'forceHit',
     },
-    spirit: { cast: 'spiritCast', burst: 'poof' },
+    spirit: {
+        cast: { light: 'spiritCast', heavy: 'spiritCastHeavy' },
+        hit: { light: 'spiritHit', heavy: 'spiritHitHeavy' },
+        burst: 'poof',
+    },
     life: { cast: 'lifeCast', burst: 'poof' },
 };
 

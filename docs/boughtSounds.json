@@ -1090,12 +1090,6 @@
         "page": "https://splice.com/sounds/sample/c1ffb359a5e0cbe0ebf51c7858e4dd54eb87ead84a6c2430172045305a08c48b/esm-spg-fx-action-transaction-cash-register-ding-coins-01-wav",
         "id": "be4f9c29-1578-4d54-964c-cece41cba3e7"
     },
-    "shadowCast": {
-        "file": "ESM_Fantasy_Game_Magic_Shadow_Instant_Cast_Spell_A_Accent_Medieval_.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/959e7494f0dee7882e9f1fec800d1e1aa64091fca7f6c63c75b70a24003f4382/esm-fantasy-game-magic-shadow-instant-cast-spell-a-accent-medieval-wav",
-        "id": "72cabec1-c528-42df-a04e-736cb396d7c0"
-    },
     "shattered-plasticBox": {
         "file": "ESM_GB_fx_foley_one_shot_plasimpt_smash_box_plastic_impact_destroy_scatter.wav",
         "maker": "Epic Stock Media",
@@ -1240,7 +1234,21 @@
         "file": "ESM_Magic_Game_Dark_Spell_Whoosh_2_Fantasy_Cast_Craft_Mobile_App_Special_Touch_Pickup.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/759e03b6c4fc584b6b82347093291124142d00969da46a3144ba6af45de4e45a/esm-magic-game-dark-spell-whoosh-2-fantasy-cast-craft-mobile-app-special-touch-pickup-wav",
-        "id": "6af68d7e-1bd9-4cf2-ab9e-bc2768e8ecdb"
+        "id": "6af68d7e-1bd9-4cf2-ab9e-bc2768e8ecdb",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Was in use, until one that we made"
+        }
+    },
+    "spiritCast-shadowCast": {
+        "file": "ESM_Fantasy_Game_Magic_Shadow_Instant_Cast_Spell_A_Accent_Medieval_.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/959e7494f0dee7882e9f1fec800d1e1aa64091fca7f6c63c75b70a24003f4382/esm-fantasy-game-magic-shadow-instant-cast-spell-a-accent-medieval-wav",
+        "id": "72cabec1-c528-42df-a04e-736cb396d7c0",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Was in use, until one that we made"
+        }
     },
     "stepMetal-grate": {
         "file": "FF_HN_foley_footsteps_metal_grate_step_single.wav",

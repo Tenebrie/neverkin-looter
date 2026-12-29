@@ -138,6 +138,54 @@
         "design": "force",
         "id": "force_hit_heavy_a"
     },
+    "lifeCast-wingA": {
+        "design": "life",
+        "id": "life_cast_a",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "Two wings open once, soft and close, with a heartbeat under them"
+        }
+    },
+    "lifeCast-wingB": {
+        "design": "life",
+        "id": "life_cast_b",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "Two quick wing beats, the second one higher, as of a bird that takes off"
+        }
+    },
+    "lifeCastHeavy-wingA": {
+        "design": "life",
+        "id": "life_cast_heavy_a",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "For heavy casts: larger wings that gather, and then beat once with all their weight"
+        }
+    },
+    "lifeHit-wingA": {
+        "design": "life",
+        "id": "life_hit_a",
+        "pile": {
+            "cue": "magicHit",
+            "why": "For life hits: a wing strikes, and a heart beats twice under it"
+        }
+    },
+    "lifeHit-wingB": {
+        "design": "life",
+        "id": "life_hit_b",
+        "pile": {
+            "cue": "magicHit",
+            "why": "For life hits: two wings clap shut, and feathers flutter after"
+        }
+    },
+    "lifeHitHeavy-wingA": {
+        "design": "life",
+        "id": "life_hit_heavy_a",
+        "pile": {
+            "cue": "magicHit",
+            "why": "For heavy life hits: both wings come down, and the heart beats twice, deep and warm"
+        }
+    },
     "natureCast-grownA": {
         "design": "nature",
         "id": "nature_cast_a"
@@ -222,5 +270,37 @@
     "pointSwing-ownD": {
         "design": "thrustsAndCold",
         "id": "thrust_d"
+    },
+    "spiritCast-breathA": {
+        "design": "spirit",
+        "id": "spirit_cast_a"
+    },
+    "spiritCast-breathB": {
+        "design": "spirit",
+        "id": "spirit_cast_b",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Cloth pulled away, with a low breath close behind it"
+        }
+    },
+    "spiritCastHeavy-breathA": {
+        "design": "spirit",
+        "id": "spirit_cast_heavy_a"
+    },
+    "spiritHit-breathA": {
+        "design": "spirit",
+        "id": "spirit_hit_a"
+    },
+    "spiritHit-breathB": {
+        "design": "spirit",
+        "id": "spirit_hit_b",
+        "pile": {
+            "cue": "spiritHit",
+            "why": "For spirit hits: a muffled blow, and the breath is taken away right after it"
+        }
+    },
+    "spiritHitHeavy-breathA": {
+        "design": "spirit",
+        "id": "spirit_hit_heavy_a"
     }
 }

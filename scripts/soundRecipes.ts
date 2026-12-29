@@ -87,7 +87,6 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // Heavy ones are lower, and more of them is the swing.
     'fireCastHeavy-designed3': [{ raw: 'fireCast-designed3', note: -3 }],
     'blast-designed3': [{ raw: 'fireCast-designed3', note: -6 }],
-    'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Bark that closes, and stone that grows around it.
     'bark-fence': [
         { raw: 'barkEarth5' },

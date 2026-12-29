@@ -21,6 +21,7 @@ import { WIND } from './wind.ts';
 import type { LightMap } from './lightMap.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { StillModel, WornView } from '../renderer.ts';
+import { weather } from './wornSurface.ts';
 
 type Three = readonly [number, number, number];
 
@@ -102,18 +103,22 @@ export function createPartsMaterial(light: LightMap, { isWet = false, wall }: Pa
     const wet = surface.x;
     const metal = surface.y;
     // What is made for the weather, such as decks, is matte when it isn't metal.
-    const weathered = ramp(0, 0.05, wet);
+    const isMadeForWeather = ramp(0, 0.05, wet);
     const toLight = light.toLight(before);
     const toEye = cameraPosition.sub(positionWorld).normalize();
     const facing = max(reflect(toEye.negate(), normalWorld).dot(toLight), 0);
-    let color: THREE.Node<'vec3'> = attribute<'vec3'>('color', 'vec3');
+    const { color: weathered, polish } = weather(attribute<'vec3'>('color', 'vec3'));
+    let color = weathered;
     // Damp steel: a little metallic, with a soft sheen of the lamps around.
-    let shine: THREE.Node<'vec3'> = light
-        .at(before)
-        .rgb.mul(facing.max(0).pow(10).mul(metal.mul(0.15)));
+    let shine: THREE.Node<'vec3'> = light.at(before).rgb.mul(
+        facing
+            .max(0)
+            .pow(10)
+            .mul(metal.mul(0.15).add(polish.mul(0.04))),
+    );
     material.metalnessNode = metal.mul(0.12);
     let roughness: THREE.Node<'float'> = mix(
-        mix(float(0.85), float(1), weathered),
+        mix(float(0.85), float(1), isMadeForWeather),
         float(0.6),
         metal,
     );

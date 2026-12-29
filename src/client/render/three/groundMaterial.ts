@@ -21,6 +21,7 @@ import type { GroundDef } from '../../../sim/tileset.ts';
 import { ramp } from './colorRamp.ts';
 import { tint } from './instances.ts';
 import type { LightMap } from './lightMap.ts';
+import { weather } from './wornSurface.ts';
 
 type Point = THREE.Node<'vec2'>;
 type Value = THREE.Node<'float'>;
@@ -178,6 +179,9 @@ export function createGroundMaterial(light: LightMap, ground: GroundDef) {
         color = mix(color, tint(growth.color).mul(grain.mul(0.3).add(1)), grown);
         glow = tint(growth.color).mul(grown.mul(growth.glow));
     }
+
+    const { color: weathered } = weather(color);
+    color = weathered;
 
     // Darker next to walls, where less light gets. It also makes walls look planted.
     color = color.mul(ramp(-0.1, 1.1, here.a).mul(0.6).add(0.4));

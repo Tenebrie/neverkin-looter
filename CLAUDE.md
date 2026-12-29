@@ -140,9 +140,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
   exceptions: Meshy, to generate models from prompts and images, and Splice, to search and download
   sounds. Splice credits may be spent freely on sounds that the user has said yes to, and besides on whatever you see fit, up to the
-  allowance that `npm run sounds:credits` counts. The user's own PC may be used over SSH whenever it helps, to copy this
-  repository there and run things, only inside the one folder set aside for it. Its address stays out of the
-  repository.
+  allowance that `npm run sounds:credits` counts. The computers that the user has put into the swarm may be used over SSH whenever it helps, to copy
+  this repository there and run things, only inside the one folder set aside for it on each. Their addresses stay out
+  of the repository.
 - Follow the branches, as in Branches above. `main` has no bugs that we know of
   and that matter.
 - Keep `main` an ancestor of `dev`, so that `main` only ever moves forward to it. An emergency fix goes into

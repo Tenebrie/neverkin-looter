@@ -144,14 +144,14 @@ const OTHER_CUES = defineCues({
     pointSwingHeavy: { ...SWING, loudness: -5, candidates: ['pointSwing-ownD'] },
     pointHitHeavy: { ...HIT, loudness: -2, candidates: ['pointHit-ownC'] },
     critical: {
-        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
+        candidates: ['critical-breakA'],
         ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: -2 }],
         ducks: { by: -3, seconds: 0.12 },
     },
     /** The weight under others. Never heard alone. */
     thump: {
-        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        candidates: ['thump-cleanA'],
         ...{ loudness: 2, pitch: 1, variation: 1, voices: 4, isSudden: true },
     },
     /** Static damage. */
@@ -170,10 +170,10 @@ const OTHER_CUES = defineCues({
     fireHit: { ...ELEMENT_HIT, candidates: ['fireHit-ownA'] },
     /** Someone catches fire. */
     ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
-    coldCast: { ...CAST, candidates: ['coldCast-ownA'] },
-    coldCastHeavy: { ...CAST, loudness: -1, candidates: ['coldCast-ownD'] },
-    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ownB'] },
-    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHit-ownA'] },
+    coldCast: { ...CAST, candidates: ['coldCast-frostA'] },
+    coldCastHeavy: { ...CAST, loudness: -1, candidates: ['coldCastHeavy-frostA'] },
+    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-splinterA'] },
+    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHitHeavy-splinterA'] },
     // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.
     natureCast: { ...CAST, candidates: ['natureCast-grownA'] },
     natureCastHeavy: {
@@ -185,10 +185,18 @@ const OTHER_CUES = defineCues({
         ...{ ...ELEMENT_HIT, loudness: 1 },
         candidates: ['natureHitHeavy-grownA'],
     },
-    forceCast: { ...CAST, candidates: ['forceCast-poof'] },
-    forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-sub58'] },
-    spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },
-    lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
+    forceCast: { ...CAST, candidates: ['forceCast-waveA'] },
+    forceCastHeavy: { ...CAST, loudness: -1, candidates: ['forceCastHeavy-waveA'] },
+    forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-waveA'] },
+    forceHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['forceHitHeavy-waveA'] },
+    spiritCast: { ...CAST, candidates: ['spiritCast-ghostA'] },
+    spiritCastHeavy: { ...CAST, loudness: -1, candidates: ['spiritCastHeavy-ghostA'] },
+    spiritHit: { ...ELEMENT_HIT, candidates: ['spiritHit-ghostA'] },
+    spiritHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['spiritHitHeavy-ghostA'] },
+    lifeCast: { ...CAST, candidates: ['lifeCast-doveA'] },
+    lifeCastHeavy: { ...CAST, loudness: -1, candidates: ['lifeCastHeavy-doveA'] },
+    lifeHit: { ...ELEMENT_HIT, candidates: ['lifeHit-doveA'] },
+    lifeHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['lifeHitHeavy-doveA'] },
     /** Something grows to protect someone. */
     bark: {
         candidates: ['bark-fence'],
@@ -356,7 +364,7 @@ const OTHER_CUES = defineCues({
     },
     /** The weight of a wide barrel, under the bang of the shot. */
     barrel: {
-        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        candidates: ['thump-cleanA'],
         ...{ loudness: 4, pitch: 2, variation: 1, voices: 2, isSudden: true },
     },
     /** Both at once. */

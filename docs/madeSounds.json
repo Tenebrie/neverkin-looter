@@ -1,7 +1,15 @@
 {
+    "coldCast-frostA": {
+        "design": "cold",
+        "id": "cold_cast_c"
+    },
     "coldCast-ownA": {
         "design": "thrustsAndCold",
-        "id": "cold_a"
+        "id": "cold_a",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldCast-ownB": {
         "design": "thrustsAndCold",
@@ -18,20 +26,120 @@
     },
     "coldCast-ownD": {
         "design": "thrustsAndCold",
-        "id": "cold_d"
+        "id": "cold_d",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Kept. Was in use until the family of ice"
+        }
+    },
+    "coldCast-sheetA": {
+        "design": "cold",
+        "id": "cold_cast_a",
+        "pile": {
+            "cue": "coldCast",
+            "why": "The same as the one in use, with less frost"
+        }
+    },
+    "coldCast-sheetB": {
+        "design": "cold",
+        "id": "cold_cast_b",
+        "pile": {
+            "cue": "coldCast",
+            "why": "The sheet bends once, with a single dull crack"
+        }
+    },
+    "coldCastHeavy-frostA": {
+        "design": "cold",
+        "id": "cold_cast_heavy_b"
+    },
+    "coldCastHeavy-sheetA": {
+        "design": "cold",
+        "id": "cold_cast_heavy_a",
+        "pile": {
+            "cue": "coldCastHeavy",
+            "why": "The same as the one in use, with less frost"
+        }
     },
     "coldHit-ownA": {
         "design": "hits",
-        "id": "cold_hit_a"
+        "id": "cold_hit_a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldHit-ownB": {
         "design": "hits",
-        "id": "cold_hit_b"
+        "id": "cold_hit_b",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldHit-ownC": {
         "design": "hits",
         "id": "cold_hit_c",
         "rejected": "Far too high"
+    },
+    "coldHit-sheetA": {
+        "design": "cold",
+        "id": "cold_hit_a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Was in use, but sounds like a wooden staff, as its ice falls into a box"
+        }
+    },
+    "coldHit-sheetB": {
+        "design": "cold",
+        "id": "cold_hit_b",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A boot through thin ice into frozen snow, short and dull"
+        }
+    },
+    "coldHit-splinterA": {
+        "design": "cold",
+        "id": "cold_hit_c"
+    },
+    "coldHit-splinterB": {
+        "design": "cold",
+        "id": "cold_hit_d",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A crust of ice gives way in uneven pieces, with fine frost after it"
+        }
+    },
+    "coldHitHeavy-sheetA": {
+        "design": "cold",
+        "id": "cold_hit_heavy_a",
+        "pile": {
+            "cue": "coldHitHeavy",
+            "why": "Was in use, but sounds like a wooden staff, as its ice falls into a box"
+        }
+    },
+    "coldHitHeavy-splinterA": {
+        "design": "cold",
+        "id": "cold_hit_heavy_b"
+    },
+    "critical-breakA": {
+        "design": "critical",
+        "id": "critical_a"
+    },
+    "critical-crackA": {
+        "design": "critical",
+        "id": "critical_b",
+        "pile": {
+            "cue": "critical",
+            "why": "A deep, tight punch with one crisp crack on top, and then nothing"
+        }
+    },
+    "critical-stampA": {
+        "design": "critical",
+        "id": "critical_c",
+        "pile": {
+            "cue": "critical",
+            "why": "A heavy stamp of muted metal, short and without ringing"
+        }
     },
     "fireHit-ownA": {
         "design": "hits",
@@ -41,6 +149,118 @@
         "design": "hits",
         "id": "fire_hit_b",
         "rejected": "A wooden hit rather than fire"
+    },
+    "forceCast-waveA": {
+        "design": "force",
+        "id": "force_cast_a"
+    },
+    "forceCast-waveB": {
+        "design": "force",
+        "id": "force_cast_b",
+        "pile": {
+            "cue": "forceCast",
+            "why": "A wave that swells and is shut off at its fullest"
+        }
+    },
+    "forceCastHeavy-waveA": {
+        "design": "force",
+        "id": "force_cast_heavy_a"
+    },
+    "forceHit-waveA": {
+        "design": "force",
+        "id": "force_hit_a"
+    },
+    "forceHit-waveB": {
+        "design": "force",
+        "id": "force_hit_b",
+        "pile": {
+            "cue": "forceHit",
+            "why": "A push that is sucked back and shut"
+        }
+    },
+    "forceHitHeavy-waveA": {
+        "design": "force",
+        "id": "force_hit_heavy_a"
+    },
+    "lifeCast-doveA": {
+        "design": "life",
+        "id": "life_cast_c"
+    },
+    "lifeCast-doveB": {
+        "design": "life",
+        "id": "life_cast_d",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "The same dove, with a soft, short coo that rises under its wings"
+        }
+    },
+    "lifeCast-wingA": {
+        "design": "life",
+        "id": "life_cast_a",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
+    },
+    "lifeCast-wingB": {
+        "design": "life",
+        "id": "life_cast_b",
+        "pile": {
+            "cue": "lifeCast",
+            "why": "Two quick wing beats, the second one higher, as of a bird that takes off"
+        }
+    },
+    "lifeCastHeavy-doveA": {
+        "design": "life",
+        "id": "life_cast_heavy_b"
+    },
+    "lifeCastHeavy-wingA": {
+        "design": "life",
+        "id": "life_cast_heavy_a",
+        "pile": {
+            "cue": "lifeCastHeavy",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
+    },
+    "lifeHit-doveA": {
+        "design": "life",
+        "id": "life_hit_c"
+    },
+    "lifeHit-doveB": {
+        "design": "life",
+        "id": "life_hit_d",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "The same burst, with a soft coo that rises out of it"
+        }
+    },
+    "lifeHit-wingA": {
+        "design": "life",
+        "id": "life_hit_a",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
+    },
+    "lifeHit-wingB": {
+        "design": "life",
+        "id": "life_hit_b",
+        "pile": {
+            "cue": "lifeHit",
+            "why": "For life hits: two wings clap shut, and feathers flutter after"
+        }
+    },
+    "lifeHitHeavy-doveA": {
+        "design": "life",
+        "id": "life_hit_heavy_b"
+    },
+    "lifeHitHeavy-wingA": {
+        "design": "life",
+        "id": "life_hit_heavy_a",
+        "pile": {
+            "cue": "lifeHitHeavy",
+            "why": "Was in use, but nobody heard a bird in it"
+        }
     },
     "natureCast-grownA": {
         "design": "nature",
@@ -126,5 +346,97 @@
     "pointSwing-ownD": {
         "design": "thrustsAndCold",
         "id": "thrust_d"
+    },
+    "spiritCast-breathA": {
+        "design": "spirit",
+        "id": "spirit_cast_a",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Was in use, but more breath than spirit"
+        }
+    },
+    "spiritCast-breathB": {
+        "design": "spirit",
+        "id": "spirit_cast_b",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Cloth pulled away, with a low breath close behind it"
+        }
+    },
+    "spiritCast-ghostA": {
+        "design": "spirit",
+        "id": "spirit_cast_c"
+    },
+    "spiritCast-ghostB": {
+        "design": "spirit",
+        "id": "spirit_cast_d",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Glass that is rubbed backwards, low, with wind from a crypt"
+        }
+    },
+    "spiritCastHeavy-breathA": {
+        "design": "spirit",
+        "id": "spirit_cast_heavy_a",
+        "pile": {
+            "cue": "spiritCastHeavy",
+            "why": "Was in use, but more breath than spirit"
+        }
+    },
+    "spiritCastHeavy-ghostA": {
+        "design": "spirit",
+        "id": "spirit_cast_heavy_b"
+    },
+    "spiritHit-breathA": {
+        "design": "spirit",
+        "id": "spirit_hit_a",
+        "pile": {
+            "cue": "spiritHit",
+            "why": "Was in use, but more breath than spirit"
+        }
+    },
+    "spiritHit-breathB": {
+        "design": "spirit",
+        "id": "spirit_hit_b",
+        "pile": {
+            "cue": "spiritHit",
+            "why": "For spirit hits: a muffled blow, and the breath is taken away right after it"
+        }
+    },
+    "spiritHit-ghostA": {
+        "design": "spirit",
+        "id": "spirit_hit_c"
+    },
+    "spiritHit-ghostB": {
+        "design": "spirit",
+        "id": "spirit_hit_d",
+        "pile": {
+            "cue": "spiritHit",
+            "why": "A dull, dry blow, and something that is pulled through to the other side"
+        }
+    },
+    "spiritHitHeavy-breathA": {
+        "design": "spirit",
+        "id": "spirit_hit_heavy_a",
+        "pile": {
+            "cue": "spiritHitHeavy",
+            "why": "Was in use, but more breath than spirit"
+        }
+    },
+    "spiritHitHeavy-ghostA": {
+        "design": "spirit",
+        "id": "spirit_hit_heavy_b"
+    },
+    "thump-cleanA": {
+        "design": "physical",
+        "id": "thump_a"
+    },
+    "thump-cleanB": {
+        "design": "physical",
+        "id": "thump_b",
+        "pile": {
+            "cue": "thump",
+            "why": "The same, a little higher, rounder and shorter"
+        }
     }
 }

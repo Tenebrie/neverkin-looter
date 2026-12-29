@@ -42,9 +42,21 @@ export const ELEMENT_SOUNDS: Readonly<Record<DamageType, ElementSound>> = {
         hit: { light: 'natureHit', heavy: 'natureHitHeavy' },
         burst: 'natureHitHeavy',
     },
-    force: { cast: 'forceCast', hit: 'forceHit', burst: 'forceHit' },
-    spirit: { cast: 'spiritCast', burst: 'poof' },
-    life: { cast: 'lifeCast', burst: 'poof' },
+    force: {
+        cast: { light: 'forceCast', heavy: 'forceCastHeavy' },
+        hit: { light: 'forceHit', heavy: 'forceHitHeavy' },
+        burst: 'forceHit',
+    },
+    spirit: {
+        cast: { light: 'spiritCast', heavy: 'spiritCastHeavy' },
+        hit: { light: 'spiritHit', heavy: 'spiritHitHeavy' },
+        burst: 'poof',
+    },
+    life: {
+        cast: { light: 'lifeCast', heavy: 'lifeCastHeavy' },
+        hit: { light: 'lifeHit', heavy: 'lifeHitHeavy' },
+        burst: 'poof',
+    },
 };
 
 /** How a sound differs with a heavy attack that has none of its own for that: deeper, in semitones, and louder, in dB. */

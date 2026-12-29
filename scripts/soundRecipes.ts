@@ -87,9 +87,6 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // Heavy ones are lower, and more of them is the swing.
     'fireCastHeavy-designed3': [{ raw: 'fireCast-designed3', note: -3 }],
     'blast-designed3': [{ raw: 'fireCast-designed3', note: -6 }],
-    'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
-    // Its first boom, without the tail.
-    'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],
     // Bark that closes, and stone that grows around it.
     'bark-fence': [
         { raw: 'barkEarth5' },
@@ -107,10 +104,6 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'rare-bellGlitter': [{ raw: 'rare-bellGlitter', cut: { from: 0, seconds: 2 }, fade: 0.9 }],
     // Marbles in a glass, only at first.
     'mementoShake-marbles5': [{ raw: 'marblesGlass5', cut: { from: 0, seconds: 1.05 }, fade: 0.3 }],
-    // As loud to the ear as the others of their cue.
-    'critical-boneSnap2': [{ raw: 'critical-boneSnap2', loudness: -3.5 }],
-    'critical-crackBlood1': [{ raw: 'critical-crackBlood1', loudness: 1.5 }],
-    'critical-hammerCrunch3': [{ raw: 'critical-hammerCrunch3', loudness: 2 }],
     // Both stop at their loudest, so they are let go of just before.
     'warning-reverseLow': [
         { raw: 'warning-reverseLow', cut: { from: 0, seconds: 1.5 }, fade: 0.18 },

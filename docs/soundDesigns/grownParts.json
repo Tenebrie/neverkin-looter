@@ -18,5 +18,130 @@
         "prompt": "Thin ice forms and crackles quickly, close, dry, quiet",
         "seconds": 1.0,
         "seeds": [1, 10, 17]
+    },
+    "crunch": {
+        "prompt": "A boot breaks through thin ice into frozen snow once, dull crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [3, 22]
+    },
+    "sheet": {
+        "prompt": "A thin sheet of ice is bent slowly until it cracks once, close, dry, low creak",
+        "seconds": 1.0,
+        "seeds": [13, 14, 17]
+    },
+    "strain": {
+        "prompt": "Lake ice strains and creaks quietly, dull low creaks, close, dry",
+        "seconds": 1.0,
+        "seeds": [16, 20]
+    },
+    "push": {
+        "prompt": "A strong puff of air from an air cannon, soft low thud of air, close, dry, no echo",
+        "seconds": 1.0,
+        "seeds": [6, 14]
+    },
+    "sail": {
+        "prompt": "A heavy canvas sail snaps full of wind once, deep and dull, close, dry",
+        "seconds": 1.0,
+        "seeds": [5, 17]
+    },
+    "suck": {
+        "prompt": "Air is sucked into a large hollow pipe and stops abruptly, low, close, dry",
+        "seconds": 1.0,
+        "seeds": [1, 7, 12]
+    },
+    "cloak": {
+        "prompt": "A heavy woollen cloak is swung around once, soft low cloth movement, close, dry",
+        "seconds": 1.0,
+        "seeds": [5, 17]
+    },
+    "shroud": {
+        "prompt": "A linen sheet is pulled quickly off a table, soft cloth rustle, close, dry",
+        "seconds": 1.0,
+        "seeds": [14, 23]
+    },
+    "heart": {
+        "prompt": "A single human heartbeat, lub dub, deep and warm, close, dry",
+        "seconds": 1.0,
+        "seeds": [1, 10]
+    },
+    "wings": {
+        "prompt": "A large bird opens its wings and beats them once, soft feathers, close, dry",
+        "seconds": 1.0,
+        "seeds": [2, 12, 14, 15]
+    },
+    "packed": {
+        "prompt": "A boot steps slowly into packed frozen snow once, dry squeaky crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [2, 10, 20]
+    },
+    "rime": {
+        "prompt": "Frozen grass and frost are stepped on once, brittle fine crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [1]
+    },
+    "splinter": {
+        "prompt": "An icicle is stabbed into packed snow and splinters, dry crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [7, 18]
+    },
+    "flurry": {
+        "prompt": "Small bird flutters its wings rapidly five times, soft feathers, close, dry",
+        "seconds": 1.0,
+        "seeds": [7, 9]
+    },
+    "takeoff": {
+        "prompt": "A dove takes off, quick light wing flaps fading away, close, dry",
+        "seconds": 1.0,
+        "seeds": [24]
+    },
+    "crypt": {
+        "prompt": "Wind moans through a stone crypt, low hollow resonant howl",
+        "seconds": 1.0,
+        "seeds": [6]
+    },
+    "glass": {
+        "prompt": "A low wine glass is rubbed with a wet finger, soft hollow tone, dry",
+        "seconds": 1.0,
+        "seeds": [11]
+    },
+    "wail": {
+        "prompt": "A distant ghostly low moan that falls in pitch, hollow, no words",
+        "seconds": 1.0,
+        "seeds": [12, 16]
+    },
+    "bone": {
+        "prompt": "A thick bone breaks once with a sharp dry crack, close, dry",
+        "seconds": 1.0,
+        "seeds": [10, 17]
+    },
+    "cannonball": {
+        "prompt": "A cannonball slams into packed earth once, deep heavy thud with a little dirt, close, dry",
+        "seconds": 1.0,
+        "seeds": [13, 14, 24]
+    },
+    "kick": {
+        "prompt": "A deep soft bass drum is hit once, short, dry, round",
+        "seconds": 1.0,
+        "seeds": [9, 17]
+    },
+    "plate": {
+        "prompt": "A sword strikes a leather backed steel plate once, short and damped, close, dry",
+        "seconds": 1.0,
+        "seeds": [2]
+    },
+    "sandbag": {
+        "prompt": "A sledgehammer hits a heavy sandbag once, deep dull thud, close, dry",
+        "seconds": 1.0,
+        "seeds": [4, 22]
+    },
+    "stamp": {
+        "prompt": "A heavy steel stamp presses down once, short muted metal clunk, no ringing, close, dry",
+        "seconds": 1.0,
+        "seeds": [10, 14]
+    },
+    "whip": {
+        "prompt": "A leather whip cracks once, sharp and short, close, dry, no echo",
+        "seconds": 1.0,
+        "seeds": [1, 11]
     }
 }

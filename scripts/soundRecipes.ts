@@ -77,38 +77,23 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
         { raw: 'diceHardSurface', cut: { from: 0, seconds: 0.72 }, fade: 0.2, highs: -5 },
     ],
     // Only the strike of long lightnings, as they are heard with every hit.
-    'zap-lightningImpact18': [
-        { raw: 'lightningImpact18', cut: { from: 0, seconds: 0.75 }, fade: 0.4 },
-    ],
-    'zap-lightningImpact4': [
-        { raw: 'lightningImpact4', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
-    ],
-    'zap-lightningImpact7': [
-        { raw: 'lightningImpact7', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: 4 },
-    ],
-    'zap-lightningImpact8': [
-        { raw: 'lightningImpact8', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: 3 },
-    ],
-    'zap-lightningImpact9': [
-        { raw: 'lightningImpact9', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
-    ],
     'zap-lightningImpact10': [
         { raw: 'lightningImpact10', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: -4 },
     ],
     // What a staff fires, as long as a shot.
-    'magicSwing-lightningCast1': [
+    'zapHeavy-lightningCast1': [
         { raw: 'lightningCast1', cut: { from: 0, seconds: 0.7 }, fade: 0.35, loudness: 4 },
     ],
-    'magicSwing-lightningCast7': [
+    'staticStrike-lightningCast7': [
         { raw: 'lightningCast7', cut: { from: 0, seconds: 0.7 }, fade: 0.35 },
     ],
-    'magicSwing-lightningCast9': [
+    'staticCast-lightningCast9': [
         { raw: 'lightningCast9', cut: { from: 0, seconds: 0.65 }, fade: 0.35, loudness: -2.5 },
     ],
-    'magicSwing-lightningProjectile1': [
+    'staticShot-lightningProjectile1': [
         { raw: 'lightningProjectile1', cut: { from: 0, seconds: 0.7 }, fade: 0.35, loudness: -2.5 },
     ],
-    'magicSwing-lightningProjectile2': [
+    'staticShotHeavy-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
     // A deep breath of cold wind.
@@ -124,6 +109,12 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'natureCastHeavy-leaves3': swingLeaves('cropGrab10', {
         ...{ body: 'acidImpact5', loudness: 8, note: -4 },
     }),
+    'fireCastHeavy-designed3': [{ raw: 'fireCast-designed3', note: -3 }],
+    'blast-designed3': [{ raw: 'fireCast-designed3', note: -6 }],
+    // The cast again, short and deep.
+    'fireHit-designed4': [
+        { raw: 'fireCast-designed4', cut: { from: 0, seconds: 0.4 }, fade: 0.2, note: -4 },
+    ],
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Its first boom, without the tail.
     'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],
@@ -145,7 +136,6 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // Marbles in a glass, only at first.
     'mementoShake-marbles5': [{ raw: 'marblesGlass5', cut: { from: 0, seconds: 1.05 }, fade: 0.3 }],
     // As loud to the ear as the others of their cue.
-    'zap-electricalShort': [{ raw: 'zap-electricalShort', loudness: -3 }],
     'critical-boneSnap2': [{ raw: 'critical-boneSnap2', loudness: -3.5 }],
     'critical-crackBlood1': [{ raw: 'critical-crackBlood1', loudness: 1.5 }],
     'critical-hammerCrunch3': [{ raw: 'critical-hammerCrunch3', loudness: 2 }],

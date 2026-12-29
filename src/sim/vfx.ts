@@ -257,6 +257,8 @@ export type BodyCoat = 'embers' | 'frost' | 'veins' | 'blood';
 
 /** What a buff causes on screen, on whoever has it. */
 export interface BuffVfx {
+    /** What is heard as someone gets it who didn't have it. */
+    sound?: 'ignites';
     /** Shown on actors for as long as they have it. */
     mark?:
         | 'wisps'

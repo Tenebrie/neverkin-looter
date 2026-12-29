@@ -477,36 +477,6 @@
         "page": "https://splice.com/sounds/sample/50c9dbca1b74cae93296d8627ec3faafcc5400beacdd9b39b333812882cd925b/esm-mmo-game-magic-designed-lightning-impact-10-wav",
         "id": "06ada75e-e17f-4d80-b8df-d45ae7cce34f"
     },
-    "lightningImpact18": {
-        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_18.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/6f38e9c0b8a2e86c48702c12de80092c70a919c622c64b220b2c6804250d8a36/esm-mmo-game-magic-designed-lightning-impact-18-wav",
-        "id": "c2152a85-5e5e-45a6-8f8d-11e7be7ceb26"
-    },
-    "lightningImpact4": {
-        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_04.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/3aab22ef064c12d1daea8fdc91bd800cbfd107ff5194a27c3f9edfd1a0026458/esm-mmo-game-magic-designed-lightning-impact-04-wav",
-        "id": "1caf1815-67f6-4871-8dae-f16847a719c8"
-    },
-    "lightningImpact7": {
-        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_07.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/7374caf60231bb273edd7b0a1cc89d4830dd5655914f72dbc9cfc92b55e8aa68/esm-mmo-game-magic-designed-lightning-impact-07-wav",
-        "id": "0296f2f3-598b-4d00-bb30-acb78696fbb4"
-    },
-    "lightningImpact8": {
-        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_08.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/861ecb9769d5bc9149aef1a77af2d4b75a8f788a1eb7b72ee272881b4623e96b/esm-mmo-game-magic-designed-lightning-impact-08-wav",
-        "id": "ae876d86-5b00-4214-a662-60fdaf9a9495"
-    },
-    "lightningImpact9": {
-        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_09.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/59ad2f817abfc7cddbfe9be6a1be6349aca6c50ca244f8af676fd85975cd987f/esm-mmo-game-magic-designed-lightning-impact-09-wav",
-        "id": "ad198e01-56ef-49d4-8da0-c0b672fcf3b8"
-    },
     "lightningProjectile1": {
         "file": "ESM_MMO_Game_Magic_Designed_Lightning_Projectile_01.wav",
         "maker": "Epic Stock Media",
@@ -561,7 +531,8 @@
         "file": "ESM_TDG_FX_hit_one_shot_magic_damage_flame_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/32c03602071d335c5d803c1bb9714f945baf405eef8d29a90480d9926913b8e3/esm-tdg-fx-hit-one-shot-magic-damage-flame-01-wav",
-        "id": "df672d1d-c22f-4c9c-bb77-7b6ce1ce0b3f"
+        "id": "df672d1d-c22f-4c9c-bb77-7b6ce1ce0b3f",
+        "rejected": "Not liked, for hits of fire"
     },
     "magicHit-flame3": {
         "file": "ESM_TDG_FX_hit_one_shot_magic_damage_flame_03.wav",
@@ -574,7 +545,8 @@
         "file": "ESM_TDG_FX_hit_one_shot_magic_damage_flame_04.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/7e976f79e089fcf5bf2fc8751d689543d4240b4b2d74d5ae97ceae9a86dc00d0/esm-tdg-fx-hit-one-shot-magic-damage-flame-04-wav",
-        "id": "4d5d045c-e796-4645-a582-43feefe7c642"
+        "id": "4d5d045c-e796-4645-a582-43feefe7c642",
+        "rejected": "Not liked, for hits of fire"
     },
     "marblesGlass5": {
         "file": "GLTCH_SFX_MarblesInsideDrinkingGlass5.wav",
@@ -1246,6 +1218,60 @@
         "file": "ElectricalShort_SEU03.36.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/b36f0d45224f0a36d30ed0a662bcdf8af1b2be173ce826c56962a8c58aa34b50/electricalshort-seu03-36-wav",
-        "id": "adf08180-7118-4a2c-93c1-f013e767399b"
+        "id": "adf08180-7118-4a2c-93c1-f013e767399b",
+        "pile": {
+            "cue": "zap",
+            "why": "Not bad, but another is the only one for hits now"
+        }
+    },
+    "zap-lightningImpact18": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_18.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/6f38e9c0b8a2e86c48702c12de80092c70a919c622c64b220b2c6804250d8a36/esm-mmo-game-magic-designed-lightning-impact-18-wav",
+        "id": "c2152a85-5e5e-45a6-8f8d-11e7be7ceb26",
+        "pile": {
+            "cue": "zap",
+            "why": "Was in use, until one sound was chosen for hits"
+        }
+    },
+    "zap-lightningImpact4": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_04.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3aab22ef064c12d1daea8fdc91bd800cbfd107ff5194a27c3f9edfd1a0026458/esm-mmo-game-magic-designed-lightning-impact-04-wav",
+        "id": "1caf1815-67f6-4871-8dae-f16847a719c8",
+        "pile": {
+            "cue": "zap",
+            "why": "Was in use, until one sound was chosen for hits"
+        }
+    },
+    "zap-lightningImpact7": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_07.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/7374caf60231bb273edd7b0a1cc89d4830dd5655914f72dbc9cfc92b55e8aa68/esm-mmo-game-magic-designed-lightning-impact-07-wav",
+        "id": "0296f2f3-598b-4d00-bb30-acb78696fbb4",
+        "pile": {
+            "cue": "zap",
+            "why": "Was in use, until one sound was chosen for hits"
+        }
+    },
+    "zap-lightningImpact8": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_08.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/861ecb9769d5bc9149aef1a77af2d4b75a8f788a1eb7b72ee272881b4623e96b/esm-mmo-game-magic-designed-lightning-impact-08-wav",
+        "id": "ae876d86-5b00-4214-a662-60fdaf9a9495",
+        "pile": {
+            "cue": "zap",
+            "why": "Was in use, until one sound was chosen for hits"
+        }
+    },
+    "zap-lightningImpact9": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_09.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/59ad2f817abfc7cddbfe9be6a1be6349aca6c50ca244f8af676fd85975cd987f/esm-mmo-game-magic-designed-lightning-impact-09-wav",
+        "id": "ad198e01-56ef-49d4-8da0-c0b672fcf3b8",
+        "pile": {
+            "cue": "zap",
+            "why": "Was in use, until one sound was chosen for hits"
+        }
     }
 }

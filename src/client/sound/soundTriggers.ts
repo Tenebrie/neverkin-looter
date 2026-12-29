@@ -10,7 +10,7 @@ import { getTurn } from '../../sim/weaponTurns.ts';
 import { getHeldInTurn, usesWeapons } from '../../sim/stats.ts';
 import type { StrikeMaterial } from '../../sim/strikes.ts';
 import { createSurfaceFinder } from '../../sim/surfaces.ts';
-import type { SkillVfx } from '../../sim/vfx.ts';
+import type { BuffVfx, SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { DropView, ToppledView } from '../render/renderer.ts';
 import { DROP_SECONDS } from '../render/renderer.ts';
@@ -94,6 +94,8 @@ const ENTITY_CUES: Readonly<Record<NonNullable<EntityDef['sound']>, CueName>> = 
     chest: 'chest',
     tin: 'tin',
 };
+/** What is heard as someone gets a buff that they didn't have. */
+const BUFF_CUES: Readonly<Record<NonNullable<BuffVfx['sound']>, CueName>> = { ignites: 'ignite' };
 /** What is heard along with the dice when a bet turns out well. */
 const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
     ...{ rare: 'rare', legendary: 'legendary', unique: 'legendary' },
@@ -128,6 +130,8 @@ export interface CueTone {
     note?: number | undefined;
     /** How much quieter it is, in dB. */
     softer?: number;
+    /** How much louder its highs are, in dB. */
+    highs?: number;
     /** See `CueCall.lasts`. */
     lasts?: number;
     /** See `CueCall.about`. */
@@ -199,7 +203,7 @@ export function createSoundTriggers(
         const hitter = find(source);
         const isPlayers = hitter !== undefined && !isMonster(hitter.kind);
         const element = isPlayers ? shownElement.apply(damageType) : damageType;
-        const hit = getElementSound(element, 'hit', attack);
+        const hit = getElementSound(element, cause === 'strike' ? 'strike' : 'hit', attack);
         if (hit) onCue(hit.cue, importance, position, hit.tone);
         // Lightning that strikes by itself is all there is to hear.
         if (cause === 'strike') return;
@@ -256,11 +260,19 @@ export function createSoundTriggers(
         if (swing.cue) onCue(swing.cue, importance, position, swing.tone);
     };
 
+    const isFired = (skill: string, kind: string) =>
+        FIRING.has(getSkillVfx(content, skill, kind).cast);
+
     /** What the elements that a skill is made of sound like as they are let go. */
     const listCasts = (skill: string, user: Actor | undefined, hand?: WeaponTurn) =>
         user
             ? listShownTypes(content, skill, user, hand).flatMap(
-                  (type) => getElementSound(type, 'cast', getSkillDef(content, skill).attack) ?? [],
+                  (type) =>
+                      getElementSound(
+                          type,
+                          isFired(skill, user.kind) ? 'shot' : 'cast',
+                          getSkillDef(content, skill).attack,
+                      ) ?? [],
               )
             : [];
 
@@ -444,6 +456,18 @@ export function createSoundTriggers(
         }
     };
 
+    /** Nothing of those who just came into sight, as they may have had theirs for long. */
+    const hearBuffs = (actor: Actor, earlier: Actor | undefined, self: number) => {
+        if (!earlier || earlier.buffs === actor.buffs) return;
+        for (const name of Object.keys(actor.buffs)) {
+            if (earlier.buffs[name]) continue;
+            const sound = content.buffs?.[name]?.vfx?.sound;
+            if (!sound) continue;
+            const importance = actor.id === self ? 'danger' : 'friend';
+            onCue(BUFF_CUES[sound], importance, actor.position);
+        }
+    };
+
     /** The areas that were warned of, as they are hit. */
     const hearComing = (time: number, player: Actor | undefined) => {
         if (coming.length === 0) return;
@@ -556,7 +580,9 @@ export function createSoundTriggers(
                 actors.find((actor) => actor.id === id) ?? before.find((actor) => actor.id === id);
             for (const event of events) hearEvent(event, self, player, find, riftsClosed, time);
             hearComing(time, player);
+            const earlier = new Map(before.map((actor) => [actor.id, actor]));
             for (const actor of actors) {
+                hearBuffs(actor, earlier.get(actor.id), self);
                 hearSwing(actor, self);
                 if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);
                 else {

@@ -16,6 +16,7 @@ import { PILE_LIST } from '../src/soundLibrary/soundPile.ts';
 import { listPile, readBoughtSounds } from './boughtSounds.ts';
 import { getMainCheckout } from './mainCheckout.ts';
 import { changeLoudness, makeGameReady, makeLoop, readWav, writeWav } from './soundFile.ts';
+import { PILE_FOLDER } from './pileFiles.ts';
 import type { SoundPart } from './soundRecipes.ts';
 import { getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
@@ -31,8 +32,6 @@ const STAMPS = 'prepared.json';
 
 /** Where this worktree keeps the sounds that its client loads. */
 export const GAME_SOUNDS = resolve(import.meta.dirname, '../public/sounds');
-/** Where a worktree keeps the sounds of the pile. Not in `public`, as all of that goes into builds. */
-export const PILE_FOLDER = 'soundPile';
 
 /** The names of the sounds in a folder. None if there is no such folder. */
 export function listSounds(folder = GAME_SOUNDS): string[] {

@@ -49,6 +49,8 @@ export interface CueCall<Name extends string> {
     pan: number;
     /** How much higher than usual it is, in semitones, for what has a tune. */
     note?: number | undefined;
+    /** How much louder its highs are, in dB. */
+    highs?: number | undefined;
     /** It leads up to something this many seconds from now, and ends with it. */
     lasts?: number | undefined;
     /** What it is about, by which it can be ended early, see `hush`. */
@@ -178,7 +180,17 @@ export function createVoices<Name extends string>(
     };
 
     const play = (
-        { cue, importance, fade, distance = 0, pan, note = 0, lasts, about }: CueCall<Name>,
+        {
+            cue,
+            importance,
+            fade,
+            distance = 0,
+            pan,
+            note = 0,
+            highs = 0,
+            lasts,
+            about,
+        }: CueCall<Name>,
         now: number,
         extra: number,
         isInFront: boolean,
@@ -213,7 +225,7 @@ export function createVoices<Name extends string>(
             ...{ cue, sound, note, rate, pan, isInFront, importance, count: 1, startedAt: now },
             ...{ waits, skips, distance },
             about: about === undefined ? [] : [about],
-            tone: vary(cue, 'tone', def.pitch * TONE_PER_SEMITONE),
+            tone: highs + vary(cue, 'tone', def.pitch * TONE_PER_SEMITONE),
             loudness: loudness + vary(cue, 'loudness', def.variation),
             endsAt: now + waits + (seconds - skips) / rate,
         };

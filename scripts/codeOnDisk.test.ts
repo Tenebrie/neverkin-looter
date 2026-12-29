@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { rememberCode } from './codeOnDisk.ts';
+import { readCode, rememberCode } from './codeOnDisk.ts';
 
 let folder: string;
 const write = (name: string, text: string) => writeFileSync(join(folder, name), text);
@@ -36,4 +36,14 @@ it('counts a file that is gone as a change', () => {
     const hasChanged = rememberCode(join(folder, 'start.mjs'));
     rmSync(join(folder, 'b.ts'));
     expect(hasChanged()).toBe(true);
+});
+
+it('has nothing of the game itself in what plays it, or every change of that would ask for a restart', () => {
+    const repo = resolve(import.meta.dirname, '..');
+    const files = [...readCode(join(repo, 'scripts/play.mjs')).keys()];
+    const ofGame = files
+        .map((file) => relative(repo, file))
+        .filter((file) => file.startsWith('src/'));
+    expect(ofGame).toEqual(['src/soundLibrary/soundPile.ts']);
+    expect(files.some((file) => file.endsWith('soundRecipes.ts'))).toBe(false);
 });

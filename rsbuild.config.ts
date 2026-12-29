@@ -1,12 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from '@rsbuild/core';
-import { answerPile } from './scripts/pileFiles.ts';
-import {
-    listSounds,
-    PILE_FOLDER,
-    prepareGameSounds,
-    prepareOwnPile,
-} from './scripts/soundFolder.ts';
+import { answerPile, PILE_FOLDER } from './scripts/pileFiles.ts';
+import { listSounds, prepareGameSounds, prepareOwnPile } from './scripts/soundFolder.ts';
 
 /**
  * Set by tools whose pages must go on as they are, such as the game tests. Someone else may change

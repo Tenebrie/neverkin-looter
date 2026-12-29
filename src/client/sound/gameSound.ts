@@ -79,7 +79,7 @@ export function createGameSound(
     const createTriggers = () =>
         createSoundTriggers(
             content,
-            (cue, importance, position, { note, softer = 0, lasts, about } = {}) => {
+            (cue, importance, position, { note, softer = 0, highs, lasts, about } = {}) => {
                 counts[cue] = (counts[cue] ?? 0) + 1;
                 const distance = Math.hypot(position.x - focus.x, position.y - focus.y);
                 const fade = fadeByDistance(distance);
@@ -92,6 +92,7 @@ export function createGameSound(
                     distance,
                     pan,
                     note,
+                    highs,
                     lasts,
                     about,
                 });

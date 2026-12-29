@@ -102,6 +102,7 @@ const content: Content = {
         },
     },
     entities: { box: { sound: 'chest' }, sign: {} },
+    buffs: { flames: { vfx: { sound: 'ignites' } }, sap: {} },
     weaponKinds: {
         handgun: { name: 'handgun', strikes: 'shot' },
         staff: { name: 'staff', strikes: 'magic' },
@@ -183,7 +184,7 @@ describe('hits', () => {
         const damageType = 'static';
         expect(hearEvents(hit(self, wolf, { damageType }))).toEqual(['zap own', 'hit own']);
         const strike = hit(self, wolf, { damageType, cause: 'strike' });
-        expect(hearEvents(strike)).toEqual(['zap own']);
+        expect(hearEvents(strike)).toEqual(['staticStrike own']);
     });
 
     it('are wind when evaded, along with the hit if some of it lands', () => {
@@ -371,7 +372,7 @@ describe('an element', () => {
         shownElement.show(['fire', 'static']);
         expect(hearEvents(use(gunner, 'blastShot'))).toEqual([
             'fireCast friend',
-            'staticCast friend',
+            'staticShot friend',
         ]);
     });
 
@@ -400,6 +401,16 @@ describe('an element', () => {
         expect(strike('light')).toEqual(['natureHit friend', 'hit friend']);
         expect(strike('heavy')).toEqual(['natureHitHeavy friend', 'hit friend']);
         expect(notes[0]).toBe(0);
+    });
+
+    it('has a sound of its own as it is shot, and as what it built up strikes', () => {
+        shownElement.show('static');
+        hold('rod');
+        expect(hearEvents(use(gunner, 'blastShot'))).toEqual(['staticShot friend']);
+        hold('axe');
+        expect(hearEvents(use(gunner, 'cleave'))[0]).toBe('staticCast friend');
+        expect(hearEvents(hit(gunner, wolf))).toEqual(['zap friend', 'hit friend']);
+        expect(hearEvents(hit(gunner, wolf, { cause: 'strike' }))).toEqual(['staticStrike friend']);
     });
 
     it('of a monster is only heard as it hits', () => {
@@ -670,4 +681,16 @@ describe('bets', () => {
         expect(softest).toBeGreaterThan(0);
         expect(hearEvents(win(friend, 'unique', 15))).toEqual([]);
     });
+});
+
+it('hears someone catch fire, and not that they burn on or came into sight burning', () => {
+    const burning = { ...wolf, buffs: { flames: { stacks: 1 } } } as unknown as Actor;
+    const more = {
+        ...wolf,
+        buffs: { flames: { stacks: 5 }, sap: { stacks: 1 } },
+    } as unknown as Actor;
+    expect(hear({ actors: [burning] })).toEqual([]);
+    expect(hear({ actors: [wolf] })).toEqual([]);
+    expect(hear({ actors: [burning] })).toEqual(['ignite friend']);
+    expect(hear({ actors: [more] })).toEqual([]);
 });

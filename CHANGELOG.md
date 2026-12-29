@@ -26,11 +26,12 @@ What is a surprise isn't in here.
   - Try: `rift --mood candy`, then `rift --mood stormy`
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
 - **Mist:** Drifts through the town and the harbour
-- **Bird people:** Have calmer necks, heads and feathers
+- **Sirin:** So the bird people are called now. They have calmer necks, heads and feathers
 - **White flashes:** No longer appear for a moment on edges
 
 #### Interface
 
+- **Silver Needle:** Its tooltip now shows its Weak Physical Alignment
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
 - **Alignment:** Items list it above the status buildup that comes with it
 

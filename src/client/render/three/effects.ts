@@ -46,6 +46,7 @@ import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
 import { createBoxing, createHooves, createKick, createShove } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
+import { createLostAir } from './effects/lostAirMark.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createLevelUp } from './effects/levelUpEffect.ts';
 import { createLightning } from './effects/lightningEffect.ts';
@@ -195,6 +196,7 @@ export function createEffects(
         cardRing: createCardRing(stage),
         stuckCards: createStuckCards(stage),
         glare: createGlare(stage),
+        lostAir: createLostAir(stage),
         lantern: createLantern(stage),
         lyingCard: createLyingCard(stage),
         cardHome: createCardHome(stage),

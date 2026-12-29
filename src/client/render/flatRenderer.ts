@@ -43,6 +43,7 @@ const MARKS = new Set<EffectView['style']>([
         'stuckCards',
         'lyingCard',
         'glare',
+        'lostAir',
         'lantern',
     ] as const),
 ]);

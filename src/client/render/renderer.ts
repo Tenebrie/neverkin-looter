@@ -18,7 +18,7 @@ import type {
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
-import type { BodyCoat, BodyState, ElementLook, Pose } from '../../sim/vfx.ts';
+import type { BodyCoat, BodyState, ElementLook, Pose, WornLook } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { LookName } from './mixes.ts';
 
@@ -106,6 +106,9 @@ export interface View {
     isInRift: boolean;
     /** What colours the picture leans towards. As they are if missing. */
     mood?: Mood | undefined;
+    /** What the whole picture looks like because of what our player wears, see `WornVfx.look`. */
+    wornLook?: WornLook | undefined;
+    auras?: readonly AuraView[];
     /** All but the actors. */
     entities: readonly EntityView[];
     /** Items on the ground. Their names are on the page, not in the scene. */
@@ -308,6 +311,7 @@ export const EFFECT_SECONDS = {
     cardRing: 0,
     stuckCards: 0,
     glare: 0,
+    lostAir: 0,
     // On whoever wears something that has it.
     lantern: 0,
 };
@@ -403,6 +407,7 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
     stones: 0.4,
     bubble: 0.35,
     glare: 0.6,
+    lostAir: 0.5,
     lantern: 0.8,
 };
 
@@ -632,6 +637,15 @@ export interface ActorView {
     worn?: readonly WornView[];
     /** What it shines with instead of the light of its model, see `WornVfx.light`. */
     light?: ModelLight;
+}
+
+/** Around whom the picture takes on a colour, see `WornVfx.aura`. */
+export interface AuraView {
+    /** Of whoever has it. */
+    id: number;
+    position: Vec2;
+    radius: number;
+    color: number;
 }
 
 /** Something worn, and the name of the slot it is in, or the first of them. */

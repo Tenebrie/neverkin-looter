@@ -15,6 +15,26 @@ export interface Presence {
 /** Seconds for most of a change in how strong it is. */
 const EASE_SECONDS = 0.2;
 
+/** Seconds for most of the way to how bright each is, once there are more or fewer of them. */
+const CROWD_SECONDS = 0.4;
+
+/**
+ * How bright each of many marks that glow may be, so that a crowd of them doesn't add up to a glare: up to `few` in full. Call it for
+ * each of them in every frame.
+ */
+export function createCrowdDimmer(stage: Pick<Stage, 'clock'>, few: number) {
+    let [last, count, bright] = [stage.clock, 0, 1];
+    return (): number => {
+        if (stage.clock !== last) {
+            const wanted = Math.min(1, few / Math.max(1, count));
+            bright = wanted + (bright - wanted) * Math.exp((last - stage.clock) / CROWD_SECONDS);
+            [last, count] = [stage.clock, 0];
+        }
+        count++;
+        return bright;
+    };
+}
+
 /** Follows how strong a mark is, for one that is there for a while and changes softly. Call it once a frame. */
 export function followPresence(stage: Stage, fadeIn = 0.25) {
     const start = stage.clock;

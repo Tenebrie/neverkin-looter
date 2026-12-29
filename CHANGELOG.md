@@ -32,6 +32,10 @@ What is a surprise isn't in here.
   - Try: Wear the whole outfit, leave your hands empty and hit something
 - **Tidewarden's Lantern Belt:** Now doubles your light radius and leaves enemies within 5 m Blinded, with 4 pieces of the outfit
   - Try: `gym`, wear the coat, the cap, the gloves and the belt, and stand among them
+- **Tidewarden's Lantern Belt:** Its light now also makes everything within reach warmer and brighter, so you see how far it blinds
+- **Diver's Helmet:** Now puts you Underwater, with 4 pieces of the outfit. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second
+  - Try: `gym`, wear the helmet, the suit, the gauntlets and the belt, and stay in the middle of a pack
+- **Suffocating:** Is a new condition, which takes a little health every second from whoever can't breathe
 - **Blinded:** Is a new condition. Each hit has a 25% chance to miss, and half of that for heavy enemies
 
 #### Warden

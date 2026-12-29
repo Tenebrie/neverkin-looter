@@ -4,21 +4,26 @@ import { createBillboard } from '../billboard.ts';
 import { ramp } from '../colorRamp.ts';
 import type { Effect } from '../effects.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
-import { followPresence } from '../markPresence.ts';
+import { createCrowdDimmer, followPresence } from '../markPresence.ts';
 import type { Stage } from '../stage.ts';
 
 /** How far the glare reaches to each side, for each metre of who has it, and never less than that of someone small. */
 const SIZE = { least: 0.3, perRadius: 0.45 };
 
+/** So many shine in full. More would hide who stands among them. */
+const FEW = 8;
+
 /** Too much light in the eyes of whoever is blinded: a soft band across the head, like the sun low on a wet road. */
 export function createGlare(stage: Stage): Effect {
     const bands = stage.layer(createBands(stage.scene));
+    const dim = createCrowdDimmer(stage, FEW);
     return ({ theme }, { seed }) => {
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const follow = followPresence(stage, 0.45);
         return (effect, seconds) => {
             const { position, radius, height = 1, facing } = effect;
             const { shown } = follow(effect, seconds);
+            const bright = 0.2 + 0.8 * dim();
             const size = SIZE.least + radius * SIZE.perRadius;
             // Where the eyes are, on those who carry their heads ahead of them as well.
             const ahead = radius * 0.2;
@@ -29,7 +34,7 @@ export function createGlare(stage: Stage): Effect {
                     position.y + Math.sin(facing) * ahead,
                     size * (0.75 + 0.25 * shown),
                 ],
-                [seed, stage.clock * 0.35, shown, 0],
+                [seed, stage.clock * 0.35, shown * bright, 0],
                 ...([hot, main] as const),
             );
         };

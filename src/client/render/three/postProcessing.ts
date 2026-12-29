@@ -22,12 +22,16 @@ import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import type { LookName } from '../../pictureLook.ts';
 import { getLook } from '../../pictureLook.ts';
 import { tunable, tunableColor } from '../../tuning.ts';
+import type { AuraView } from '../renderer.ts';
+import { createAuras } from './auras.ts';
 import { ramp } from './colorRamp.ts';
 import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
 import { tint } from './instances.ts';
 import type { Mood } from '../../../sim/mood.ts';
 import { createGroundFinder } from './groundFinder.ts';
-import { PICTURE_LOOKS } from './pictureLooks/allPictureLooks.ts';
+import type { WornLook } from '../../../sim/vfx.ts';
+import type { Vec2 } from '../../../sim/world.ts';
+import { PICTURE_LOOKS, WORN_LOOKS } from './pictureLooks/allPictureLooks.ts';
 
 const MAX_WAVES = 4;
 /** How many pixels of the screen are one of the bent air, in each direction. */
@@ -73,6 +77,15 @@ const moodStrength = tunable('grade.mood', 1, {
     most: 3,
     help: 'How much the picture leans towards the mood of a place, see `Mood`',
 });
+
+const wornStrength = tunable('look.worn', 1, {
+    least: 0,
+    most: 1,
+    help: 'How much shows of a look that something you wear brings, such as under water',
+});
+
+/** Seconds that a look takes to come or go which something worn brings. */
+const WORN_FADES = 1;
 
 /** Bends the picture outwards. Sizes are parts of the screen's height. */
 export interface Wave {
@@ -176,9 +189,21 @@ export function createPost(
 
     const aspect = uniform(1);
     const ground = createGroundFinder(camera);
+    const auras = createAuras(() => ground.nodes.toGround(screenUV));
     const time = uniform(0);
     const fringe = uniform(0);
     const graded = uniform(1);
+    /** How much of the look shows that something worn brings, and which one that is or was. */
+    const wornShare = uniform(0);
+    const worn: { look: WornLook | undefined; part: number } = { look: undefined, part: 0 };
+    const fadeWorn = (look: WornLook | undefined, step: number): WornLook | undefined => {
+        const way = look !== undefined && (worn.look ?? look) === look ? 1 : -1;
+        worn.part = Math.min(1, Math.max(0, worn.part + (way * step) / WORN_FADES));
+        if (way > 0 || worn.part === 0) worn.look = look;
+        // Slow at both ends.
+        wornShare.value = worn.part * worn.part * (3 - 2 * worn.part) * wornStrength.value;
+        return worn.part > 0 ? worn.look : undefined;
+    };
     const mood = {
         shade: uniform(new THREE.Vector3(1, 1, 1)),
         light: uniform(new THREE.Vector3(1, 1, 1)),
@@ -220,8 +245,9 @@ export function createPost(
     );
     const settings = [bloomStrength.value, bloomRadius.value, bloomThreshold.value] as const;
     const createPipeline = (glow: BloomNode | ComputedGlow) => {
-        const usual = vec4(setMood(grade(bent.max(0), graded), mood).add(glow.rgb), float(1));
-        const create = (look: LookName | undefined) => {
+        const scenery = auras.paint(setMood(grade(bent.max(0), graded), mood));
+        const usual = vec4(scenery.add(glow.rgb), float(1));
+        const create = (look: LookName | WornLook | undefined) => {
             const pipeline = new THREE.RenderPipeline(renderer);
             if (!look) {
                 pipeline.outputNode = usual;
@@ -233,17 +259,19 @@ export function createPost(
                 renderOutput(usual, renderer.toneMapping, renderer.outputColorSpace),
             );
             const read = (at: THREE.Node<'vec2'>) => finished.sample(at).level(float(0)).rgb;
-            pipeline.outputNode = vec4(
-                PICTURE_LOOKS[look].draw({ read, aspect, time, ...ground.nodes }),
-                float(1),
-            );
+            const finish = { read, aspect, time, ...ground.nodes };
+            const drawn =
+                look in WORN_LOOKS
+                    ? mix(read(screenUV), WORN_LOOKS[look as WornLook].draw(finish), wornShare)
+                    : PICTURE_LOOKS[look as LookName].draw(finish);
+            pipeline.outputNode = vec4(drawn, float(1));
             return pipeline;
         };
-        const known = new Map<LookName | undefined, THREE.RenderPipeline>();
+        const known = new Map<LookName | WornLook | undefined, THREE.RenderPipeline>();
         return {
             glow,
             /** Prepared once it is needed, as each is a shader of its own. */
-            getPipeline(look: LookName | undefined): THREE.RenderPipeline {
+            getPipeline(look: LookName | WornLook | undefined): THREE.RenderPipeline {
                 const pipeline = known.get(look) ?? create(look);
                 known.set(look, pipeline);
                 return pipeline;
@@ -281,6 +309,12 @@ export function createPost(
             shake: number,
             air: THREE.Scene | undefined,
             place: Mood | undefined,
+            byWearing: {
+                look: WornLook | undefined;
+                auras: readonly AuraView[];
+                focus: Vec2;
+                step: number;
+            },
         ): void {
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
@@ -292,6 +326,7 @@ export function createPost(
             mood.contrast.value = 1 + ((moodContrast.value || (place?.contrast ?? 1)) - 1) * by;
             time.value = performance.now() / 1000;
             ground.follow();
+            auras.update(byWearing.auras, byWearing.focus, byWearing.step);
             renderer.toneMappingExposure = exposure.value;
             const shownWith = getPipeline();
             const { glow } = shownWith;
@@ -305,7 +340,9 @@ export function createPost(
             }
             airShown.value = air ? 1 : 0;
             if (air) drawAir(air);
-            shownWith.getPipeline(getLook()).render();
+            const wornLook = fadeWorn(byWearing.look, byWearing.step);
+            // What someone chose goes before what they wear.
+            shownWith.getPipeline(getLook() ?? wornLook).render();
         },
     };
 }

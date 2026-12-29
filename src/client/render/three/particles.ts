@@ -37,9 +37,9 @@ import { ramp } from './colorRamp.ts';
 
 /**
  * `flames` are scraps of fire, `arcs` short bolts, `beads` dark drops, `leaves` what they are called, `wisps` small lights
- * with a tail of mist, `dew` clear drops with light in them, `pulses` rings of pressed air, and `stars` small, round and soft, as
- * through mist, which melt away. Looks make what flies about of them. `shards` are pieces of something solid that broke, and
- * never of light.
+ * with a tail of mist, `dew` clear drops with light in them, `pulses` rings of pressed air, `stars` small, round and soft, as
+ * through mist, which melt away, and `bubbles` air in water. Looks make what flies about of them. `shards` are pieces of
+ * something solid that broke, and never of light.
  */
 export type ParticleKind =
     | 'smoke'
@@ -52,6 +52,7 @@ export type ParticleKind =
     | 'dew'
     | 'pulses'
     | 'stars'
+    | 'bubbles'
     | 'shards';
 
 export interface Particle {
@@ -300,6 +301,24 @@ export function createParticles(scene: THREE.Scene) {
         );
     dewMaterial.opacityNode = drop.mul(dropRim.mul(0.3).add(0.32)).mul(full);
 
+    // Hardly there but for its rim, which is lit from above and thinner below. It swells as it rises, and thins out.
+    const bubbleMaterial = createSheerMaterial();
+    bubbleMaterial.vertexNode = streak(
+        tint.w.mul(ramp(0, 0.18, aged)).mul(aged.mul(0.35).add(0.85)),
+    );
+    const intoBubble = centre.length().oneMinus();
+    const bubble = ramp(0, 0.12, intoBubble);
+    const skin = ramp(0.42, 0.06, intoBubble).max(0).pow(1.6).mul(bubble);
+    const lightAt = centre.y.mul(0.45).add(0.6);
+    const shineAt = ramp(0.3, 0.06, centre.sub(vec2(-0.32, 0.4)).length());
+    const thins = ramp(1, 0.72, aged);
+    bubbleMaterial.colorNode = tint.xyz
+        .mul(skin.mul(lightAt).mul(0.95).add(0.05))
+        .add(shineAt.mul(0.8))
+        .mul(bubble)
+        .mul(thins);
+    bubbleMaterial.opacityNode = bubble.mul(skin.mul(0.35).add(0.1)).mul(thins);
+
     // Light in front, dark behind it, so that it shows on any ground.
     const pulseMaterial = createSheerMaterial();
     const sprung = aged.oneMinus().max(0).pow(2.5).oneMinus();
@@ -355,10 +374,11 @@ export function createParticles(scene: THREE.Scene) {
         dew: createPool(createInstances(scene, quad, dewMaterial, names, 256)),
         pulses: createPool(createInstances(scene, quad, pulseMaterial, names, 256)),
         stars: createPool(createInstances(scene, quad, starMaterial, names, 1024)),
+        bubbles: createPool(createInstances(scene, quad, bubbleMaterial, names, 1024)),
     };
     pools.smoke.mesh.renderOrder = 4;
     for (const { mesh } of [pools.flames, pools.beads, pools.leaves]) mesh.renderOrder = 5;
-    for (const kind of ['sparks', 'arcs', 'wisps', 'dew', 'pulses', 'stars'] as const)
+    for (const kind of ['sparks', 'arcs', 'wisps', 'dew', 'pulses', 'stars', 'bubbles'] as const)
         pools[kind].mesh.renderOrder = 6;
 
     return {

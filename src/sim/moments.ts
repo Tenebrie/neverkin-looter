@@ -1,9 +1,16 @@
-import { getMaxHealth, getRadius } from './actorStats.ts';
+import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import { changeAffixState } from './affixes.ts';
 import { getPlainHit } from './ailments.ts';
 import type { Attempt } from './attempt.ts';
 import type { SelfContext } from './buffs.ts';
-import { createSelfContext, getHarmLeft, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
+import {
+    createSelfContext,
+    fillBuildUp,
+    getHarmLeft,
+    getKeptBuildUp,
+    giveBuff,
+    takeBuff,
+} from './buffs.ts';
 import type { Attack, Combat, TypePart } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
@@ -126,6 +133,10 @@ export interface MomentContext {
     give(actor: Actor, buff: BuffName, stacks?: number, source?: number): void;
     /** Takes away everything, unless told how much. */
     take(actor: Actor, buff: BuffName, stacks?: number): void;
+    /** Fills a buildup by this much of 100, and says whether that was the last of it. It is empty again then. */
+    fill(actor: Actor, buff: BuffName, amount: number): boolean;
+    /** Important enough to have a title, such as a boss. */
+    isTitled(actor: Actor): boolean;
     /** From 0 to 1. */
     random(): number;
     /** Opponents that touch a circle and aren't behind a wall, as seen from its middle. */
@@ -286,6 +297,9 @@ export function createMoments(
                     kept: doer ? getKeptBuildUp(content, doer) : 0,
                 }),
             take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
+            fill: (actor, buff, amount) =>
+                fillBuildUp(content, actor, buff, source, { amount, full: {} }) !== undefined,
+            isTitled: (actor) => getTitle(content, actor) !== undefined,
             random: () => createSelfContext(content, self).random(),
             opponentsNear,
             friendsNear: (point, radius) => near(point, radius, true),

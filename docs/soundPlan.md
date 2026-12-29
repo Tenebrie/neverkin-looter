@@ -92,8 +92,10 @@ model was told.
 - **From descriptions,** with MOSS-SoundEffect 2 (Apache 2.0) on this Mac: about 20 seconds for each. It barks like a dog, but most
   short sounds come out as rumble or almost silent. That isn't the Mac's fault, as the processor alone makes the same. The 100 steps and 30 seconds that its makers
   recommend weren't tried, as each sound would take minutes. `npm run sounds:make`.
-- **Stable Audio 3** (small-sfx) hasn't been tried. Its licence is free for us and leaves the sounds to us, but forbids using them to train other large models. WTFPL allows everything, so they
-  couldn't be passed on under it without a note. One has to accept its terms with an account to download it.
+- **Parts from descriptions,** with Stable Audio 3 (small-sfx) on this Mac, since the user accepted its terms (2026-12-29): under a second for each, so one makes 24 and keeps the best by likeness and measurements.
+  Branches, leaves, vines, frost and footsteps are good, and flames and magic aren't. It makes the parts of a design, not whole sounds. `docs/soundDesigns/grownParts.json` says how those in the pack `grown` were made.
+  Its licence leaves the sounds to us, but forbids using them to train other large models. WTFPL allows everything, so before such sounds go into the public repository, they need a note.
+  It can also vary a sound that there is, for siblings: only our own and free ones, never bought ones, as Splice forbids that.
 
 **What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
 user hears one.

@@ -1,0 +1,22 @@
+{
+    "branch": {
+        "prompt": "A leafy branch swung once through the air, soft swish of leaves, close, dry",
+        "seconds": 1.0,
+        "seeds": [4, 5, 7, 15]
+    },
+    "leaves": {
+        "prompt": "A handful of dry leaves grabbed and crushed once, close, dry recording, no reverb",
+        "seconds": 1.0,
+        "seeds": [1, 4, 24]
+    },
+    "vine": {
+        "prompt": "A thick vine lashes out once and stretches, creaking plant fibres, close, dry",
+        "seconds": 1.0,
+        "seeds": [9, 10, 17]
+    },
+    "frost": {
+        "prompt": "Thin ice forms and crackles quickly, close, dry, quiet",
+        "seconds": 1.0,
+        "seeds": [1, 10, 17]
+    }
+}

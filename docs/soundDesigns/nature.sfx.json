@@ -1,0 +1,599 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "nature_cast_a",
+            "category": "magic",
+            "notes": "A leafy branch that swings, with soft air under it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "branch-5",
+                        "offset": 0.103,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 7000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.09, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 170, "exp"],
+                            [0.09, 560, "exp"],
+                            [0.3, 170]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "leaves-4",
+                        "offset": 0.046,
+                        "cents": -500
+                    },
+                    "start": 0.03,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -13,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "nature_cast_b",
+            "category": "magic",
+            "notes": "A vine that lashes out, lower and tighter.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "vine-9",
+                        "offset": 0.06,
+                        "cents": -900
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.07840000000000001, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 150, "exp"],
+                            [0.07840000000000001, 480, "exp"],
+                            [0.28, 150]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "branch-15",
+                        "offset": 0.108,
+                        "cents": -400
+                    },
+                    "start": 0.01,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 7000,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "nature_cast_heavy_a",
+            "category": "magic",
+            "notes": "The same branch, larger and slower, with more leaves.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "branch-5",
+                        "offset": 0.103,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.136, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 7000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.46,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1472, 1, "cos"],
+                        [0.46, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 110, "exp"],
+                            [0.1472, 420, "exp"],
+                            [0.46, 110]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "leaves-24",
+                        "offset": 0.03,
+                        "cents": -800
+                    },
+                    "start": 0.04,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.144, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "branch-4",
+                        "offset": 0.09,
+                        "cents": -500
+                    },
+                    "start": 0.09,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 7000,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "nature_hit_c",
+            "category": "impact",
+            "notes": "The branch lands: a firm blow, and its leaves shake.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": -50
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -3
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "branch-15",
+                        "offset": 0.128,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 7000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.14, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 560,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "leaves-4",
+                        "offset": 0.05,
+                        "cents": -500
+                    },
+                    "start": 0.012,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.15,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.15, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 140, "exp"],
+                        [0.08, 64]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "nature_hit_d",
+            "category": "impact",
+            "notes": "A vine that whips and cracks, with weight behind it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": 100
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -5
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "vine-17",
+                        "offset": 0.1,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "164472",
+                        "offset": 0.168,
+                        "cents": -800
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.06, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.15,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.15, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 480,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 130, "exp"],
+                        [0.08, 60]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "nature_hit_heavy_a",
+            "category": "impact",
+            "notes": "The large branch comes down and breaks.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.11000000000000001, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -1
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "164472",
+                        "offset": 0.168,
+                        "cents": -1100
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "branch-5",
+                        "offset": 0.12,
+                        "cents": -600
+                    },
+                    "start": 0.005,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 7000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "leaves-24",
+                        "offset": 0.03,
+                        "cents": -700
+                    },
+                    "start": 0.03,
+                    "length": 0.4,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.16000000000000003, 1, "cos"],
+                        [0.4, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 380,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -7,
+                    "pitch": [
+                        [0, 115, "exp"],
+                        [0.08, 48]
+                    ]
+                }
+            ]
+        }
+    ],
+    "variants": 1
+}

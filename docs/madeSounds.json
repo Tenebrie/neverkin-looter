@@ -71,6 +71,46 @@
             "why": "The same with a little torch in front, quicker."
         }
     },
+    "natureCast-grownA": {
+        "design": "nature",
+        "id": "nature_cast_a",
+        "pile": {
+            "cue": "natureCast",
+            "why": "A leafy branch that swings, with soft air under it."
+        }
+    },
+    "natureCast-grownB": {
+        "design": "nature",
+        "id": "nature_cast_b",
+        "pile": {
+            "cue": "natureCast",
+            "why": "A vine that lashes out, lower and tighter."
+        }
+    },
+    "natureCastHeavy-grownA": {
+        "design": "nature",
+        "id": "nature_cast_heavy_a",
+        "pile": {
+            "cue": "natureCastHeavy",
+            "why": "The same branch, larger and slower, with more leaves."
+        }
+    },
+    "natureHit-grownC": {
+        "design": "nature",
+        "id": "nature_hit_c",
+        "pile": {
+            "cue": "natureHit",
+            "why": "The branch lands: a firm blow, and its leaves shake."
+        }
+    },
+    "natureHit-grownD": {
+        "design": "nature",
+        "id": "nature_hit_d",
+        "pile": {
+            "cue": "natureHit",
+            "why": "A vine that whips and cracks, with weight behind it."
+        }
+    },
     "natureHit-ownA": {
         "design": "hits",
         "id": "nature_hit_a",
@@ -85,6 +125,14 @@
         "pile": {
             "cue": "natureHit",
             "why": "Dry twigs, softer and closer, with earth under them."
+        }
+    },
+    "natureHitHeavy-grownA": {
+        "design": "nature",
+        "id": "nature_hit_heavy_a",
+        "pile": {
+            "cue": "natureHitHeavy",
+            "why": "The large branch comes down and breaks."
         }
     },
     "pointHit-ownA": {

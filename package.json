@@ -31,6 +31,7 @@
     "icons": "node scripts/iconSheet.mjs",
     "images": "node scripts/itemImages.mjs",
     "concepts": "node scripts/sceneImages.mjs",
+    "sounds:alike": ".venv/bin/python scripts/soundLikeness.py",
     "images:choose": "node scripts/pictureChoice.mjs",
     "moves:show": "node --no-warnings scripts/moveStage.mjs",
     "bodies:sheet": "node --no-warnings scripts/bodySheet.mjs",

@@ -91,6 +91,11 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run models:fix -- <glb files>`: repairs generated models to fit the props.
 - `npm run models:slackwater`, `models:harbour` and `models:wetfield`: build a kit of props in Blender.
 
+### Sounds
+
+- `npm run sounds:alike -- <new.wav> <liked.wav>...`: whether a sound belongs to those that the user likes, by a local model that listens.
+  Run it on every variation before the user hears it. `docs/soundPlan.md` says what such models may hear, and how well they do.
+
 ### Organising
 
 - `npm run board`: the board of open work, at http://127.0.0.1:6420.

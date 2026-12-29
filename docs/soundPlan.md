@@ -57,10 +57,17 @@ they may sort and warn, never decide.
 
 - **Matching works.** CLAP (`laion/larger_clap_general`) named 31 of 32 right out of the 16, 27 when they were cut to a second and 23 at 0.3 seconds. It may know some of them from its training. Of ours, which it can't know, it
   named 6 of 7 right, and put the last one second. It hears short noises as wind.
-- **Describing doesn't yet.** Qwen2.5-Omni 7B took a crackling fire for a camera shutter and fireworks for a door, always sure of itself. It got 6 of 16 right.
+- **Describing isn't good enough.** Asked what is happening, Qwen2.5-Omni 7B got 9 of 16 recordings right and Audio Flamingo Next 10, both sure of themselves when wrong. Of short sounds
+  made from formulas, Audio Flamingo got about 2 of 7, and called a deep thump an electronic beep. Asked for pitch and material, it called nearly everything a metallic click.
 - **On our bought sounds matching is weaker:** 7 of 19 right out of 12 descriptions, and 11 among its first three, where guessing gives
   2 and 5. It knows swords, fire and deep impacts. It doesn't know magic ice or acid, so it can't rule those out. Bring
   every file to the same loudness first, as 24-bit ones are read as far too loud otherwise.
+- **Likeness works best.** The same model turns each sound into a vector. Two sounds of one family were closer than two strangers in 97% of cases, and of 10 that the user had rejected as variations, 8 were less
+  like the liked ones than those are like each other. It missed one that goes on with a second sound, and a fencing swing.
+  `npm run sounds:alike` does this.
+
+**Finding variations** (the user, 2026-12-29): start from one sound that the user likes, buy one candidate at a time, compare it, and reject it if it is clearly unlike. The user only
+hears those that are left. This is an experiment, and credits may be spent on it.
 
 ### 4. Sounds as formulas
 

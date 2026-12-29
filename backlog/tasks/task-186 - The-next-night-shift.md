@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: In Progress
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T06:44:00Z'
+updated_date: '2026-12-29T06:48:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -42,7 +42,8 @@ Questions of design that the breaker found, for the user:
 - From about level 12 on, evasion and barrier together can cancel every small hit, for whoever is lucky with both. Should there be a limit, or is that a build to be proud of?
 - Spell power deals about 60% of what attack damage does to a single enemy, at every level, see "Up to level 20" in `docs/balance.md`
 - Skills with a shotgun don't say how many pellets there are, and "180% of that" for both barrels can be read as 180% for each pellet. The proofreader suggests "Shoot 6 pellets, each for 25% of 17 damage"
-- Hind Kick is a little slower to draw than in the published version, with 150 enemies on the screen: 5% of its frames take longer than 11 to 13 ms, instead of 10. Everything else is as fast as before
+- Hind Kick is as fast as in the published version: it only looked slower while agents were at work on the Mac. The Dancer's Pirouette, Pas de Deux and Curtain Call take 10.6 to 11.6 ms with 162 enemies, where 10.4 is
+  the limit. Whether they did before isn't known
 - Pellets that land one after another, and two weapons at once, count as hits of their own. So a blast that takes a third of an enemy's health in parts doesn't break off its attack
 
 Stays out: the new weapons, which are designed with the user. Pictures of items, as drawing them takes the PC and the user's yes. The other eleven outfits, until the user has seen Falconer's. The boss of the liner.
@@ -76,7 +77,7 @@ In the night, in this order:
 - [ ] Models of the outfits at 11 and 16, of which Falconer's is there and the other eleven wait for the user's eye on it: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
 - [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning
 - [x] Balance numbers up to level 20
-- [ ] More looks for the whole picture, on the branch `serious` only, as the user wants to discuss them before any goes into `dev`. The user, 2026-12-29: "MOAR styles. Whatever wild ideas you have". It has `pixel`,
+- [x] More looks for the whole picture, on the branch `serious` only, as the user wants to discuss them before any goes into `dev`. The user, 2026-12-29: "MOAR styles. Whatever wild ideas you have". It has `pixel`,
   `fried`, `ink`, `paint`, `print` and `film` so far. A contact sheet of all in the morning. Nothing flashes or sways, as the user gets motion sick. Ideas:
     - `glass`: a stained glass window, with lead between pieces of one colour each, lit from behind
     - `blueprint`: white lines on blue paper, as if the harbour was still being planned
